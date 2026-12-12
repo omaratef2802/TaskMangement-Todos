@@ -76,7 +76,7 @@ After the backend has a Vercel domain, replace `YOUR-BACKEND-PROJECT` in `fronte
 
 ### Deadline reminders every 15 minutes
 
-The backend exposes `GET /api/cron/todo-reminders`. It requires this request header:
+The backend exposes `GET` and `POST /api/cron/todo-reminders`. It requires this request header:
 
 ```http
 Authorization: Bearer YOUR_CRON_SECRET
