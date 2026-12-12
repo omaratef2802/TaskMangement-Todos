@@ -36,7 +36,7 @@ app.use(express.json());
 
 let reminderMigrationPromise;
 
-app.get("/api/cron/todo-reminders", async (req, res, next) => {
+const handleTodoReminderCron = async (req, res, next) => {
   const secret = process.env.CRON_SECRET;
   if (!secret) {
     return res.status(503).json({ message: "CRON_SECRET is not configured" });
@@ -72,7 +72,11 @@ app.get("/api/cron/todo-reminders", async (req, res, next) => {
   } catch (error) {
     return next(error);
   }
-});
+};
+
+app.route("/api/cron/todo-reminders")
+  .get(handleTodoReminderCron)
+  .post(handleTodoReminderCron);
 
 app.use(async (req, res, next) => {
   try {
