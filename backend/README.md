@@ -82,7 +82,7 @@ The backend exposes `GET /api/cron/todo-reminders`. It requires this request hea
 Authorization: Bearer YOUR_CRON_SECRET
 ```
 
-Use a scheduler such as [cron-job.org](https://cron-job.org/) to call the endpoint every 15 minutes. Configure the deployed backend URL and the Authorization header there. The endpoint returns `401` if the secret is missing or incorrect, and `503` if `CRON_SECRET` is not configured.
+Use [Upstash QStash](https://upstash.com/qstash) to call the endpoint every 15 minutes. Create a schedule with destination `https://YOUR-BACKEND-PROJECT.vercel.app/api/cron/todo-reminders`, cron expression `*/15 * * * *`, and method `POST`. Add the forwarded header `Upstash-Forward-Authorization: Bearer YOUR_CRON_SECRET` using the same value configured in Vercel. QStash retries failed deliveries; its free tier includes 1,000 messages per day and a 15-minute maximum HTTP response duration. Vercel Hobby Functions still have their own 5-minute maximum, which is the effective limit for this endpoint. The endpoint returns `401` if the secret is missing or incorrect, and `503` if `CRON_SECRET` is not configured.
 
 The in-process `setInterval` was removed because Vercel Functions are request-driven and should not be relied on to run background timers continuously.
 
