@@ -1,7 +1,13 @@
 const express = require("express");
 const mongoose = require("mongoose");
+const crypto = require("crypto");
 const passport = require("./config/passport");
+const connectDB = require("./config/connectDb");
 const ApiError = require("./utils/ApiError");
+const {
+  sendDueTodoReminders,
+  migrateAssigneeStatuses,
+} = require("./services/todoReminders");
 
 const app = express();
 
@@ -28,7 +34,54 @@ app.use((req, res, next) => {
 
 app.use(express.json());
 
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.use(passport.initialize());
+
+let reminderMigrationPromise;
+
+app.get("/api/cron/todo-reminders", async (req, res, next) => {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) {
+    return res.status(503).json({ message: "CRON_SECRET is not configured" });
+  }
+
+  const expected = Buffer.from(`Bearer ${secret}`);
+  const received = Buffer.from(req.get("authorization") || "");
+  const isAuthorized =
+    received.length === expected.length &&
+    crypto.timingSafeEqual(received, expected);
+
+  if (!isAuthorized) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  try {
+    if (!reminderMigrationPromise) {
+      reminderMigrationPromise = migrateAssigneeStatuses().catch((error) => {
+        reminderMigrationPromise = null;
+        throw error;
+      });
+    }
+
+    await reminderMigrationPromise;
+    await sendDueTodoReminders();
+
+    return res.status(200).json({
+      success: true,
+      checkedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
 
 const users = require("./routers/users");
 const todos = require("./routers/todos");
@@ -47,8 +100,8 @@ app.use((req, res, next) => {
 });
 
 app.use((err, req, res, next) => {
-  let statusCode = err.status || 500;
-  let message = err.message || "Internal Server Error";
+  const statusCode = err.status || 500;
+  const message = err.message || "Internal Server Error";
 
   res.status(statusCode).json({ message });
 });
