@@ -29,6 +29,9 @@ SECRET=replace_with_a_long_random_jwt_secret
 RESET_PASSWORD_SECRET=use_a_different_long_random_secret
 CLIENT_URL=http://localhost:4200
 
+# Required to run the protected reminder endpoint
+CRON_SECRET=replace_with_a_long_random_secret
+
 # Cloudinary uploads (use the Cloudinary URL from your dashboard)
 CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>
 
@@ -44,13 +47,48 @@ GOOGLE_CALLBACK_URL=http://localhost:3000/api/user/google/callback
 
 Use your actual Cloudinary and OAuth configuration names from your provider dashboard. Keep the file private and never commit real credentials.
 
-## Run
+## Run locally
 
 ```bash
 npm start
 ```
 
 The server connects to MongoDB before starting the HTTP server and Socket.IO. The default port is `3000`.
+
+## Deploy on Vercel
+
+Create two Vercel projects from the same GitHub repository and select the `vercel-deploy` branch:
+
+1. **Backend project:** set Root Directory to `backend`. Vercel uses `server.js` as the Express/HTTP server entry point.
+2. **Frontend project:** set Root Directory to `frontend`. The included `vercel.json` builds Angular and publishes `dist/todos/browser`.
+
+Add these environment variables to the backend Vercel project:
+
+- `MONGODB_URI` — MongoDB Atlas connection string.
+- `SECRET` and `RESET_PASSWORD_SECRET` — strong, separate secrets.
+- `CLIENT_URL` — the deployed frontend URL, without a trailing slash.
+- `CRON_SECRET` — a strong random value used only by the reminder scheduler.
+- `CLOUDINARY_URL` — required for image and attachment uploads.
+- `Email_User` and `Email_Password` — required for email and deadline reminders.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URL` — add these only when enabling Google sign-in. The callback URL must be `https://YOUR-BACKEND-PROJECT.vercel.app/api/user/google/callback`.
+
+After the backend has a Vercel domain, replace `YOUR-BACKEND-PROJECT` in `frontend/src/environments/environment.ts` with that exact project name, then deploy the frontend. Set `CLIENT_URL` in the backend to the frontend's deployed URL and redeploy the backend.
+
+### Deadline reminders every 15 minutes
+
+The backend exposes `GET /api/cron/todo-reminders`. It requires this request header:
+
+```http
+Authorization: Bearer YOUR_CRON_SECRET
+```
+
+Use a scheduler such as [cron-job.org](https://cron-job.org/) to call the endpoint every 15 minutes. Configure the deployed backend URL and the Authorization header there. The endpoint returns `401` if the secret is missing or incorrect, and `503` if `CRON_SECRET` is not configured.
+
+The in-process `setInterval` was removed because Vercel Functions are request-driven and should not be relied on to run background timers continuously.
+
+### Socket.IO on Vercel
+
+The Socket.IO server and Angular client use the Vercel WebSocket path `/api/socket-io/socket.io` and the WebSocket transport directly. Vercel closes long-lived connections when the Function reaches its maximum duration, so the client reconnects automatically. Vercel may route a new connection to a different Function instance; the current in-memory Socket.IO adapter does not relay events between separate instances. For reliable cross-instance real-time delivery, configure a shared Socket.IO adapter such as Redis before using this as a multi-instance production service.
 
 ## Checks
 
@@ -62,8 +100,8 @@ This runs Node.js syntax checks on `server.js` and JavaScript files under `src`.
 
 ## Architecture
 
-- `server.js` — environment loading, MongoDB connection, HTTP server, Socket.IO, and reminder scheduler.
-- `src/app.js` — Express middleware, CORS, routes, and centralized error handling.
+- `server.js` — HTTP server, Socket.IO, and local development startup.
+- `src/app.js` — Express middleware, database connection, CORS, protected reminder endpoint, routes, and centralized error handling.
 - `src/config` — database, Cloudinary, email, Passport, Multer, and Socket.IO configuration.
 - `src/routers` — user, task, notification, and admin routes.
 - `src/controllers` — HTTP request handlers.
