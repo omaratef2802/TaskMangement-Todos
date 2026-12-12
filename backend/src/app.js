@@ -34,17 +34,6 @@ app.use((req, res, next) => {
 
 app.use(express.json());
 
-app.use(async (req, res, next) => {
-  try {
-    await connectDB();
-    next();
-  } catch (error) {
-    next(error);
-  }
-});
-
-app.use(passport.initialize());
-
 let reminderMigrationPromise;
 
 app.get("/api/cron/todo-reminders", async (req, res, next) => {
@@ -64,6 +53,8 @@ app.get("/api/cron/todo-reminders", async (req, res, next) => {
   }
 
   try {
+    await connectDB();
+
     if (!reminderMigrationPromise) {
       reminderMigrationPromise = migrateAssigneeStatuses().catch((error) => {
         reminderMigrationPromise = null;
@@ -82,6 +73,17 @@ app.get("/api/cron/todo-reminders", async (req, res, next) => {
     return next(error);
   }
 });
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.use(passport.initialize());
 
 const users = require("./routers/users");
 const todos = require("./routers/todos");
