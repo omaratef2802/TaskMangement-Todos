@@ -1,1 +1,5 @@
-export const environment={production:true,apiUrl:'https://your-api-domain.com/api',socketUrl:'https://your-api-domain.com'};
+export const environment = {
+  production: true,
+  apiUrl: "https://YOUR-BACKEND-PROJECT.vercel.app/api",
+  socketUrl: "https://YOUR-BACKEND-PROJECT.vercel.app",
+};
