@@ -4,9 +4,15 @@ const jwt = require("jsonwebtoken");
 let io;
 
 const initSocket = (httpServer) => {
+  const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:4200")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   io = new Server(httpServer, {
+    path: "/api/socket-io/socket.io",
     cors: {
-      origin: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(",") : "*",
+      origin: allowedOrigins,
       methods: ["GET", "POST"],
     },
   });
@@ -38,6 +44,8 @@ const emitToUser = (userId, event, payload) => {
   if (io && userId) io.to(`user:${String(userId)}`).emit(event, payload);
 };
 
-const emitToAll = (event, payload) => { if (io) io.emit(event, payload); };
+const emitToAll = (event, payload) => {
+  if (io) io.emit(event, payload);
+};
 
 module.exports = { initSocket, getIO, emitToUser, emitToAll };
