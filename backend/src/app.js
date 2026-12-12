@@ -1,5 +1,4 @@
 const express = require("express");
-const mongoose = require("mongoose");
 const crypto = require("crypto");
 const passport = require("./config/passport");
 const connectDB = require("./config/connectDb");
