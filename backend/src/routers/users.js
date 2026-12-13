@@ -18,7 +18,7 @@ const {
   googleAuthCallback,
 } = require("../controllers/user");
 
-const { auth, relasedTo } = require("../middlewares/auth");
+const { auth, relasedTo, requireSuperAdmin } = require("../middlewares/auth");
 
 router.get(
   "/google",
@@ -41,7 +41,7 @@ router.post("/signin", register);
 router.post("/login", login);
 router.patch("/updateProfile", auth, updateUser);
 router.patch("/updatePassword", auth, updatePassword);
-router.delete("/deleteUsers/:id", auth, relasedTo("Admin"), deleteUser);
+router.delete("/deleteUsers/:id", auth, requireSuperAdmin, deleteUser);
 router.patch("/uploadImage", auth, upload.single("image"), uploadImageUser);
 router.post("/forgetPassword", ForgetPassword);
 router.post("/verifyOTP", authResetPassword("verify"), VerifyOTP);
