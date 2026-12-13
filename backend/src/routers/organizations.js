@@ -9,6 +9,8 @@ router.post("/", controller.createOrganization);
 router.get("/:organizationId", controller.getOrganization);
 router.patch("/:organizationId", controller.updateOrganization);
 router.post("/:organizationId/members", controller.addOrganizationMember);
+router.patch("/:organizationId/members/:userId/role", controller.changeOrganizationMemberRole);
+router.post("/:organizationId/transfer-ownership", controller.transferOrganizationOwnership);
 router.delete(
   "/:organizationId/members/:userId",
   controller.removeOrganizationMember,
@@ -16,6 +18,8 @@ router.delete(
 router.get("/:organizationId/workspaces", controller.listWorkspaces);
 router.post("/:organizationId/workspaces", controller.createWorkspace);
 router.patch("/workspaces/:workspaceId", controller.updateWorkspace);
+router.post("/workspaces/:workspaceId/members", controller.addWorkspaceMember);
+router.delete("/workspaces/:workspaceId/members/:userId", controller.removeWorkspaceMember);
 router.delete("/workspaces/:workspaceId", controller.archiveWorkspace);
 router.get("/workspaces/:workspaceId/projects", controller.listProjects);
 router.post("/workspaces/:workspaceId/projects", controller.createProject);
