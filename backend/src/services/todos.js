@@ -730,7 +730,10 @@ const getAssignableUsersService = async (currentUserId, query = {}) => {
     const { org, workspace, member, superAdmin } = await assertWorkspaceAccess(query.workspaceId, currentUserId);
     let allowedIds = (org.members || []).map((entry) => String(entry.userId));
     if (workspace.visibility === "restricted" && !superAdmin && !["owner", "admin"].includes(member?.role)) {
-      allowedIds = (workspace.members || []).map((entry) => String(entry.userId));
+      allowedIds = [
+        ...(org.members || []).filter((entry) => ["owner", "admin"].includes(entry.role)).map((entry) => String(entry.userId)),
+        ...(workspace.members || []).map((entry) => String(entry.userId)),
+      ];
     }
     filter._id = { $in: allowedIds, $ne: currentUserId };
   }
