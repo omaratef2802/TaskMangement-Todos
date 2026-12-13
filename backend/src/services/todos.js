@@ -822,8 +822,7 @@ const getReviewQueueService = async (userId, query = {}, isPlatformAdmin = false
   if (!isPlatformAdmin) {
     const Organization = require("../modules/dbOrganization");
     const organizations = await Organization.find({
-      "members.userId": userId,
-      "members.role": { $in: ["owner", "admin"] },
+      members: { $elemMatch: { userId, role: { $in: ["owner", "admin"] } } },
       status: { $ne: "suspended" },
     }).select("_id");
     filter.$or = [{ userId }, { organizationId: { $in: organizations.map((org) => org._id) } }];
