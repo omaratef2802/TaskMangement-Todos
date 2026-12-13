@@ -1,7 +1,7 @@
 name: Backend CI
 on:
   push:
-    branches: ["main", "Backend-omaratef"]
+    branches: ["main", "Backend-omaratef", "Backend/taskflow-platform-org-permissions"]
     paths: ["backend/**", ".github/workflows/backend-ci.yml"]
   pull_request:
     paths: ["backend/**", ".github/workflows/backend-ci.yml"]
