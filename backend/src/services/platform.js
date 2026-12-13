@@ -74,6 +74,7 @@ const setOrganizationStatus = async (organizationId, actorId, status) => {
 
 const setUserStatus = async (userId, actorId, active) => {
   if (!mongoose.isValidObjectId(userId)) throw new ApiError(400, "Invalid user ID");
+  if (typeof active !== "boolean") throw new ApiError(400, "isActive must be a boolean");
   if (String(userId) === String(actorId)) throw new ApiError(400, "You cannot suspend your own account");
   const target = await User.findById(userId).select("platformRole role fname lname mail");
   if (!target) throw new ApiError(404, "User not found");
