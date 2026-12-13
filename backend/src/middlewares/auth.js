@@ -1,33 +1,35 @@
 const ApiError = require("../utils/ApiError");
 const jwt = require("jsonwebtoken");
+const User = require("../modules/dbUser");
 
-const auth = (req, res, next) => {
+const auth = async (req, res, next) => {
   try {
-    const { authorization } = req.headers;
-    if (!authorization) {
-      return next(new ApiError(401, "You must login first"));
-    }
+    const token = req.headers.authorization;
+    if (!token) return next(new ApiError(401, "You must login first"));
+    const decoded = jwt.verify(token, process.env.SECRET);
+    if (!decoded.userId) return next(new ApiError(401, "Invalid token"));
 
-    const decoded = jwt.verify(authorization, process.env.SECRET);
-    if (!decoded.userId) {
-      return next(new ApiError(401, "Invalid token"));
-    }
+    const user = await User.findById(decoded.userId).select("role platformRole isActive");
+    if (!user || user.isActive === false) return next(new ApiError(401, "Your account is inactive or no longer exists"));
 
-    req.id = decoded.userId;
-    req.role = decoded.role;
+    req.id = String(user._id);
+    req.role = user.role || "user";
+    req.platformRole = user.platformRole || (user.role === "Admin" ? "platformAdmin" : "user");
     next();
-  } catch (err) {
+  } catch (error) {
+    if (error instanceof ApiError) return next(error);
     return next(new ApiError(401, "Invalid token or expired"));
   }
 };
 
-const relasedTo = (...roles) => {
-  return (req, res, next) => {
-    if (!roles.includes(req.role)) {
-      return next(new ApiError(403, "You do not have permission"));
-    }
-    next();
-  };
+const relasedTo = (...roles) => (req, res, next) => {
+  if (!roles.includes(req.role)) return next(new ApiError(403, "You do not have permission"));
+  next();
 };
 
-module.exports = { auth, relasedTo };
+const requireSuperAdmin = (req, res, next) => {
+  if (req.platformRole !== "superAdmin") return next(new ApiError(403, "Platform Super Admin permission required"));
+  next();
+};
+
+module.exports = { auth, relasedTo, requireSuperAdmin };
