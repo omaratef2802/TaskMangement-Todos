@@ -2,6 +2,7 @@ const ApiError = require("../utils/ApiError");
 const {
   createAdmin,
   setupFirstAdmin,
+  setupSuperAdmin,
   getAdmins,
 } = require("../services/admin");
 
@@ -45,6 +46,17 @@ const setupFirstAdminAccount = async (req, res, next) => {
   }
 };
 
+const setupSuperAdminAccount = async (req, res, next) => {
+  try {
+    validateAdminInput(req.body);
+    if (typeof req.body.setupKey !== "string" || !req.body.setupKey) throw new ApiError(400, "Super Admin setup key is required");
+    const admin = await setupSuperAdmin(req.body);
+    res.status(201).json({ message: "Platform Super Admin created successfully", data: admin });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const listAdmins = async (req, res, next) => {
   try {
     const admins = await getAdmins();
@@ -54,4 +66,4 @@ const listAdmins = async (req, res, next) => {
   }
 };
 
-module.exports = { createAdminAccount, setupFirstAdminAccount, listAdmins };
+module.exports = { createAdminAccount, setupFirstAdminAccount, setupSuperAdminAccount, listAdmins };
