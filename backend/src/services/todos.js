@@ -844,7 +844,7 @@ const reviewTodoService = async (id, reviewerId, decision, note = "", isAdmin = 
   const current = await dbTodo.findOne({ _id: id, deletedAt: null }).select("reviewStatus projectId workspaceId userId");
   if (!current) throw new ApiError(404, "Task not found or you cannot review it");
   let canReview = isAdmin || String(current.userId) === String(reviewerId);
-  if (current.projectId || current.workspaceId) {
+  if (!isAdmin && (current.projectId || current.workspaceId)) {
     const access = current.projectId
       ? await assertProjectAccess(current.projectId, reviewerId)
       : await assertWorkspaceAccess(current.workspaceId, reviewerId);
