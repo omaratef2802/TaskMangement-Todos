@@ -31,7 +31,9 @@ const Login = async (mail, password) => {
   return genToken(process.env.SECRET, "1w", {
     userId: user._id,
     role: user.role,
-    platformRole: user.platformRole || (user.role === "Admin" ? "platformAdmin" : "user"),
+    platformRole: user.role === "Admin" && user.platformRole === "user"
+      ? "platformAdmin"
+      : (user.platformRole || (user.role === "Admin" ? "platformAdmin" : "user")),
   });
 };
 
@@ -47,7 +49,9 @@ const googleLoginServices = async (user) => {
   const token = genToken(process.env.SECRET, "1w", {
     userId: user._id,
     role: user.role,
-    platformRole: user.platformRole || (user.role === "Admin" ? "platformAdmin" : "user"),
+    platformRole: user.role === "Admin" && user.platformRole === "user"
+      ? "platformAdmin"
+      : (user.platformRole || (user.role === "Admin" ? "platformAdmin" : "user")),
   });
 
   return { token };
