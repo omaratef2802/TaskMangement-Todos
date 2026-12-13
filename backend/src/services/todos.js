@@ -989,7 +989,7 @@ const updateTodoService = async (id, userId, data = {}, isAdmin = false) => {
 
   const currentTodo = await dbTodo.findOne({ _id: id, ...(isAdmin ? {} : { userId }), deletedAt: null });
   if (!currentTodo) throw new ApiError(404, "Todo not found");
-  await ensureProjectMembership(currentTodo, userId);
+  if (!isAdmin) await ensureProjectMembership(currentTodo, userId);
 
   if (updateData.status === "done") {
     updateData.completedAt = currentTodo.completedAt || new Date();
