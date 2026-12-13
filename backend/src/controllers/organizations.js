@@ -24,19 +24,22 @@ module.exports = {
     service.updateOrganization(req.params.organizationId, req.id, req.body),
   ),
   addOrganizationMember: wrap((req) =>
-    service.addOrganizationMember(
-      req.params.organizationId,
-      req.id,
-      req.body.email,
-      req.body.role,
-    ),
+    service.addOrganizationMember(req.params.organizationId, req.id, req.body.email, req.body.role),
+  ),
+  changeOrganizationMemberRole: wrap((req) =>
+    service.changeOrganizationMemberRole(req.params.organizationId, req.id, req.params.userId, req.body.role),
+  ),
+  transferOrganizationOwnership: wrap((req) =>
+    service.transferOrganizationOwnership(req.params.organizationId, req.id, req.body.newOwnerId),
   ),
   removeOrganizationMember: wrap((req) =>
-    service.removeOrganizationMember(
-      req.params.organizationId,
-      req.id,
-      req.params.userId,
-    ),
+    service.removeOrganizationMember(req.params.organizationId, req.id, req.params.userId),
+  ),
+  addWorkspaceMember: wrap((req) =>
+    service.addWorkspaceMember(req.params.workspaceId, req.id, req.body.userId, req.body.role),
+  ),
+  removeWorkspaceMember: wrap((req) =>
+    service.removeWorkspaceMember(req.params.workspaceId, req.id, req.params.userId),
   ),
   listWorkspaces: wrap((req) =>
     service.listWorkspaces(req.params.organizationId, req.id),
