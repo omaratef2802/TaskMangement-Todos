@@ -6,7 +6,7 @@ const User = require("../modules/dbUser");
 const Todo = require("../modules/dbTodos");
 const ApiError = require("../utils/ApiError");
 const { logActivity } = require("./platform");
-const { createNotification } = require("./notifications");
+const { notifyUsers } = require("./notifications");
 
 const validId = (id, label = "ID") => {
   if (!mongoose.isValidObjectId(id)) throw new ApiError(400, `Invalid ${label}`);
@@ -103,8 +103,8 @@ const addOrganizationMember = async (id, userId, email, role = "member") => {
   org.members.push({ userId: user._id, role });
   await org.save();
   await logActivity(userId, role === "admin" ? "organization_admin_added" : "organization_member_added", "membership", user._id, org._id, { role });
-  await createNotification({
-    userId: user._id, actorId: userId,
+  await notifyUsers([user._id], {
+    actorId: userId,
     type: role === "admin" ? "organization_admin_added" : "organization_member_added",
     title: role === "admin" ? "You are now an organization admin" : "You were added to an organization",
     message: `You have been added to "${org.name}" as ${role}.`,
@@ -142,8 +142,8 @@ const transferOrganizationOwnership = async (id, actorId, newOwnerId) => {
   org.ownerId = newOwnerId;
   await org.save();
   await logActivity(actorId, "organization_ownership_transferred", "organization", org._id, org._id, { previousOwnerId: String(previousOwnerId), newOwnerId: String(newOwnerId) });
-  await createNotification({
-    userId: newOwnerId, actorId,
+  await notifyUsers([newOwnerId], {
+    actorId,
     type: "organization_ownership_transferred",
     title: "You are now the organization owner",
     message: `Ownership of "${org.name}" was transferred to you.`,
@@ -222,8 +222,8 @@ const addWorkspaceMember = async (workspaceId, actorId, memberId, role = "member
   if (workspace.visibility !== "restricted") workspace.visibility = "restricted";
   await workspace.save();
   await logActivity(actorId, "workspace_member_added", "workspace", workspace._id, org._id, { memberId: String(memberId), role });
-  await createNotification({
-    userId: memberId, actorId,
+  await notifyUsers([memberId], {
+    actorId,
     type: "workspace_member_added",
     title: "You were added to a workspace",
     message: `You now have access to "${workspace.name}".`,
