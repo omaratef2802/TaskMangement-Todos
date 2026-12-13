@@ -272,7 +272,7 @@ const createProject = async (workspaceId, userId, payload) => {
 };
 
 const updateProject = async (id, userId, payload) => {
-  const { project, org, member, superAdmin } = await assertProjectAccess(id, userId);
+  const { project, org, member, superAdmin, workspaceMember } = await assertProjectAccess(id, userId);
   if (!superAdmin && !["owner", "admin"].includes(member?.role) && workspaceMember?.role !== "manager" && String(project.createdBy) !== String(userId)) {
     throw new ApiError(403, "Only the project creator, workspace manager or organization admin can update this project");
   }
@@ -288,7 +288,7 @@ const updateProject = async (id, userId, payload) => {
 };
 
 const deleteProject = async (id, userId) => {
-  const { project, org, member, superAdmin } = await assertProjectAccess(id, userId);
+  const { project, org, member, superAdmin, workspaceMember } = await assertProjectAccess(id, userId);
   if (!superAdmin && !["owner", "admin"].includes(member?.role) && workspaceMember?.role !== "manager" && String(project.createdBy) !== String(userId)) {
     throw new ApiError(403, "Only the project creator, workspace manager or organization admin can archive this project");
   }
