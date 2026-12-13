@@ -5,6 +5,7 @@ const Workspace = require("../modules/dbWorkspace");
 const Todo = require("../modules/dbTodos");
 const Activity = require("../modules/dbPlatformActivity");
 const ApiError = require("../utils/ApiError");
+const { disconnectUser } = require("../config/socket");
 
 const logActivity = (actorId, action, entityType, entityId = null, organizationId = null, details = {}) =>
   Activity.create({ actorId, action, entityType, entityId, organizationId, details });
@@ -79,6 +80,7 @@ const setUserStatus = async (userId, actorId, active) => {
   if (target.platformRole === "superAdmin") throw new ApiError(403, "A Platform Super Admin cannot be suspended from this screen");
   const user = await User.findByIdAndUpdate(userId, { $set: { isActive: Boolean(active) } }, { new: true }).select("fname lname username mail image role platformRole isActive createdAt");
   await logActivity(actorId, active ? "user_reactivated" : "user_suspended", "user", user._id, null, { email: user.mail });
+  if (!active) disconnectUser(user._id);
   return user;
 };
 
