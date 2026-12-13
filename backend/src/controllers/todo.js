@@ -12,6 +12,7 @@ const {
   getAssignedToMeService,
   getAssignedByMeService,
   getAssignableUsersService,
+  getReviewQueueService,
   updateAssignedTodoStatusService,
   submitTodoForReviewService,
   reviewTodoService,
@@ -119,10 +120,7 @@ const getAllTodos = async (req, res, next) => {
 
 const getReviewQueue = async (req, res, next) => {
   try {
-    const query = { ...req.query, reviewStatus: "pending" };
-    const result = req.role === "Admin"
-      ? await getAllTodosService(query)
-      : await getTodosService(req.id, query);
+    const result = await getReviewQueueService(req.id, req.query, req.role === "Admin");
     res.status(200).json({
       message: "success",
       data: result.todos,
