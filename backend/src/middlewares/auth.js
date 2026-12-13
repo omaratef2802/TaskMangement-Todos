@@ -14,7 +14,9 @@ const auth = async (req, res, next) => {
 
     req.id = String(user._id);
     req.role = user.role || "user";
-    req.platformRole = user.platformRole || (user.role === "Admin" ? "platformAdmin" : "user");
+    req.platformRole = user.role === "Admin" && user.platformRole === "user"
+      ? "platformAdmin"
+      : (user.platformRole || (user.role === "Admin" ? "platformAdmin" : "user"));
     next();
   } catch (error) {
     if (error instanceof ApiError) return next(error);
