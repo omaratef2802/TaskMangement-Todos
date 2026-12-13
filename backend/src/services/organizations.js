@@ -36,12 +36,15 @@ const requireWorkspace = async (workspaceId, userId, adminOnly = false) => {
   validId(workspaceId, "workspace ID");
   const workspace = await Workspace.findOne({ _id: workspaceId, archivedAt: null });
   if (!workspace) throw new ApiError(404, "Workspace not found");
-  const access = await requireOrg(workspace.organizationId, userId, adminOnly);
-  if (workspace.visibility === "restricted" && !access.superAdmin && !["owner", "admin"].includes(access.member?.role)) {
-    const workspaceMember = (workspace.members || []).some((item) => String(item.userId) === String(userId));
-    if (!workspaceMember) throw new ApiError(403, "You do not have access to this restricted workspace");
+  const access = await requireOrg(workspace.organizationId, userId, false);
+  const workspaceMember = (workspace.members || []).find((item) => String(item.userId) === String(userId));
+  if (workspace.visibility === "restricted" && !access.superAdmin && !["owner", "admin"].includes(access.member?.role) && !workspaceMember) {
+    throw new ApiError(403, "You do not have access to this restricted workspace");
   }
-  return { workspace, ...access };
+  if (adminOnly && !access.superAdmin && !["owner", "admin"].includes(access.member?.role) && workspaceMember?.role !== "manager") {
+    throw new ApiError(403, "Workspace manager permission required");
+  }
+  return { workspace, workspaceMember, ...access };
 };
 
 const assertWorkspaceAccess = async (workspaceId, userId) => requireWorkspace(workspaceId, userId);
@@ -270,8 +273,8 @@ const createProject = async (workspaceId, userId, payload) => {
 
 const updateProject = async (id, userId, payload) => {
   const { project, org, member, superAdmin } = await assertProjectAccess(id, userId);
-  if (!superAdmin && !["owner", "admin"].includes(member?.role) && String(project.createdBy) !== String(userId)) {
-    throw new ApiError(403, "Only the project creator or organization admin can update this project");
+  if (!superAdmin && !["owner", "admin"].includes(member?.role) && workspaceMember?.role !== "manager" && String(project.createdBy) !== String(userId)) {
+    throw new ApiError(403, "Only the project creator, workspace manager or organization admin can update this project");
   }
   const update = {};
   for (const field of ["name", "description", "status"]) if (payload[field] !== undefined) update[field] = payload[field];
@@ -286,8 +289,8 @@ const updateProject = async (id, userId, payload) => {
 
 const deleteProject = async (id, userId) => {
   const { project, org, member, superAdmin } = await assertProjectAccess(id, userId);
-  if (!superAdmin && !["owner", "admin"].includes(member?.role) && String(project.createdBy) !== String(userId)) {
-    throw new ApiError(403, "Only the project creator or organization admin can archive this project");
+  if (!superAdmin && !["owner", "admin"].includes(member?.role) && workspaceMember?.role !== "manager" && String(project.createdBy) !== String(userId)) {
+    throw new ApiError(403, "Only the project creator, workspace manager or organization admin can archive this project");
   }
   const result = await Project.findByIdAndUpdate(project._id, { $set: { status: "archived" } }, { new: true });
   await logActivity(userId, "project_archived", "workspace", project.workspaceId, org._id, { projectId: String(project._id) });
