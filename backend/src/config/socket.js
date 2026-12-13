@@ -1,5 +1,6 @@
 const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
+const User = require("../modules/dbUser");
 
 let io;
 
@@ -11,13 +12,15 @@ const initSocket = (httpServer) => {
     },
   });
 
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     try {
       const token = socket.handshake.auth?.token;
       if (!token) return next(new Error("Authentication required"));
       const decoded = jwt.verify(token, process.env.SECRET);
       if (!decoded.userId) return next(new Error("Invalid token"));
-      socket.userId = String(decoded.userId);
+      const user = await User.findById(decoded.userId).select("isActive");
+      if (!user || user.isActive === false) return next(new Error("Account is inactive"));
+      socket.userId = String(user._id);
       next();
     } catch (error) {
       next(new Error("Invalid or expired token"));
