@@ -117,8 +117,8 @@ const deleteuserFun = async (id) => {
     throw new ApiError(403, "Platform administrator accounts cannot be deleted here");
   }
   const Organization = require("../modules/dbOrganization");
-  if (await Organization.exists({ ownerId: id })) {
-    throw new ApiError(409, "Transfer organization ownership before deleting this account");
+  if (await Organization.exists({ $or: [{ ownerId: id }, { "members.userId": id }] })) {
+    throw new ApiError(409, "Remove this account from its organizations and transfer any ownership before deleting it");
   }
   return dbUser.findByIdAndDelete(id);
 };
