@@ -26,15 +26,18 @@ const Login = async (mail, password) => {
 
   const verify = await bcrypt.compare(password, user.password);
   if (!verify) throw new ApiError(401, "Email or password is incorrect");
+  if (user.isActive === false) throw new ApiError(403, "Your account has been suspended. Contact the platform administrator.");
 
   return genToken(process.env.SECRET, "1w", {
     userId: user._id,
     role: user.role,
+    platformRole: user.platformRole || (user.role === "Admin" ? "platformAdmin" : "user"),
   });
 };
 
 const googleLoginServices = async (user) => {
   if (!user) throw new ApiError(401, "Google authentication failed");
+  if (user.isActive === false) throw new ApiError(403, "Your account has been suspended. Contact the platform administrator.");
   try {
     await require("./todoInvitations").acceptPendingTodoInvitations(user);
   } catch (error) {
@@ -44,6 +47,7 @@ const googleLoginServices = async (user) => {
   const token = genToken(process.env.SECRET, "1w", {
     userId: user._id,
     role: user.role,
+    platformRole: user.platformRole || (user.role === "Admin" ? "platformAdmin" : "user"),
   });
 
   return { token };
@@ -107,7 +111,16 @@ const updatePassw = async (confirmPassword, newPassword, password, id) => {
 };
 
 const deleteuserFun = async (id) => {
-  return await dbUser.findByIdAndDelete(id);
+  const user = await dbUser.findById(id).select("role platformRole");
+  if (!user) return null;
+  if (user.role === "Admin" || user.platformRole === "superAdmin" || user.platformRole === "platformAdmin") {
+    throw new ApiError(403, "Platform administrator accounts cannot be deleted here");
+  }
+  const Organization = require("../modules/dbOrganization");
+  if (await Organization.exists({ ownerId: id })) {
+    throw new ApiError(409, "Transfer organization ownership before deleting this account");
+  }
+  return dbUser.findByIdAndDelete(id);
 };
 
 const forgetPassword = async (mail) => {
