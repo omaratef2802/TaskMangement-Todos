@@ -3,31 +3,47 @@ const Organization = require("../modules/dbOrganization");
 const Workspace = require("../modules/dbWorkspace");
 const Project = require("../modules/dbProject");
 const User = require("../modules/dbUser");
+const Todo = require("../modules/dbTodos");
 const ApiError = require("../utils/ApiError");
+const { logActivity } = require("./platform");
 
 const validId = (id, label = "ID") => {
   if (!mongoose.isValidObjectId(id)) throw new ApiError(400, `Invalid ${label}`);
 };
 const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const membership = (org, userId) => org.members.find((item) => String(item.userId?._id || item.userId) === String(userId));
+const isSuperAdmin = async (userId) => {
+  const user = await User.findById(userId).select("platformRole role");
+  return user?.platformRole === "superAdmin";
+};
+
 const requireOrg = async (organizationId, userId, adminOnly = false) => {
   validId(organizationId, "organization ID");
   const org = await Organization.findById(organizationId);
   if (!org) throw new ApiError(404, "Organization not found");
+  const superAdmin = await isSuperAdmin(userId);
+  if (org.status === "suspended" && !superAdmin) throw new ApiError(403, "This organization is suspended");
   const member = membership(org, userId);
-  if (!member) throw new ApiError(403, "You are not a member of this organization");
-  if (adminOnly && !["owner", "admin"].includes(member.role)) throw new ApiError(403, "Organization admin permission required");
-  return { org, member };
+  if (!member && !superAdmin) throw new ApiError(403, "You are not a member of this organization");
+  if (adminOnly && !superAdmin && !["owner", "admin"].includes(member?.role)) {
+    throw new ApiError(403, "Organization admin permission required");
+  }
+  return { org, member, superAdmin };
 };
+
 const requireWorkspace = async (workspaceId, userId, adminOnly = false) => {
   validId(workspaceId, "workspace ID");
   const workspace = await Workspace.findOne({ _id: workspaceId, archivedAt: null });
   if (!workspace) throw new ApiError(404, "Workspace not found");
   const access = await requireOrg(workspace.organizationId, userId, adminOnly);
+  if (workspace.visibility === "restricted" && !access.superAdmin && !["owner", "admin"].includes(access.member?.role)) {
+    const workspaceMember = (workspace.members || []).some((item) => String(item.userId) === String(userId));
+    if (!workspaceMember) throw new ApiError(403, "You do not have access to this restricted workspace");
+  }
   return { workspace, ...access };
 };
-const assertWorkspaceAccess = async (workspaceId, userId) => requireWorkspace(workspaceId, userId);
 
+const assertWorkspaceAccess = async (workspaceId, userId) => requireWorkspace(workspaceId, userId);
 const assertProjectAccess = async (projectId, userId) => {
   validId(projectId, "project ID");
   const project = await Project.findById(projectId);
@@ -36,23 +52,24 @@ const assertProjectAccess = async (projectId, userId) => {
   return { project, ...access };
 };
 
-const listOrganizations = async (userId) => Organization.find({ "members.userId": userId })
-  .populate("ownerId", "fname lname username image")
-  .populate("members.userId", "fname lname username mail image")
-  .sort({ createdAt: -1 });
+const listOrganizations = async (userId) => {
+  const filter = await isSuperAdmin(userId) ? {} : { "members.userId": userId };
+  return Organization.find(filter)
+    .populate("ownerId", "fname lname username image mail")
+    .populate("members.userId", "fname lname username mail image")
+    .sort({ createdAt: -1 });
+};
 
 const createOrganization = async (payload, userId) => {
   const name = String(payload.name || "").trim();
   if (name.length < 2 || name.length > 80) throw new ApiError(400, "Organization name must be between 2 and 80 characters");
-  const baseSlug = slugify(name) || "organization";
-  const slug = `${baseSlug}-${new mongoose.Types.ObjectId().toString().slice(-6)}`;
-  return Organization.create({
-    name,
-    slug,
-    description: String(payload.description || "").trim(),
-    ownerId: userId,
-    members: [{ userId, role: "owner" }],
+  const slug = `${slugify(name) || "organization"}-${new mongoose.Types.ObjectId().toString().slice(-6)}`;
+  const org = await Organization.create({
+    name, slug, description: String(payload.description || "").trim(),
+    ownerId: userId, members: [{ userId, role: "owner" }],
   });
+  await logActivity(userId, "organization_created", "organization", org._id, org._id, { name });
+  return org;
 };
 
 const getOrganization = async (id, userId) => {
@@ -65,63 +82,148 @@ const updateOrganization = async (id, userId, payload) => {
   const update = {};
   if (payload.name !== undefined) update.name = String(payload.name).trim();
   if (payload.description !== undefined) update.description = String(payload.description).trim();
+  if (Object.keys(update).length === 0) throw new ApiError(400, "No organization fields provided");
   const updated = await Organization.findByIdAndUpdate(org._id, { $set: update }, { new: true, runValidators: true });
+  await logActivity(userId, "organization_updated", "organization", org._id, org._id, { fields: Object.keys(update) });
   return updated.populate("members.userId ownerId", "fname lname username mail image");
 };
 
 const addOrganizationMember = async (id, userId, email, role = "member") => {
-  const { org } = await requireOrg(id, userId, true);
+  const { org, member, superAdmin } = await requireOrg(id, userId, true);
   if (!["admin", "member"].includes(role)) throw new ApiError(400, "Invalid organization role");
-  const user = await User.findOne({ mail: String(email || "").trim().toLowerCase() }).select("_id fname lname mail username image");
-  if (!user) throw new ApiError(404, "No registered user found with this email");
+  if (role === "admin" && !superAdmin && member?.role !== "owner") throw new ApiError(403, "Only the organization owner can appoint administrators");
+  const user = await User.findOne({ mail: String(email || "").trim().toLowerCase(), isActive: { $ne: false } })
+    .select("_id fname lname mail username image");
+  if (!user) throw new ApiError(404, "No active registered user found with this email");
   if (org.members.some((item) => String(item.userId) === String(user._id))) throw new ApiError(409, "User is already an organization member");
   org.members.push({ userId: user._id, role });
   await org.save();
+  await logActivity(userId, role === "admin" ? "organization_admin_added" : "organization_member_added", "membership", user._id, org._id, { role });
+  return Organization.populate(org, { path: "members.userId ownerId", select: "fname lname username mail image" });
+};
+
+const changeOrganizationMemberRole = async (id, actorId, memberId, role) => {
+  const { org, superAdmin } = await requireOrg(id, actorId, true);
+  if (!superAdmin && String(org.ownerId) !== String(actorId)) throw new ApiError(403, "Only the organization owner can change administrator roles");
+  validId(memberId, "member ID");
+  if (!["admin", "member"].includes(role)) throw new ApiError(400, "Role must be admin or member");
+  if (String(org.ownerId) === String(memberId)) throw new ApiError(400, "Transfer ownership to change the owner's role");
+  const target = membership(org, memberId);
+  if (!target) throw new ApiError(404, "Organization member not found");
+  const previousRole = target.role;
+  target.role = role;
+  await org.save();
+  await logActivity(actorId, "organization_member_role_changed", "membership", memberId, org._id, { from: previousRole, to: role });
+  return Organization.populate(org, { path: "members.userId ownerId", select: "fname lname username mail image" });
+};
+
+const transferOrganizationOwnership = async (id, actorId, newOwnerId) => {
+  const { org, superAdmin } = await requireOrg(id, actorId, true);
+  if (!superAdmin && String(org.ownerId) !== String(actorId)) throw new ApiError(403, "Only the current owner can transfer ownership");
+  validId(newOwnerId, "new owner ID");
+  if (String(org.ownerId) === String(newOwnerId)) throw new ApiError(400, "This user is already the owner");
+  const nextOwner = membership(org, newOwnerId);
+  if (!nextOwner) throw new ApiError(400, "The new owner must already be an organization member");
+  const previousOwnerId = org.ownerId;
+  org.members.forEach((item) => {
+    if (String(item.userId) === String(previousOwnerId)) item.role = "admin";
+    if (String(item.userId) === String(newOwnerId)) item.role = "owner";
+  });
+  org.ownerId = newOwnerId;
+  await org.save();
+  await logActivity(actorId, "organization_ownership_transferred", "organization", org._id, org._id, { previousOwnerId: String(previousOwnerId), newOwnerId: String(newOwnerId) });
   return Organization.populate(org, { path: "members.userId ownerId", select: "fname lname username mail image" });
 };
 
 const removeOrganizationMember = async (id, userId, memberId) => {
-  const { org } = await requireOrg(id, userId, true);
+  const { org, member, superAdmin } = await requireOrg(id, userId, true);
   validId(memberId, "member ID");
-  if (String(org.ownerId) === String(memberId)) throw new ApiError(400, "The organization owner cannot be removed");
-  const exists = org.members.some((item) => String(item.userId) === String(memberId));
-  if (!exists) throw new ApiError(404, "Organization member not found");
+  if (String(org.ownerId) === String(memberId)) throw new ApiError(400, "Transfer ownership before removing the organization owner");
+  const target = membership(org, memberId);
+  if (!target) throw new ApiError(404, "Organization member not found");
+  if (target.role === "admin" && !superAdmin && member?.role !== "owner") {
+    throw new ApiError(403, "Only the organization owner can remove another administrator");
+  }
   org.members = org.members.filter((item) => String(item.userId) !== String(memberId));
   await org.save();
-  const Todo = require("../modules/dbTodos");
+  await Workspace.updateMany({ organizationId: org._id }, { $pull: { members: { userId: memberId } } });
   await Todo.updateMany(
     { organizationId: org._id, assignedTo: memberId },
     { $pull: { assignedTo: memberId, assignedStatuses: { userId: memberId } } },
   );
+  await logActivity(userId, "organization_member_removed", "membership", memberId, org._id, { role: target.role });
   return org.populate("members.userId ownerId", "fname lname username mail image");
 };
 
 const listWorkspaces = async (organizationId, userId) => {
-  await requireOrg(organizationId, userId);
-  return Workspace.find({ organizationId, archivedAt: null }).sort({ createdAt: -1 });
+  const { org, member, superAdmin } = await requireOrg(organizationId, userId);
+  const filter = { organizationId, archivedAt: null };
+  if (!superAdmin && !["owner", "admin"].includes(member?.role)) {
+    filter.$or = [{ visibility: { $ne: "restricted" } }, { "members.userId": userId }];
+  }
+  return Workspace.find(filter).sort({ createdAt: -1 });
 };
 
 const createWorkspace = async (organizationId, userId, payload) => {
   const { org } = await requireOrg(organizationId, userId, true);
   const name = String(payload.name || "").trim();
   const key = String(payload.key || name.replace(/[^a-z0-9]/gi, "").slice(0, 5)).toUpperCase();
+  const visibility = payload.visibility || "organization";
   if (name.length < 2 || name.length > 80) throw new ApiError(400, "Workspace name must be between 2 and 80 characters");
   if (!/^[A-Z0-9]{2,8}$/.test(key)) throw new ApiError(400, "Workspace key must be 2–8 letters or numbers");
-  return Workspace.create({ organizationId: org._id, name, key, description: String(payload.description || "").trim(), createdBy: userId });
+  if (!["organization", "restricted"].includes(visibility)) throw new ApiError(400, "Invalid workspace visibility");
+  const workspace = await Workspace.create({
+    organizationId: org._id, name, key, visibility,
+    description: String(payload.description || "").trim(), createdBy: userId,
+  });
+  await logActivity(userId, "workspace_created", "workspace", workspace._id, org._id, { name, visibility });
+  return workspace;
 };
 
 const updateWorkspace = async (id, userId, payload) => {
-  const { workspace } = await requireWorkspace(id, userId, true);
+  const { workspace, org } = await requireWorkspace(id, userId, true);
   const update = {};
   if (payload.name !== undefined) update.name = String(payload.name).trim();
   if (payload.description !== undefined) update.description = String(payload.description).trim();
   if (payload.key !== undefined) update.key = String(payload.key).trim().toUpperCase();
-  return Workspace.findByIdAndUpdate(workspace._id, { $set: update }, { new: true, runValidators: true });
+  if (payload.visibility !== undefined) {
+    if (!["organization", "restricted"].includes(payload.visibility)) throw new ApiError(400, "Invalid workspace visibility");
+    update.visibility = payload.visibility;
+  }
+  if (!Object.keys(update).length) throw new ApiError(400, "No workspace fields provided");
+  const result = await Workspace.findByIdAndUpdate(workspace._id, { $set: update }, { new: true, runValidators: true });
+  await logActivity(userId, "workspace_updated", "workspace", workspace._id, org._id, { fields: Object.keys(update) });
+  return result;
+};
+
+const addWorkspaceMember = async (workspaceId, actorId, memberId, role = "member") => {
+  const { workspace, org } = await requireWorkspace(workspaceId, actorId, true);
+  validId(memberId, "member ID");
+  if (!["member", "manager"].includes(role)) throw new ApiError(400, "Invalid workspace role");
+  if (!membership(org, memberId)) throw new ApiError(400, "Workspace members must belong to the organization");
+  if (workspace.members.some((item) => String(item.userId) === String(memberId))) throw new ApiError(409, "User is already a workspace member");
+  workspace.members.push({ userId: memberId, role });
+  if (workspace.visibility !== "restricted") workspace.visibility = "restricted";
+  await workspace.save();
+  await logActivity(actorId, "workspace_member_added", "workspace", workspace._id, org._id, { memberId: String(memberId), role });
+  return workspace.populate("members.userId", "fname lname username mail image");
+};
+
+const removeWorkspaceMember = async (workspaceId, actorId, memberId) => {
+  const { workspace, org } = await requireWorkspace(workspaceId, actorId, true);
+  validId(memberId, "member ID");
+  const exists = workspace.members.some((item) => String(item.userId) === String(memberId));
+  if (!exists) throw new ApiError(404, "Workspace member not found");
+  workspace.members = workspace.members.filter((item) => String(item.userId) !== String(memberId));
+  await workspace.save();
+  await logActivity(actorId, "workspace_member_removed", "workspace", workspace._id, org._id, { memberId: String(memberId) });
+  return workspace.populate("members.userId", "fname lname username mail image");
 };
 
 const archiveWorkspace = async (id, userId) => {
-  const { workspace } = await requireWorkspace(id, userId, true);
+  const { workspace, org } = await requireWorkspace(id, userId, true);
   await Workspace.updateOne({ _id: workspace._id }, { $set: { archivedAt: new Date() } });
+  await logActivity(userId, "workspace_archived", "workspace", workspace._id, org._id);
   return { archived: true };
 };
 
@@ -135,22 +237,21 @@ const createProject = async (workspaceId, userId, payload) => {
   const name = String(payload.name || "").trim();
   if (name.length < 2 || name.length > 100) throw new ApiError(400, "Project name must be between 2 and 100 characters");
   const data = {
-    organizationId: workspace.organizationId,
-    workspaceId: workspace._id,
-    name,
-    description: String(payload.description || "").trim(),
-    createdBy: userId,
+    organizationId: workspace.organizationId, workspaceId: workspace._id, name,
+    description: String(payload.description || "").trim(), createdBy: userId,
   };
   if (payload.dueDate) {
     if (Number.isNaN(new Date(payload.dueDate).getTime())) throw new ApiError(400, "Invalid project due date");
     data.dueDate = new Date(payload.dueDate);
   }
-  return Project.create(data);
+  const project = await Project.create(data);
+  await logActivity(userId, "project_created", "workspace", workspace._id, workspace.organizationId, { projectId: String(project._id), name });
+  return project;
 };
 
 const updateProject = async (id, userId, payload) => {
-  const { project, member } = await assertProjectAccess(id, userId);
-  if (!["owner", "admin"].includes(member.role) && String(project.createdBy) !== String(userId)) {
+  const { project, org, member, superAdmin } = await assertProjectAccess(id, userId);
+  if (!superAdmin && !["owner", "admin"].includes(member?.role) && String(project.createdBy) !== String(userId)) {
     throw new ApiError(403, "Only the project creator or organization admin can update this project");
   }
   const update = {};
@@ -159,20 +260,25 @@ const updateProject = async (id, userId, payload) => {
     if (payload.dueDate && Number.isNaN(new Date(payload.dueDate).getTime())) throw new ApiError(400, "Invalid project due date");
     update.dueDate = payload.dueDate ? new Date(payload.dueDate) : null;
   }
-  return Project.findByIdAndUpdate(project._id, { $set: update }, { new: true, runValidators: true });
+  const result = await Project.findByIdAndUpdate(project._id, { $set: update }, { new: true, runValidators: true });
+  await logActivity(userId, "project_updated", "workspace", project.workspaceId, org._id, { projectId: String(project._id), fields: Object.keys(update) });
+  return result;
 };
 
 const deleteProject = async (id, userId) => {
-  const { project, member } = await assertProjectAccess(id, userId);
-  if (!["owner", "admin"].includes(member.role) && String(project.createdBy) !== String(userId)) {
+  const { project, org, member, superAdmin } = await assertProjectAccess(id, userId);
+  if (!superAdmin && !["owner", "admin"].includes(member?.role) && String(project.createdBy) !== String(userId)) {
     throw new ApiError(403, "Only the project creator or organization admin can archive this project");
   }
-  return Project.findByIdAndUpdate(project._id, { $set: { status: "archived" } }, { new: true });
+  const result = await Project.findByIdAndUpdate(project._id, { $set: { status: "archived" } }, { new: true });
+  await logActivity(userId, "project_archived", "workspace", project.workspaceId, org._id, { projectId: String(project._id) });
+  return result;
 };
 
 module.exports = {
   listOrganizations, createOrganization, getOrganization, updateOrganization,
-  addOrganizationMember, removeOrganizationMember, listWorkspaces, createWorkspace,
-  updateWorkspace, archiveWorkspace, listProjects, createProject, updateProject,
-  deleteProject, assertProjectAccess, assertWorkspaceAccess,
+  addOrganizationMember, changeOrganizationMemberRole, transferOrganizationOwnership,
+  removeOrganizationMember, listWorkspaces, createWorkspace, updateWorkspace,
+  addWorkspaceMember, removeWorkspaceMember, archiveWorkspace, listProjects,
+  createProject, updateProject, deleteProject, assertProjectAccess, assertWorkspaceAccess,
 };
