@@ -174,7 +174,7 @@ const listWorkspaces = async (organizationId, userId) => {
   if (!superAdmin && !["owner", "admin"].includes(member?.role)) {
     filter.$or = [{ visibility: { $ne: "restricted" } }, { "members.userId": userId }];
   }
-  return Workspace.find(filter).sort({ createdAt: -1 });
+  return Workspace.find(filter).populate("members.userId", "fname lname username mail image").sort({ createdAt: -1 });
 };
 
 const createWorkspace = async (organizationId, userId, payload) => {
