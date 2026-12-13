@@ -4,6 +4,7 @@ const dbUser = require("../modules/dbUser");
 const ApiError = require("../utils/ApiError");
 const sendEmail = require("../utils/sendEmail");
 const { assignTodoService } = require("./todos");
+const { assertWorkspaceAccess } = require("./organizations");
 const { notifyUsers, emitTodoChanged } = require("./notifications");
 
 const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({
@@ -19,8 +20,9 @@ const inviteToTodoService = async (todoId, ownerId, email) => {
   const todo = await dbTodo.findOne({ _id: todoId, userId: ownerId, deletedAt: null });
   if (!todo) throw new ApiError(404, "Todo not found");
 
-  const existingUser = await dbUser.findOne({ mail: normalizedEmail }).select("_id fname lname mail");
+  const existingUser = await dbUser.findOne({ mail: normalizedEmail, isActive: { $ne: false } }).select("_id fname lname mail");
   if (existingUser) {
+    if (todo.workspaceId) await assertWorkspaceAccess(todo.workspaceId, existingUser._id);
     const alreadyAssigned = todo.assignedTo.some((id) => String(id) === String(existingUser._id));
     if (alreadyAssigned) return { status: "already-assigned", data: todo };
     const updatedTodo = await assignTodoService(todoId, ownerId, [String(existingUser._id)]);
@@ -33,6 +35,8 @@ const inviteToTodoService = async (todoId, ownerId, email) => {
     });
     return { status: "assigned", data: updatedTodo };
   }
+
+  if (todo.organizationId) throw new ApiError(403, "Add this person to the organization before assigning them to a workspace task");
 
   const invitation = await dbInvitation.findOneAndUpdate(
     { todoId, email: normalizedEmail },
@@ -56,8 +60,12 @@ const acceptPendingTodoInvitations = async (user) => {
 
   const acceptedIds = [];
   for (const invitation of invitations) {
-    const currentTodo = await dbTodo.findOne({ _id: invitation.todoId, deletedAt: null }).select("assignedTo assignedStatuses");
+    const currentTodo = await dbTodo.findOne({ _id: invitation.todoId, deletedAt: null }).select("assignedTo assignedStatuses workspaceId");
     if (!currentTodo) continue;
+    if (currentTodo.workspaceId) {
+      try { await assertWorkspaceAccess(currentTodo.workspaceId, user._id); }
+      catch (error) { continue; }
+    }
     const alreadyAssigned = currentTodo.assignedTo.some((id) => String(id) === String(user._id));
     await dbTodo.updateOne(
       { _id: invitation.todoId, deletedAt: null },
