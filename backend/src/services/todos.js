@@ -197,7 +197,7 @@ const createTodos = async (todo = {}, userId) => {
     throw new ApiError(400, "You cannot assign a todo to yourself");
   }
   if (assignedUserIds.length) {
-    const users = await dbUser.find({ _id: { $in: assignedUserIds } }).select("_id");
+    const users = await dbUser.find({ _id: { $in: assignedUserIds }, isActive: { $ne: false } }).select("_id");
     if (users.length !== assignedUserIds.length) {
       throw new ApiError(404, "One or more users were not found");
     }
@@ -206,8 +206,11 @@ const createTodos = async (todo = {}, userId) => {
       const organization = await Organization.findOne({
         _id: todoData.organizationId,
         "members.userId": { $all: assignedUserIds },
+        status: { $ne: "suspended" },
       }).select("_id");
       if (!organization) throw new ApiError(403, "All assignees must belong to this organization");
+      if (todoData.workspaceId) await Promise.all(assignedUserIds.map((assignedId) => assertWorkspaceAccess(todoData.workspaceId, assignedId)));
+      else if (todoData.projectId) await Promise.all(assignedUserIds.map((assignedId) => assertProjectAccess(todoData.projectId, assignedId)));
     }
     todoData.assignedTo = assignedUserIds;
     todoData.assignedStatuses = assignedUserIds.map((assignedId) => ({
@@ -520,11 +523,14 @@ const assignTodoService = async (id, ownerId, userIds) => {
     const organization = await Organization.findOne({
       _id: todo.organizationId,
       "members.userId": { $all: normalizedIds },
+      status: { $ne: "suspended" },
     }).select("_id");
     if (!organization) throw new ApiError(403, "All assignees must belong to this organization");
+    if (todo.workspaceId) await Promise.all(normalizedIds.map((assignedId) => assertWorkspaceAccess(todo.workspaceId, assignedId)));
+    else if (todo.projectId) await Promise.all(normalizedIds.map((assignedId) => assertProjectAccess(todo.projectId, assignedId)));
   }
 
-  const users = await dbUser.find({ _id: { $in: normalizedIds } }).select("_id fname lname mail");
+  const users = await dbUser.find({ _id: { $in: normalizedIds }, isActive: { $ne: false } }).select("_id fname lname mail");
   if (users.length !== normalizedIds.length) {
     throw new ApiError(404, "One or more users were not found");
   }
@@ -701,7 +707,7 @@ const getAssignableUsersService = async (currentUserId, query = {}) => {
     throw new ApiError(400, "Invalid pagination values");
   }
 
-  const filter = { _id: { $ne: currentUserId } };
+  const filter = { _id: { $ne: currentUserId }, isActive: { $ne: false } };
   if (query.search !== undefined) {
     if (
       typeof query.search !== "string" ||
@@ -717,6 +723,16 @@ const getAssignableUsersService = async (currentUserId, query = {}) => {
       { lname: { $regex: search, $options: "i" } },
       { username: { $regex: search, $options: "i" } },
     ];
+  }
+
+  if (query.workspaceId !== undefined) {
+    if (typeof query.workspaceId !== "string") throw new ApiError(400, "Invalid workspaceId query parameter");
+    const { org, workspace, member, superAdmin } = await assertWorkspaceAccess(query.workspaceId, currentUserId);
+    let allowedIds = (org.members || []).map((entry) => String(entry.userId));
+    if (workspace.visibility === "restricted" && !superAdmin && !["owner", "admin"].includes(member?.role)) {
+      allowedIds = (workspace.members || []).map((entry) => String(entry.userId));
+    }
+    filter._id = { $in: allowedIds, $ne: currentUserId };
   }
 
   const [users, total] = await Promise.all([
@@ -797,16 +813,45 @@ const submitTodoForReviewService = async (id, assigneeId) => {
   return todo;
 };
 
+const getReviewQueueService = async (userId, query = {}, isPlatformAdmin = false) => {
+  const options = getListOptions({ ...query, reviewStatus: "pending" });
+  const filter = { ...options.filter };
+  if (!isPlatformAdmin) {
+    const Organization = require("../modules/dbOrganization");
+    const organizations = await Organization.find({
+      "members.userId": userId,
+      "members.role": { $in: ["owner", "admin"] },
+      status: { $ne: "suspended" },
+    }).select("_id");
+    filter.$or = [{ userId }, { organizationId: { $in: organizations.map((org) => org._id) } }];
+  }
+  const [todos, total] = await Promise.all([
+    dbTodo.find(filter).populate("userId", "fname lname username mail image")
+      .populate("assignedTo", "fname lname username image")
+      .populate("workspaceId", "name key organizationId")
+      .sort(options.sort).skip(options.skip).limit(options.limit),
+    dbTodo.countDocuments(filter),
+  ]);
+  return { todos, pagination: { page: options.page, limit: options.limit, total, totalPages: Math.ceil(total / options.limit) } };
+};
+
 const reviewTodoService = async (id, reviewerId, decision, note = "", isAdmin = false) => {
   if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid todo ID");
   if (!["approved", "changes-requested"].includes(decision)) throw new ApiError(400, "Invalid review decision");
   if (typeof note !== "string" || note.length > 2000) throw new ApiError(400, "Review note must be 2000 characters or less");
   if (decision === "changes-requested" && !note.trim()) throw new ApiError(400, "Please provide a reason for the requested changes");
 
-  const accessFilter = { _id: id, ...(isAdmin ? {} : { userId: reviewerId }), deletedAt: null };
-  const current = await dbTodo.findOne(accessFilter).select("reviewStatus projectId");
+  const current = await dbTodo.findOne({ _id: id, deletedAt: null }).select("reviewStatus projectId workspaceId userId");
   if (!current) throw new ApiError(404, "Task not found or you cannot review it");
-  await ensureProjectMembership(current, reviewerId);
+  let canReview = isAdmin || String(current.userId) === String(reviewerId);
+  if (current.projectId || current.workspaceId) {
+    const access = current.projectId
+      ? await assertProjectAccess(current.projectId, reviewerId)
+      : await assertWorkspaceAccess(current.workspaceId, reviewerId);
+    canReview = canReview || access.superAdmin || ["owner", "admin"].includes(access.member?.role);
+  }
+  if (!canReview) throw new ApiError(403, "Only the task owner or an organization administrator can review this task");
+  const accessFilter = { _id: id, deletedAt: null };
   if (decision === "approved" && current.reviewStatus !== "pending") {
     throw new ApiError(400, "Only a task waiting for review can be approved");
   }
@@ -977,6 +1022,7 @@ module.exports = {
   getAssignedToMeService,
   getAssignedByMeService,
   getAssignableUsersService,
+  getReviewQueueService,
   updateAssignedTodoStatusService,
   submitTodoForReviewService,
   reviewTodoService,
