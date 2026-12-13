@@ -45,6 +45,11 @@ const listUsers = async (query = {}) => {
   const filter = {};
   if (query.status === "active") filter.isActive = { $ne: false };
   if (query.status === "suspended") filter.isActive = false;
+  if (query.platformRole === "platformAdmin") {
+    filter.$or = [{ platformRole: "platformAdmin" }, { role: "Admin", platformRole: { $exists: false } }];
+  } else if (query.platformRole && ["user", "superAdmin"].includes(query.platformRole)) {
+    filter.platformRole = query.platformRole;
+  }
   if (query.search) {
     const search = String(query.search).slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     filter.$or = ["fname", "lname", "username", "mail"].map((field) => ({ [field]: { $regex: search, $options: "i" } }));
