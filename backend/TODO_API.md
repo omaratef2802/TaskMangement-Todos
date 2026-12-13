@@ -151,3 +151,57 @@ Install dependencies after pulling the changes with `npm install`. For a fronten
 | GET | `/api/admin/admins` | List Admin accounts |
 
 The setup endpoint is intended only for the initial bootstrap. The create-admin and list-admins endpoints require an authenticated Admin account.
+
+
+## Platform roles and organization permissions
+
+TaskFlow separates platform permissions from organization membership roles:
+
+- Platform Super Admin (platformRole=superAdmin): full platform control. Can list every organization and user, suspend/reactivate organizations and users, create Platform Admin accounts, and review the platform audit log.
+- Platform Admin (platformRole=platformAdmin): legacy platform-level administrator. Retains the existing Admin-level operational screens but cannot create Platform Admins or access the Super Admin platform-control API.
+- Organization Owner (members.role=owner): the account that created the organization. There is one owner per organization. The owner can appoint multiple Organization Admins, demote/remove administrators, manage members/workspaces, and transfer ownership.
+- Organization Admin (members.role=admin): manages organization settings, regular members, and workspaces. An Organization Admin cannot appoint/remove another Organization Admin or transfer ownership.
+- Organization Member (members.role=member): can access organization-wide workspaces and only restricted workspaces they have explicitly joined.
+
+A user can have different organization roles in different organizations. Organization roles are independent of platform roles.
+
+### Super Admin bootstrap
+
+On a brand-new database, POST /api/admin/setup creates the first account as the Platform Super Admin. If the database already contains a legacy Admin account but has no Super Admin, configure SUPER_ADMIN_SETUP_KEY on the backend and call POST /api/admin/setup-super-admin with the normal account fields plus setupKey. The setup key is one-time and must be kept private. After a Super Admin exists, the endpoint is locked. Public registration cannot choose or modify platform roles.
+
+New accounts default to platformRole=user. Legacy accounts with role=Admin are treated as Platform Admins unless explicitly created as the Super Admin.
+
+### Organization membership management
+
+| Method | Endpoint | Description |
+|---|---|---|
+| PATCH | /:organizationId/members/:userId/role | Owner changes a member between admin and member |
+| POST | /:organizationId/transfer-ownership | Owner transfers ownership to an existing organization member |
+| POST | /workspaces/:workspaceId/members | Owner/Admin adds an organization member to a workspace |
+| DELETE | /workspaces/:workspaceId/members/:userId | Owner/Admin removes a workspace member |
+
+Member addition body: { "email": "person@example.com", "role": "member" }. Only the owner can add a member directly as an Organization Admin. An Organization Admin can add regular members only.
+
+Role update body: { "role": "admin" } or { "role": "member" }. Ownership transfer body: { "newOwnerId": "USER_ID" }. The new owner must already belong to the organization. The previous owner becomes an Organization Admin.
+
+Workspace creation accepts optional visibility="organization" or visibility="restricted". The default is organization-wide and preserves the existing behavior. A restricted workspace is accessible only to organization owners/admins and explicitly added workspace members. Workspace member body: { "userId": "USER_ID", "role": "member" }; role can be member or manager.
+
+Task creation, assignment, comments, activity, attachments, review and invitations check current organization/workspace access. Workspace assignees must be organization members and, for restricted workspaces, must have workspace access. A person must be added to the organization before they can be assigned to an organization task. Removing an organization member also removes their workspace memberships and task assignments.
+
+### Platform control API
+
+All /api/platform endpoints require an authenticated Platform Super Admin.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /api/platform/overview | Platform-wide user, organization, workspace and task counts |
+| GET | /api/platform/organizations | Paginated organization list; supports page, limit, status, search |
+| PATCH | /api/platform/organizations/:organizationId/status | Suspend/reactivate an organization with status=suspended or status=active |
+| GET | /api/platform/users | Paginated user list; supports page, limit, status, search |
+| PATCH | /api/platform/users/:userId/status | Suspend/reactivate a user with isActive=false or isActive=true |
+| POST | /api/platform/admins | Create a Platform Admin account |
+| GET | /api/platform/activity | Paginated platform audit log |
+
+Suspended users cannot log in, make authenticated API requests, or connect to Socket.IO. Suspended organizations are inaccessible to their members until reactivated. Platform status changes and organization membership/workspace changes are recorded in platformActivities.
+
+Platform Admin accounts cannot suspend or create other platform administrators. A Super Admin cannot suspend their own account or another Super Admin through the user-status endpoint. User deletion is restricted to the Super Admin and is rejected while the user still belongs to an organization; suspension is the preferred reversible action.
