@@ -46,13 +46,14 @@ const listUsers = async (query = {}) => {
   if (query.status === "active") filter.isActive = { $ne: false };
   if (query.status === "suspended") filter.isActive = false;
   if (query.platformRole === "platformAdmin") {
-    filter.$or = [{ platformRole: "platformAdmin" }, { role: "Admin", platformRole: { $exists: false } }];
+    filter.$and = [{ $or: [{ platformRole: "platformAdmin" }, { role: "Admin", platformRole: { $exists: false } }] }];
   } else if (query.platformRole && ["user", "superAdmin"].includes(query.platformRole)) {
     filter.platformRole = query.platformRole;
   }
   if (query.search) {
     const search = String(query.search).slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    filter.$or = ["fname", "lname", "username", "mail"].map((field) => ({ [field]: { $regex: search, $options: "i" } }));
+    const searchFilter = { $or: ["fname", "lname", "username", "mail"].map((field) => ({ [field]: { $regex: search, $options: "i" } })) };
+    filter.$and = [...(filter.$and || []), searchFilter];
   }
   const [items, total] = await Promise.all([
     User.find(filter).select("fname lname username mail image role platformRole isActive createdAt").sort({ createdAt: -1 }).skip(skip).limit(limit),
