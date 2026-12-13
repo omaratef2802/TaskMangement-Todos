@@ -42,5 +42,8 @@ const emitToUser = (userId, event, payload) => {
 };
 
 const emitToAll = (event, payload) => { if (io) io.emit(event, payload); };
+const disconnectUser = (userId) => {
+  if (io && userId) io.in(`user:${String(userId)}`).disconnectSockets(true);
+};
 
-module.exports = { initSocket, getIO, emitToUser, emitToAll };
+module.exports = { initSocket, getIO, emitToUser, emitToAll, disconnectUser };
