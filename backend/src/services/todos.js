@@ -825,7 +825,16 @@ const getReviewQueueService = async (userId, query = {}, isPlatformAdmin = false
       members: { $elemMatch: { userId, role: { $in: ["owner", "admin"] } } },
       status: { $ne: "suspended" },
     }).select("_id");
-    filter.$or = [{ userId }, { organizationId: { $in: organizations.map((org) => org._id) } }];
+    const Workspace = require("../modules/dbWorkspace");
+    const managedWorkspaces = await Workspace.find({
+      members: { $elemMatch: { userId, role: "manager" } },
+      archivedAt: null,
+    }).select("_id");
+    filter.$or = [
+      { userId },
+      { organizationId: { $in: organizations.map((org) => org._id) } },
+      { workspaceId: { $in: managedWorkspaces.map((workspace) => workspace._id) } },
+    ];
   }
   const [todos, total] = await Promise.all([
     dbTodo.find(filter).populate("userId", "fname lname username mail image")
@@ -850,7 +859,7 @@ const reviewTodoService = async (id, reviewerId, decision, note = "", isAdmin = 
     const access = current.projectId
       ? await assertProjectAccess(current.projectId, reviewerId)
       : await assertWorkspaceAccess(current.workspaceId, reviewerId);
-    canReview = canReview || access.superAdmin || ["owner", "admin"].includes(access.member?.role);
+    canReview = canReview || access.superAdmin || ["owner", "admin"].includes(access.member?.role) || access.workspaceMember?.role === "manager";
   }
   if (!canReview) throw new ApiError(403, "Only the task owner or an organization administrator can review this task");
   const accessFilter = { _id: id, deletedAt: null };
