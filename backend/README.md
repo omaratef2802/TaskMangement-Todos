@@ -82,3 +82,9 @@ This runs Node.js syntax checks on `server.js` and JavaScript files under `src`.
 - Relevant socket events include `notification:new` and `todo:changed`.
 
 See [TODO_API.md](TODO_API.md) for endpoint details and payload examples.
+
+## Platform bootstrap
+
+On a brand-new database, the one-time POST /api/admin/setup endpoint creates the first account as the Platform Super Admin. If the database already contains a legacy Admin account but has no Super Admin, configure SUPER_ADMIN_SETUP_KEY in the backend environment and use POST /api/admin/setup-super-admin with the normal account fields plus setupKey. The key is one-time, must be kept private, and must never be placed in a public frontend environment.
+
+Platform Super Admin accounts use platformRole=superAdmin. Platform Admin accounts use platformRole=platformAdmin. Organization Owner/Admin/Member roles are stored separately on each organization membership. See TODO_API.md for the full permission matrix and platform endpoints.
