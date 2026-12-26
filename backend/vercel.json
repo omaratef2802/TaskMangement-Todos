@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "taskflow-todo-reminders": {
+      "path": "/api/internal/todo-reminders",
+      "schedule": "*/15 * * * *",
+      "requestMethod": "GET"
+    }
+  }
+}
