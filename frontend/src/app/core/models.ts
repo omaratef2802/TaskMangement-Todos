@@ -9,7 +9,7 @@ export interface PlatformOverview{users:number;organizations:number;workspaces:n
 export interface PlatformActivity{_id:string;actorId?:User|string;action:string;entityType?:string;entityId?:string;organizationId?:string;details?:Record<string,unknown>;createdAt:string}
 export interface PlatformListQuery{page?:number;limit?:number;status?:string;search?:string;platformRole?:string}
 export interface ApiPage<T>{items:T[];pagination:Pagination}
-export interface Workspace{_id:string;organizationId:string;name:string;key:string;description:string;createdBy:string;createdAt:string}
+export interface Workspace{_id:string;organizationId:string;name:string;key:string;description:string;createdBy:string;createdAt:string;visibility?:'organization'|'restricted';members?:{userId:User|string;role:'member'|'manager'}[]}
 export interface Project{_id:string;organizationId:string;workspaceId:string;name:string;description:string;status:'active'|'completed'|'archived';dueDate?:string|null;createdBy:string;createdAt:string}
 export interface User{_id:string;fname:string;lname:string;username:string;mail:string;image?:string;role?:'user'|'Admin';platformRole?:'user'|'platformAdmin'|'superAdmin';isActive?:boolean;authProvider?:'local'|'google';createdAt?:string}
 export interface AssignedStatus{userId:User|string;status:TodoStatus;completedAt?:string|null}
