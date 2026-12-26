@@ -6,7 +6,7 @@ const { execFileSync } = require('node:child_process');
 
 const chunksDirectory = path.join(__dirname, '.original-source');
 const chunkNames = Array.from({ length: 11 }, (_, index) =>
-  `part-${String(index).padStart(2, '0')}`,
+  \`part-\${String(index).padStart(2, '0')}\`,
 );
 
 const encodedArchive = chunkNames
@@ -15,7 +15,7 @@ const encodedArchive = chunkNames
 
 if (encodedArchive.length !== 82560) {
   throw new Error(
-    `Original frontend archive is incomplete (${encodedArchive.length}/82560 characters).`,
+    \`Original frontend archive is incomplete (\${encodedArchive.length}/82560 characters).\`,
   );
 }
 
@@ -35,13 +35,13 @@ try {
   const entries = execFileSync('tar', ['-tf', temporaryArchivePath], {
     encoding: 'utf8',
   })
-    .split(/\\r?\\n/)
+    .split(/\r?\n/)
     .filter(Boolean);
 
   for (const entry of entries) {
-    const normalized = path.posix.normalize(entry.replace(/\\\\/g, '/'));
+    const normalized = path.posix.normalize(entry.replace(/\\/g, '/'));
     if (normalized.startsWith('/') || normalized === '..' || normalized.startsWith('../')) {
-      throw new Error(`Unsafe path in original frontend archive: ${entry}`);
+      throw new Error(\`Unsafe path in original frontend archive: \${entry}\`);
     }
   }
 
@@ -61,7 +61,7 @@ try {
 
     mainSource = mainSource.replace(
       importLine,
-      `${importLine}\\nimport {friendlyErrorInterceptor} from './app/core/friendly-error.interceptor';`,
+      importLine + '\nimport {friendlyErrorInterceptor} from \'./app/core/friendly-error.interceptor\';',
     );
 
     const interceptorList = 'withInterceptors([authInterceptor])';
@@ -77,7 +77,7 @@ try {
     fs.writeFileSync(mainPath, mainSource);
   }
 
-  console.log(`Restored ${entries.length} original frontend files from the supplied ZIP.`);
+  console.log(\`Restored \${entries.length} original frontend files from the supplied ZIP.\`);
 } finally {
   if (fs.existsSync(temporaryArchivePath)) {
     fs.unlinkSync(temporaryArchivePath);
