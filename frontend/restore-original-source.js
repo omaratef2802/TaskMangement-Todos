@@ -6,7 +6,7 @@ const { execFileSync } = require('node:child_process');
 
 const chunksDirectory = path.join(__dirname, '.original-source');
 const chunkNames = Array.from({ length: 11 }, (_, index) =>
-  \`part-\${String(index).padStart(2, '0')}\`,
+  'part-' + String(index).padStart(2, '0'),
 );
 
 const encodedArchive = chunkNames
@@ -15,7 +15,7 @@ const encodedArchive = chunkNames
 
 if (encodedArchive.length !== 82560) {
   throw new Error(
-    \`Original frontend archive is incomplete (\${encodedArchive.length}/82560 characters).\`,
+    'Original frontend archive is incomplete (' + encodedArchive.length + '/82560 characters).',
   );
 }
 
@@ -41,7 +41,7 @@ try {
   for (const entry of entries) {
     const normalized = path.posix.normalize(entry.replace(/\\/g, '/'));
     if (normalized.startsWith('/') || normalized === '..' || normalized.startsWith('../')) {
-      throw new Error(\`Unsafe path in original frontend archive: \${entry}\`);
+      throw new Error('Unsafe path in original frontend archive: ' + entry);
     }
   }
 
@@ -54,15 +54,14 @@ try {
 
   if (!mainSource.includes('friendlyErrorInterceptor')) {
     const importLine = "import {authInterceptor} from './app/core/auth.interceptor';";
+    const friendlyImport =
+      "import {friendlyErrorInterceptor} from './app/core/friendly-error.interceptor';";
 
     if (!mainSource.includes(importLine)) {
       throw new Error('The original Angular bootstrap file did not match the expected source.');
     }
 
-    mainSource = mainSource.replace(
-      importLine,
-      importLine + '\nimport {friendlyErrorInterceptor} from \'./app/core/friendly-error.interceptor\';',
-    );
+    mainSource = mainSource.replace(importLine, importLine + '\n' + friendlyImport);
 
     const interceptorList = 'withInterceptors([authInterceptor])';
     if (!mainSource.includes(interceptorList)) {
@@ -77,7 +76,7 @@ try {
     fs.writeFileSync(mainPath, mainSource);
   }
 
-  console.log(\`Restored \${entries.length} original frontend files from the supplied ZIP.\`);
+  console.log('Restored ' + entries.length + ' original frontend files from the supplied ZIP.');
 } finally {
   if (fs.existsSync(temporaryArchivePath)) {
     fs.unlinkSync(temporaryArchivePath);
