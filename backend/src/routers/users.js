@@ -20,21 +20,33 @@ const {
 
 const { auth, relasedTo, requireSuperAdmin } = require("../middlewares/auth");
 
-router.get(
-  "/google",
-  passport.authenticate("google", {
-    scope: ["profile", "email"],
-    session: false,
-  }),
+const googleAuthConfigured = Boolean(
+  process.env.GOOGLE_CLIENT_ID &&
+  process.env.GOOGLE_CLIENT_SECRET &&
+  process.env.GOOGLE_CALLBACK_URL,
 );
 
-router.get(
-  "/google/callback",
-  passport.authenticate("google", {
+router.get("/google", (req, res, next) => {
+  if (!googleAuthConfigured) {
+    return res.status(503).json({ message: "Google sign-in is not configured" });
+  }
+
+  return passport.authenticate("google", {
+    scope: ["profile", "email"],
     session: false,
-  }),
-  googleAuthCallback,
-);
+  })(req, res, next);
+});
+
+router.get("/google/callback", (req, res, next) => {
+  if (!googleAuthConfigured) {
+    return res.status(503).json({ message: "Google sign-in is not configured" });
+  }
+
+  return passport.authenticate("google", {
+    session: false,
+  })(req, res, next);
+}, googleAuthCallback);
+
 router.get("/MyUsers", auth, relasedTo("Admin"), getUsers);
 router.get("/MyProfile", auth, getUserById);
 router.post("/signin", register);
