@@ -2,8 +2,19 @@ const express = require("express");
 const mongoose = require("mongoose");
 const passport = require("./config/passport");
 const ApiError = require("./utils/ApiError");
+const connectDB = require("./config/connectDb");
 
 const app = express();
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error("MongoDB connection failed:", error.message);
+    res.status(503).json({ message: "Database connection unavailable" });
+  }
+});
 
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:4200")
   .split(",")
