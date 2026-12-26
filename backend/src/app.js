@@ -27,6 +27,14 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json());
+
+app.get("/healthz", (req, res) => {
+  const databaseConnected = mongoose.connection.readyState === 1;
+  res.status(databaseConnected ? 200 : 503).json({
+    status: databaseConnected ? "ok" : "database_unavailable",
+    database: databaseConnected ? "connected" : "disconnected",
+  });
+});
 app.use(passport.initialize());
 
 const users = require("./routers/users");
