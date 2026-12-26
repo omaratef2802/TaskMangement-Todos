@@ -5,9 +5,9 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node server.js",
-    "check": "node --check server.js && find src -type f -name '*.js' -print0 | xargs -0 -n1 node --check",
-    "dev": "nodemon server.js"
+    "start": "node localServer.js",
+    "check": "node --check app.js && node --check localServer.js && find src -type f -name '*.js' -print0 | xargs -0 -n1 node --check",
+    "dev": "nodemon localServer.js"
   },
   "keywords": [],
   "author": "",
@@ -26,5 +26,8 @@
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
     "socket.io": "^4.8.1"
+  },
+  "allowScripts": {
+    "bcrypt@6.0.0": true
   }
 }
