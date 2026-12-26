@@ -47,24 +47,50 @@ import {UserAvatarComponent} from './core/user-avatar.component';
 <button type="button" class="menu-item danger" (click)="logout()"><i class="bi bi-box-arrow-right"></i>{{i.t('signOut')}}</button></div>}</div></div></header>
 <div class="page-content"><router-outlet /></div>
 <nav class="tabbar"><a routerLink="/app" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}"><i class="bi bi-grid"></i><span>{{i.t('overview')}}</span></a><a routerLink="/app/tasks" routerLinkActive="active"><i class="bi bi-list-task"></i><span>{{i.t('todo')}}</span></a><a routerLink="/app/notifications" routerLinkActive="active"><i class="bi bi-bell"></i><span>{{i.t('notifications')}}</span>@if(unread()){<em></em>}</a><a routerLink="/app/calendar" routerLinkActive="active"><i class="bi bi-calendar3"></i><span>{{i.t('calendar')}}</span></a><button type="button" (click)="toggleMenu()"><i class="bi bi-three-dots"></i><span>{{i.t('more')}}</span></button></nav>
-<div class="toast-stack" aria-live="polite" aria-relevant="additions">@for(toast of toasts();track toast.id){<article class="app-toast"><button class="toast-open" (click)="openToast(toast)"><span class="toast-icon"><i class="bi bi-bell"></i></span><span class="toast-copy"><b>{{toast.title}}</b><small>{{toast.message}}</small><em>{{toast.todoId&&!['todo_unassigned','todo_deleted'].includes(toast.type)?i.t('openTask'):i.t('viewNotifications')}}</em></span></button><button class="toast-dismiss" (click)="dismissToast(toast.id)" aria-label="Dismiss notification"><i class="bi bi-x-lg"></i></button></article>}</div>
+<div class="toast-stack" aria-live="polite" aria-relevant="additions">
+@for(toast of toasts();track toast.id){<article class="app-toast">
+<button class="toast-open" (click)="openToast(toast)"><span class="toast-icon"><i class="bi bi-bell"></i></span><span class="toast-copy"><b>{{toast.title}}</b><small>{{toast.message}}</small><em>{{toast.todoId&&!['todo_unassigned','todo_deleted'].includes(toast.type)?i.t('openTask'):i.t('viewNotifications')}}</em></span></button>
+<button class="toast-dismiss" (click)="dismissToast(toast.id)" aria-label="Dismiss notification"><i class="bi bi-x-lg"></i></button>
+</article>}
+</div>
 </main></div>`})
 export class WorkspaceComponent implements OnInit,OnDestroy{
  private readonly api=inject(ApiService);private readonly socket=inject(SocketService);private readonly router=inject(Router);
  readonly theme=inject(ThemeService);readonly i=inject(I18nService);readonly profile=signal<User|null>(null);readonly unread=signal(0);readonly menuOpen=signal(false);readonly collapsed=signal(localStorage.getItem('tf_collapsed')==='1');readonly listsOpen=signal(localStorage.getItem('tf_lists')!=='0');readonly acctOpen=signal(false);readonly section=signal('');readonly kbd=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘K':'Ctrl K';private gPending=false;private routerSub?:Subscription;readonly categories=signal<{name:string;count:number}[]>([]);readonly toasts=signal<{id:number;notificationId:string;title:string;message:string;todoId:string|null;type:string}[]>([]);
  private categoriesSubscription?:Subscription;private todoChangesSubscription?:Subscription;private notificationSubscription?:Subscription;private toastTimers=new Map<number,number>();private toastSequence=0;
- ngOnInit():void{const sync=()=>{this.section.set(this.router.url.split(/[?#]/)[0].split('/')[2]||'');this.acctOpen.set(false);};sync();this.routerSub=this.router.events.pipe(filter(e=>e instanceof NavigationEnd)).subscribe(sync);this.api.profile().subscribe({next:r=>this.profile.set(r.data),error:()=>this.logout()});this.refreshUnread();this.refreshCategories();this.categoriesSubscription=this.api.categoriesChanged$.subscribe(()=>this.refreshCategories());this.todoChangesSubscription=this.socket.todoChanged$.subscribe(event=>this.api.notifyTodoChanged(event));this.notificationSubscription=this.socket.notification$.subscribe(value=>{this.showNotification(value);this.refreshUnread();this.refreshCategories();});const token=sessionStorage.getItem('todos_access_token');if(token)this.socket.connect(token,()=>{this.refreshUnread();this.refreshCategories();});}
+ ngOnInit():void{const sync=()=>{this.section.set(this.router.url.split(/[?#]/)[0].split('/')[2]||'');this.acctOpen.set(false);};sync();this.routerSub=this.router.events.pipe(filter(e=>e instanceof NavigationEnd)).subscribe(sync);this.api.profile().subscribe({next:r=>this.profile.set(r.data),error:()=>this.logout()});this.refreshUnread();this.refreshCategories();this.categoriesSubscription=this.api.categoriesChanged$.subscribe(()=>this.refreshCategories());this.todoChangesSubscription=this.socket.todoChanged$.subscribe(event=>this.api.notifyTodoChanged(event));
+ this.notificationSubscription=this.socket.notification$.subscribe(value=>{this.showNotification(value);this.refreshUnread();this.refreshCategories();});
+ const token=sessionStorage.getItem('todos_access_token');if(token)this.socket.connect(token,()=>{this.refreshUnread();this.refreshCategories();});}
  ngOnDestroy():void{this.routerSub?.unsubscribe();this.socket.disconnect();this.categoriesSubscription?.unsubscribe();this.todoChangesSubscription?.unsubscribe();this.notificationSubscription?.unsubscribe();this.toastTimers.forEach(timer=>window.clearTimeout(timer));this.toastTimers.clear();}
- showNotification(value:unknown):void{const notification=value as NotificationItem;if(!notification||typeof notification.title!=='string')return;const todoId=typeof notification.todoId==='object'&&notification.todoId?notification.todoId._id:typeof notification.todoId==='string'?notification.todoId:null;const id=++this.toastSequence;const toast={id,notificationId:notification._id||'',title:notification.title,message:notification.message||'You have a new update.',todoId,type:notification.type||'info'};this.toasts.update(items=>[...items.slice(-3),toast]);const timer=window.setTimeout(()=>this.dismissToast(id),6500);this.toastTimers.set(id,timer);}
+ showNotification(value:unknown):void{
+  const notification=value as NotificationItem;
+  if(!notification||typeof notification.title!=='string')return;
+  const todoId=typeof notification.todoId==='object'&&notification.todoId?notification.todoId._id:typeof notification.todoId==='string'?notification.todoId:null;
+  const id=++this.toastSequence;
+  const toast={id,notificationId:notification._id||'',title:notification.title,message:notification.message||'You have a new update.',todoId,type:notification.type||'info'};
+  this.toasts.update(items=>[...items.slice(-3),toast]);
+  const timer=window.setTimeout(()=>this.dismissToast(id),6500);
+  this.toastTimers.set(id,timer);
+ }
  dismissToast(id:number):void{const timer=this.toastTimers.get(id);if(timer)window.clearTimeout(timer);this.toastTimers.delete(id);this.toasts.update(items=>items.filter(item=>item.id!==id));}
- openToast(toast:{id:number;notificationId:string;todoId:string|null;type:string}):void{if(toast.notificationId)this.api.markNotificationRead(toast.notificationId).subscribe({next:()=>this.refreshUnread(),error:()=>undefined});this.dismissToast(toast.id);if(toast.todoId&&!['todo_unassigned','todo_deleted'].includes(toast.type))this.router.navigate(['/app/tasks',toast.todoId]);else this.router.navigateByUrl('/app/notifications');}
+ openToast(toast:{id:number;notificationId:string;todoId:string|null;type:string}):void{
+  if(toast.notificationId)this.api.markNotificationRead(toast.notificationId).subscribe({next:()=>this.refreshUnread(),error:()=>undefined});
+  this.dismissToast(toast.id);
+  if(toast.todoId&&!['todo_unassigned','todo_deleted'].includes(toast.type))this.router.navigate(['/app/tasks',toast.todoId]);else this.router.navigateByUrl('/app/notifications');
+ }
  sectionKey():string{const m:Record<string,string>={'':'overview',tasks:'todo',assigned:'assignedToMe','assigned-by':'assignedByMe',calendar:'calendar',notifications:'notifications',trash:'trash',reviews:'reviewQueue',organizations:'organizations',admin:'adminPanel',profile:'profile'};return m[this.section()]??'overview';}
  toggleCollapse():void{const v=!this.collapsed();this.collapsed.set(v);try{localStorage.setItem('tf_collapsed',v?'1':'0');}catch{}}
  toggleLists():void{const v=!this.listsOpen();this.listsOpen.set(v);try{localStorage.setItem('tf_lists',v?'1':'0');}catch{}}
- @HostListener('document:keydown',['$event']) onKey(e:KeyboardEvent):void{const t=e.target as HTMLElement;if(e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable)return;if(e.key==='['){this.toggleCollapse();return;}if(this.gPending){this.gPending=false;const m:Record<string,string>={i:'/app/notifications',t:'/app/tasks',o:'/app',c:'/app/calendar',m:'/app/assigned'};if(m[e.key]){e.preventDefault();this.router.navigateByUrl(m[e.key]);}return;}if(e.key==='g'){this.gPending=true;window.setTimeout(()=>this.gPending=false,900);}}
- toggleMenu():void{this.menuOpen.update(v=>!v);}closeMenu():void{this.menuOpen.set(false);}
- isAdmin():boolean{return this.profile()?.role==='Admin'||this.profile()?.platformRole==='platformAdmin'||this.profile()?.platformRole==='superAdmin';}isSuperAdmin():boolean{return this.profile()?.platformRole==='superAdmin';}
+ @HostListener('document:keydown',['$event']) onKey(e:KeyboardEvent):void{const t=e.target as HTMLElement;if(e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable)return;
+  if(e.key==='['){this.toggleCollapse();return;}
+  if(this.gPending){this.gPending=false;const m:Record<string,string>={i:'/app/notifications',t:'/app/tasks',o:'/app',c:'/app/calendar',m:'/app/assigned'};if(m[e.key]){e.preventDefault();this.router.navigateByUrl(m[e.key]);}return;}
+  if(e.key==='g'){this.gPending=true;window.setTimeout(()=>this.gPending=false,900);}}
+ toggleMenu():void{this.menuOpen.update(v=>!v);}
+ closeMenu():void{this.menuOpen.set(false);}
+ isAdmin():boolean{return this.profile()?.role==='Admin'||this.profile()?.platformRole==='platformAdmin'||this.profile()?.platformRole==='superAdmin';}
+ isSuperAdmin():boolean{return this.profile()?.platformRole==='superAdmin';}
  initials():string{const u=this.profile();return u?((u.fname?.[0]||'')+(u.lname?.[0]||'')).toUpperCase():'TF';}
- refreshUnread():void{this.api.unreadCount().subscribe({next:r=>this.unread.set(r.data.unreadCount),error:()=>undefined});}refreshCategories():void{this.api.categories().subscribe({next:r=>this.categories.set(r.data||[]),error:()=>this.categories.set([])});}
+ refreshUnread():void{this.api.unreadCount().subscribe({next:r=>this.unread.set(r.data.unreadCount),error:()=>undefined});}
+ refreshCategories():void{this.api.categories().subscribe({next:r=>this.categories.set(r.data||[]),error:()=>this.categories.set([])});}
  logout():void{sessionStorage.removeItem('todos_access_token');this.socket.disconnect();this.router.navigateByUrl('/login');}
 }
