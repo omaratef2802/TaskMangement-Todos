@@ -27,7 +27,6 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json());
-
 app.use(passport.initialize());
 
 const users = require("./routers/users");
@@ -36,6 +35,7 @@ const notifications = require("./routers/notifications");
 const admin = require("./routers/admin");
 const organizations = require("./routers/organizations");
 const platform = require("./routers/platform");
+const internal = require("./routers/internal");
 
 app.use("/api/user", users);
 app.use("/api/todo", todos);
@@ -43,15 +43,15 @@ app.use("/api/notifications", notifications);
 app.use("/api/admin", admin);
 app.use("/api/organizations", organizations);
 app.use("/api/platform", platform);
+app.use("/api/internal", internal);
 
 app.use((req, res, next) => {
   next(new ApiError(404, "Route not found"));
 });
 
 app.use((err, req, res, next) => {
-  let statusCode = err.status || 500;
-  let message = err.message || "Internal Server Error";
-
+  const statusCode = err.status || 500;
+  const message = err.message || "Internal Server Error";
   res.status(statusCode).json({ message });
 });
 
