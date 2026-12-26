@@ -2,7 +2,7 @@ import {Injectable,inject} from '@angular/core';
 import {HttpClient,HttpHeaders,HttpParams} from '@angular/common/http';
 import {Observable,Subject} from 'rxjs';
 import {environment} from '../../environments/environment';
-import {ApiResponse,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project} from './models';
+import {ApiResponse,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,ApiPage} from './models';
 @Injectable({providedIn:'root'})
 export class ApiService{
  private readonly http=inject(HttpClient);
@@ -32,6 +32,14 @@ export class ApiService{
  adminsList():Observable<ApiResponse<User[]>>{return this.http.get<ApiResponse<User[]>>(environment.apiUrl+'/admin/admins');}
  createAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/admin/create-admin',payload);}
  setupFirstAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/admin/setup',payload);}
+ setupFirstSuperAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string;setupKey?:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/admin/setup-super-admin',payload);}
+ platformOverview():Observable<ApiResponse<PlatformOverview>>{return this.http.get<ApiResponse<PlatformOverview>>(environment.apiUrl+'/platform/overview');}
+ platformOrganizations(query:PlatformListQuery={}):Observable<ApiResponse<ApiPage<Organization>>>{return this.http.get<ApiResponse<ApiPage<Organization>>>(environment.apiUrl+'/platform/organizations',{params:this.params(query)});}
+ setOrganizationStatus(id:string,status:'active'|'suspended'):Observable<ApiResponse<Organization>>{return this.http.patch<ApiResponse<Organization>>(environment.apiUrl+'/platform/organizations/'+id+'/status',{status});}
+ platformUsers(query:PlatformListQuery={}):Observable<ApiResponse<ApiPage<User>>>{return this.http.get<ApiResponse<ApiPage<User>>>(environment.apiUrl+'/platform/users',{params:this.params(query)});}
+ setUserStatus(id:string,isActive:boolean):Observable<ApiResponse<User>>{return this.http.patch<ApiResponse<User>>(environment.apiUrl+'/platform/users/'+id+'/status',{isActive});}
+ createPlatformAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/platform/admins',payload);}
+ platformActivity(page=1,limit=30):Observable<ApiResponse<ApiPage<PlatformActivity>>>{return this.http.get<ApiResponse<ApiPage<PlatformActivity>>>(environment.apiUrl+'/platform/activity',{params:this.params({page,limit})});}
  deleteUser(id:string):Observable<unknown>{return this.http.delete(this.users+'/deleteUsers/'+id);}
  stats():Observable<ApiResponse<TodoStats>>{return this.http.get<ApiResponse<TodoStats>>(this.todos+'/stats');}
  categories():Observable<ApiResponse<{name:string;count:number}[]>>{return this.http.get<ApiResponse<{name:string;count:number}[]>>(this.todos+'/categories');}
