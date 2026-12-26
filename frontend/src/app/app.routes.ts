@@ -1,5 +1,5 @@
 import {Routes} from '@angular/router';
-import {authGuard,adminGuard,guestGuard} from './core/auth.guard';
+import {authGuard,adminGuard,superAdminGuard,guestGuard} from './core/auth.guard';
 import {AuthComponent} from './auth.component';
 import {WorkspaceComponent} from './workspace.component';
 import {DashboardComponent,TaskListComponent} from './tasks.component';
@@ -11,6 +11,7 @@ import {ReviewQueueComponent} from './review-queue.component';
 import {SetupAdminComponent} from './setup-admin.component';
 import {OrganizationsComponent} from './organizations.component';
 import {OrganizationDetailComponent} from './organization-detail.component';
+import {PlatformAdminComponent} from './platform-admin.component';
 export const routes:Routes=[
  {path:'login',component:AuthComponent,canActivate:[guestGuard]},
  {path:'setup-admin',component:SetupAdminComponent,canActivate:[guestGuard]},
@@ -30,6 +31,7 @@ export const routes:Routes=[
   {path:'trash',component:TrashComponent},
   {path:'profile',component:ProfileComponent},
   {path:'admin',component:AdminComponent,canActivate:[adminGuard]},
+  {path:'platform',component:PlatformAdminComponent,canActivate:[superAdminGuard]},
   {path:'reviews',component:ReviewQueueComponent},
  ]},
  {path:'',pathMatch:'full',redirectTo:'app'},
