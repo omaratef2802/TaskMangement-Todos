@@ -113,6 +113,23 @@ const initSocket = (httpServer) => {
   return io;
 };
 
+
+const removeUserFromOrganization = async (organizationId, userId) => {
+  const organizationKey = String(organizationId);
+  const userKey = String(userId);
+  if (io) {
+    const sockets = await io.in(`user:${userKey}`).fetchSockets();
+    for (const socket of sockets) {
+      if (socket.data.organizations?.has(organizationKey)) {
+        socket.data.organizations.delete(organizationKey);
+        socket.leave(`organization:${organizationKey}`);
+      }
+    }
+  }
+  await Presence.deleteOne({ organizationId: organizationKey, userId: userKey });
+  await publishOrganizationPresence(organizationKey);
+};
+
 const getIO = () => io;
 
 const emitToUser = (userId, event, payload) => {
@@ -124,4 +141,4 @@ const disconnectUser = (userId) => {
   if (io && userId) io.in(`user:${String(userId)}`).disconnectSockets(true);
 };
 
-module.exports = { initSocket, getIO, emitToUser, emitToAll, disconnectUser };
+module.exports = { initSocket, getIO, emitToUser, emitToAll, disconnectUser, removeUserFromOrganization };
