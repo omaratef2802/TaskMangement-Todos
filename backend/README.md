@@ -146,7 +146,7 @@ Only the workspace creator, manager, organization owner/admin or platform super-
 ### Recurring tasks
 - `PATCH /api/planning/tasks/:taskId/recurrence` — enable daily, weekly or monthly recurrence with an interval from 1 to 12 and an optional end date; send `{ "enabled": false }` to disable it.
 - `POST /api/planning/workspaces/:workspaceId/recurring/generate` — create due occurrences (maximum five catch-up occurrences per source task per request).
-- Recurrences are generated when the workspace planning screen is opened or when the generation endpoint is called. Future occurrences shift the original planned start and deadline together, preserving the task's planned duration. No scheduled worker/cron is configured for this feature before deployment. A unique series/occurrence index makes repeated requests idempotent.
+- Recurrences are generated when the workspace planning screen is opened or when the generation endpoint is called. Future occurrences shift the original planned start and deadline together, preserving the task's planned duration. A unique series/occurrence index makes repeated requests idempotent. An hourly Vercel Schedule invokes the protected internal endpoint after deployment.
 
 ### Time tracking and reports
 - `GET /api/planning/timer` — current user's active timer.
