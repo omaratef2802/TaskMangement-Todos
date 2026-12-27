@@ -55,6 +55,9 @@ const listWorkflowRules = async (workspaceId, userId) => {
 const createWorkflowRule = async (workspaceId, userId, payload = {}) => {
   const { workspace } = await requireWorkspaceManager(workspaceId, userId);
   if (!triggers.includes(payload.trigger)) throw new ApiError(400, "Invalid workflow trigger");
+  if (payload.enabled !== undefined && typeof payload.enabled !== "boolean") {
+    throw new ApiError(400, "Workflow enabled must be a boolean");
+  }
   const rule = await WorkflowRule.create({
     organizationId: workspace.organizationId,
     workspaceId: workspace._id,
@@ -99,18 +102,20 @@ const deleteWorkflowRule = async (ruleId, userId) => {
   return { deleted: true };
 };
 
-const matchesWorkflowRule = (rule, todo) => {
+const matchesWorkflowRule = (rule, todo, eventContext = {}) => {
   const conditions = rule.conditions || {};
-  if (conditions.status && conditions.status !== todo.status) return false;
+  const eventStatus = eventContext.status || todo.status;
+  if (conditions.status && conditions.status !== eventStatus) return false;
   if (conditions.priority && conditions.priority !== todo.priority) return false;
   return true;
 };
 
-const runWorkflowRules = async (todo, actorId, trigger) => {
+const runWorkflowRules = async (todo, actorId, trigger, eventContext = {}) => {
   try {
     if (!todo?.workspaceId || !triggers.includes(trigger)) return { matched: 0 };
-    const rules = await WorkflowRule.find({ workspaceId: todo.workspaceId, trigger, enabled: true }).lean();
-    const matched = rules.filter((rule) => matchesWorkflowRule(rule, todo));
+    const rules = await WorkflowRule.find({ workspaceId: todo.workspaceId, trigger, enabled: true })
+      .sort({ createdAt: 1, _id: 1 }).lean();
+    const matched = rules.filter((rule) => matchesWorkflowRule(rule, todo, eventContext));
     for (const rule of matched) {
       const action = rule.action || {};
       if (action.type === "set_priority" && priorities.includes(action.priority) && todo.priority !== action.priority) {
