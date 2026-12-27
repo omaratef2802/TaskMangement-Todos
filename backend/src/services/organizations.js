@@ -369,4 +369,5 @@ module.exports = {
   removeOrganizationMember, listWorkspaces, createWorkspace, updateWorkspace,
   addWorkspaceMember, removeWorkspaceMember, archiveWorkspace, listProjects,
   createProject, updateProject, deleteProject, assertProjectAccess, assertWorkspaceAccess,
+  assertOrganizationAccess, getWorkspaceWorkload, buildMemberWorkload, getOrganizationPresence,
 };
