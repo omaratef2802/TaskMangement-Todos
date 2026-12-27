@@ -123,3 +123,35 @@ npm run check
 ```
 
 The workflow and workload tests run without modifying a production database. Production multi-user Socket.IO behavior, authenticated API calls and database integration still require an environment with test users and a test database.
+
+
+## Workspace planning, reusable tasks and time tracking
+
+All planning endpoints require the normal authenticated JWT. They use the current member's workspace access and do not expose another workspace's data.
+
+### Planning and Gantt data
+- `GET /api/planning/workspaces/:workspaceId` — tasks (up to 300), task templates, and the current user's active timer.
+- `PATCH /api/planning/tasks/:taskId/schedule` — update `plannedStartAt`, `deadline`, and/or `estimateMinutes`.
+- `PATCH /api/planning/tasks/:taskId/dependencies` — replace dependency IDs. Dependencies must be tasks in the same workspace; self-dependencies, cycles and more than 20 prerequisites are rejected.
+- A task cannot be marked complete while one of its non-deleted prerequisites is not complete. This is enforced for the task owner and an assignee updating their own progress.
+
+### Task templates
+- `GET /api/planning/workspaces/:workspaceId/templates`
+- `POST /api/planning/workspaces/:workspaceId/templates`
+- `DELETE /api/planning/templates/:templateId`
+- `POST /api/planning/templates/:templateId/apply`
+
+Only the workspace creator, manager, organization owner/admin or platform super-admin can create or delete templates. Workspace members can apply an existing template to create a new task.
+
+### Recurring tasks
+- `PATCH /api/planning/tasks/:taskId/recurrence` — enable daily, weekly or monthly recurrence with an interval from 1 to 12 and an optional end date; send `{ "enabled": false }` to disable it.
+- `POST /api/planning/workspaces/:workspaceId/recurring/generate` — create due occurrences (maximum five catch-up occurrences per source task per request).
+- Recurrences are generated when the workspace planning screen is opened or when the generation endpoint is called. No scheduled worker/cron is configured for this feature before deployment. A unique series/occurrence index makes repeated requests idempotent.
+
+### Time tracking and reports
+- `GET /api/planning/timer` — current user's active timer.
+- `POST /api/planning/tasks/:taskId/timer/start` — start tracking time for a workspace task.
+- `POST /api/planning/timer/stop` — stop the current timer; optional body: `{ "taskId": "..." }`.
+- `GET /api/planning/workspaces/:workspaceId/reports?from=...&to=...` — report tracked time by member and task. Defaults to the last 30 days, maximum range 180 days, and returns at most 5,000 sessions.
+
+Only one timer can run per user at a time. Time entries are attributed to the authenticated user and workspace. Duration is calculated on the server when the timer stops.

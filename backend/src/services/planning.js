@@ -197,8 +197,10 @@ const configureTaskRecurrence = async (taskId, userId, payload = {}) => {
 const generateDueRecurringTasks = async (workspaceId, userId, now = new Date()) => {
   const { workspace } = await assertWorkspaceAccess(workspaceId, userId);
   const sources = await Todo.find({
-    workspaceId: workspace._id, deletedAt: null,
-    "recurrence.enabled": true, "recurrence.nextOccurrenceAt": { $lte: now },
+    workspaceId: workspace._id,
+    deletedAt: null,
+    "recurrence.enabled": true,
+    "recurrence.nextOccurrenceAt": { $lte: now },
   }).sort({ "recurrence.nextOccurrenceAt": 1 }).limit(50);
 
   const created = [];
@@ -206,35 +208,79 @@ const generateDueRecurringTasks = async (workspaceId, userId, now = new Date()) 
     for (let count = 0; count < 5; count += 1) {
       const expected = source.recurrence?.nextOccurrenceAt;
       if (!expected || expected > now) break;
-      const next = addFrequency(expected, source.recurrence.frequency, source.recurrence.interval || 1);
-      const nextEnabled = !source.recurrence.endsAt || next <= source.recurrence.endsAt;
-      const claimed = await Todo.findOneAndUpdate(
-        { _id: source._id, "recurrence.enabled": true, "recurrence.nextOccurrenceAt": expected },
-        { $set: { "recurrence.nextOccurrenceAt": next, "recurrence.enabled": nextEnabled } },
-        { new: false },
-      );
-      if (!claimed) break;
+
       const occurrenceAt = new Date(expected);
+      const next = addFrequency(
+        occurrenceAt,
+        source.recurrence.frequency,
+        source.recurrence.interval || 1,
+      );
+      const nextEnabled = !source.recurrence.endsAt || next <= source.recurrence.endsAt;
+
+      // The unique (series, occurrence) index makes concurrent page loads idempotent.
+      // Create before moving the cursor so a non-duplicate insert failure cannot skip an occurrence.
+      let createdTask = null;
       try {
-        const createdTask = await Todo.create({
-          type: source.type, title: source.title, description: source.description,
-          userId: source.userId, organizationId: source.organizationId, workspaceId: source.workspaceId,
-          projectId: source.projectId, deadline: source.deadline ? occurrenceAt : null,
+        createdTask = await Todo.create({
+          type: source.type,
+          title: source.title,
+          description: source.description,
+          userId: source.userId,
+          organizationId: source.organizationId,
+          workspaceId: source.workspaceId,
+          projectId: source.projectId,
+          deadline: source.deadline ? occurrenceAt : null,
           plannedStartAt: source.plannedStartAt ? occurrenceAt : null,
-          estimateMinutes: source.estimateMinutes, category: source.category, priority: source.priority,
+          estimateMinutes: source.estimateMinutes,
+          category: source.category,
+          priority: source.priority,
           assignedTo: source.assignedTo || [],
-          assignedStatuses: (source.assignedTo || []).map((id) => ({ userId: id, status: "not-started", completedAt: null })),
+          assignedStatuses: (source.assignedTo || []).map((id) => ({
+            userId: id,
+            status: "not-started",
+            completedAt: null,
+          })),
           recurrenceSeriesId: source.recurrenceSeriesId || source._id,
           recurrenceOccurrenceAt: occurrenceAt,
-          recurrence: { enabled: false, frequency: null, interval: 1, endsAt: null, nextOccurrenceAt: null },
+          recurrence: {
+            enabled: false,
+            frequency: null,
+            interval: 1,
+            endsAt: null,
+            nextOccurrenceAt: null,
+          },
         });
-        await logTodoActivity(createdTask._id, userId, "recurring_task_created", { seriesId: String(source._id), occurrenceAt });
-        created.push(createdTask);
       } catch (error) {
         if (error.code !== 11000) throw error;
       }
+
+      const advanced = await Todo.findOneAndUpdate(
+        {
+          _id: source._id,
+          "recurrence.enabled": true,
+          "recurrence.nextOccurrenceAt": expected,
+        },
+        {
+          $set: {
+            "recurrence.nextOccurrenceAt": next,
+            "recurrence.enabled": nextEnabled,
+          },
+        },
+        { new: true },
+      );
+
+      if (createdTask) {
+        await logTodoActivity(createdTask._id, userId, "recurring_task_created", {
+          seriesId: String(source.recurrenceSeriesId || source._id),
+          occurrenceAt,
+        });
+        created.push(createdTask);
+      }
+
+      if (!advanced) break;
       source.recurrence.nextOccurrenceAt = next;
       source.recurrence.enabled = nextEnabled;
+      if (!nextEnabled) break;
     }
   }
   return { createdCount: created.length, tasks: created };
