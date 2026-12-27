@@ -15,12 +15,28 @@ const ensureProjectMembership = async (todo, userId) => {
   else if (workspaceId) await assertWorkspaceAccess(workspaceId, userId);
 };
 
+
+const assertDependenciesComplete = async (todo, nextStatus) => {
+  if (nextStatus !== "done" || !Array.isArray(todo.dependencies) || !todo.dependencies.length) return;
+  const blockers = await dbTodo.find({
+    _id: { $in: todo.dependencies },
+    deletedAt: null,
+    status: { $ne: "done" },
+  }).select("title").lean();
+  if (blockers.length) {
+    const titles = blockers.slice(0, 3).map((item) => item.title).join(", ");
+    throw new ApiError(409, `Complete prerequisite tasks first: ${titles}`);
+  }
+};
+
 const editableFields = [
   "type",
   "title",
   "status",
   "description",
   "deadline",
+  "plannedStartAt",
+  "estimateMinutes",
   "category",
   "priority",
 ];
@@ -166,6 +182,14 @@ const createTodos = async (todo = {}, userId) => {
     Number.isNaN(new Date(todoData.deadline).getTime())
   ) {
     throw new ApiError(400, "Invalid todo deadline");
+  }
+  if (todoData.plannedStartAt !== undefined && todoData.plannedStartAt !== null &&
+      Number.isNaN(new Date(todoData.plannedStartAt).getTime())) {
+    throw new ApiError(400, "Invalid planned start date");
+  }
+  if (todoData.estimateMinutes !== undefined && todoData.estimateMinutes !== null &&
+      (!Number.isInteger(Number(todoData.estimateMinutes)) || Number(todoData.estimateMinutes) < 1 || Number(todoData.estimateMinutes) > 100000)) {
+    throw new ApiError(400, "Estimated time must be a whole number between 1 and 100000 minutes");
   }
 
   if (todo.assignedUserIds !== undefined && !Array.isArray(todo.assignedUserIds)) {
@@ -767,6 +791,7 @@ const updateAssignedTodoStatusService = async (id, assigneeId, status) => {
   const current = await dbTodo.findOne({ _id: id, assignedTo: assigneeId, deletedAt: null });
   if (!current) throw new ApiError(404, "Assigned todo not found");
   await ensureProjectMembership(current, assigneeId);
+  await assertDependenciesComplete(current, status);
   if (["pending", "approved"].includes(current.reviewStatus)) {
     throw new ApiError(403, "Your progress is locked while the task is under review or approved");
   }
@@ -996,10 +1021,19 @@ const updateTodoService = async (id, userId, data = {}, isAdmin = false) => {
   ) {
     throw new ApiError(400, "Invalid todo deadline");
   }
+  if (updateData.plannedStartAt !== undefined && updateData.plannedStartAt !== null &&
+      Number.isNaN(new Date(updateData.plannedStartAt).getTime())) {
+    throw new ApiError(400, "Invalid planned start date");
+  }
+  if (updateData.estimateMinutes !== undefined && updateData.estimateMinutes !== null &&
+      (!Number.isInteger(Number(updateData.estimateMinutes)) || Number(updateData.estimateMinutes) < 1 || Number(updateData.estimateMinutes) > 100000)) {
+    throw new ApiError(400, "Estimated time must be a whole number between 1 and 100000 minutes");
+  }
 
   const currentTodo = await dbTodo.findOne({ _id: id, ...(isAdmin ? {} : { userId }), deletedAt: null });
   if (!currentTodo) throw new ApiError(404, "Todo not found");
   if (!isAdmin) await ensureProjectMembership(currentTodo, userId);
+  await assertDependenciesComplete(currentTodo, updateData.status);
 
   if (updateData.status === "done") {
     updateData.completedAt = currentTodo.completedAt || new Date();
