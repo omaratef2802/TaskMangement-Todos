@@ -76,6 +76,68 @@ try {
     fs.writeFileSync(mainPath, mainSource);
   }
 
+  // Re-apply notification count synchronization after restoring the original source archive.
+  const patchSource = (relativePath, marker, find, replacement) => {
+    const targetPath = path.join(__dirname, relativePath);
+    let source = fs.readFileSync(targetPath, 'utf8');
+    if (source.includes(marker)) return;
+    if (!source.includes(find)) {
+      throw new Error('Could not apply notification sync patch to ' + relativePath);
+    }
+    source = source.replace(find, replacement);
+    fs.writeFileSync(targetPath, source);
+  };
+
+  patchSource(
+    path.join('src', 'app', 'core', 'api.service.ts'),
+    'notificationsChanged$',
+    ' private readonly categoriesChanged=new Subject<void>();',
+    ' private readonly categoriesChanged=new Subject<void>();\\n private readonly notificationsChanged=new Subject<void>();\\n readonly notificationsChanged$=this.notificationsChanged.asObservable();\\n notifyNotificationsChanged():void{this.notificationsChanged.next();}',
+  );
+
+  patchSource(
+    path.join('src', 'app', 'workspace.component.ts'),
+    'this.notificationsChangedSubscription=this.api.notificationsChanged$',
+    'this.api.profile().subscribe({next:r=>this.profile.set(r.data),error:()=>this.logout()});this.refreshUnread();this.refreshCategories();',
+    'this.api.profile().subscribe({next:r=>this.profile.set(r.data),error:()=>this.logout()});this.refreshUnread();this.notificationsChangedSubscription=this.api.notificationsChanged$.subscribe(()=>this.refreshUnread());this.refreshCategories();',
+  );
+
+  patchSource(
+    path.join('src', 'app', 'workspace.component.ts'),
+    'notificationsChangedSubscription?:Subscription;',
+    'private categoriesSubscription?:Subscription;',
+    'private categoriesSubscription?:Subscription;private notificationsChangedSubscription?:Subscription;',
+  );
+
+  patchSource(
+    path.join('src', 'app', 'workspace.component.ts'),
+    'this.notificationsChangedSubscription?.unsubscribe()',
+    'this.categoriesSubscription?.unsubscribe();this.todoChangesSubscription?.unsubscribe();',
+    'this.categoriesSubscription?.unsubscribe();this.notificationsChangedSubscription?.unsubscribe();this.todoChangesSubscription?.unsubscribe();',
+  );
+
+  const notificationsPath = path.join(__dirname, 'src', 'app', 'personal-pages.component.ts');
+  let notificationsSource = fs.readFileSync(notificationsPath, 'utf8');
+  const notificationActions = [
+    ["this.api.markNotificationRead(n._id).subscribe({next:()=>this.load()});",
+     "this.api.markNotificationRead(n._id).subscribe({next:()=>{this.load();this.api.notifyNotificationsChanged();}});"],
+    ["this.api.markAllNotificationsRead().subscribe({next:()=>this.load()});",
+     "this.api.markAllNotificationsRead().subscribe({next:()=>{this.load();this.api.notifyNotificationsChanged();}});"],
+    ["this.api.deleteNotification(n._id).subscribe({next:()=>this.load()});",
+     "this.api.deleteNotification(n._id).subscribe({next:()=>{this.load();this.api.notifyNotificationsChanged();}});"],
+    ["this.api.clearNotifications().subscribe({next:()=>this.load()});",
+     "this.api.clearNotifications().subscribe({next:()=>{this.load();this.api.notifyNotificationsChanged();}});"],
+  ];
+  for (const [before, after] of notificationActions) {
+    if (!notificationsSource.includes(after)) {
+      if (!notificationsSource.includes(before)) {
+        throw new Error('Could not apply notification action sync patch.');
+      }
+      notificationsSource = notificationsSource.replace(before, after);
+    }
+  }
+  fs.writeFileSync(notificationsPath, notificationsSource);
+
   console.log('Restored ' + entries.length + ' original frontend files from the supplied ZIP.');
 } finally {
   if (fs.existsSync(temporaryArchivePath)) {

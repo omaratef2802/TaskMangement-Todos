@@ -17,10 +17,10 @@ export class NotificationsComponent implements OnInit,OnDestroy{
  load():void{this.loading.set(true);const q:{page:number;limit:number;isRead?:boolean}={page:this.page(),limit:20};if(this.filter()==='unread')q.isRead=false;this.api.notifications(q).subscribe({next:r=>{this.notes.set(r.data);this.unread.set(r.unreadCount??0);this.pages.set(r.pagination?.totalPages||1);this.loading.set(false);},error:()=>this.loading.set(false)});}
  previousPage():void{if(this.page()>1){this.page.update(v=>v-1);this.load();}}
  nextPage():void{if(this.page()<this.pages()){this.page.update(v=>v+1);this.load();}}
- markRead(n:NotificationItem):void{this.api.markNotificationRead(n._id).subscribe({next:()=>this.load()});}
- markAll():void{this.api.markAllNotificationsRead().subscribe({next:()=>this.load()});}
- remove(n:NotificationItem):void{this.api.deleteNotification(n._id).subscribe({next:()=>this.load()});}
- clear():void{if(!confirm('Delete all your notifications?'))return;this.api.clearNotifications().subscribe({next:()=>this.load()});}
+ markRead(n:NotificationItem):void{this.api.markNotificationRead(n._id).subscribe({next:()=>{this.load();this.api.notifyNotificationsChanged();}});}
+ markAll():void{this.api.markAllNotificationsRead().subscribe({next:()=>{this.load();this.api.notifyNotificationsChanged();}});}
+ remove(n:NotificationItem):void{this.api.deleteNotification(n._id).subscribe({next:()=>{this.load();this.api.notifyNotificationsChanged();}});}
+ clear():void{if(!confirm('Delete all your notifications?'))return;this.api.clearNotifications().subscribe({next:()=>{this.load();this.api.notifyNotificationsChanged();}});}
 }
 @Component({standalone:true,selector:'app-trash',imports:[CommonModule,DatePipe,RouterLink],template:`
 <div class="page-heading"><div><span class="eyebrow">RECOVER YOUR WORK</span><h1>Trash</h1><p class="muted">Deleted tasks stay here until you restore or permanently remove them.</p></div></div>
