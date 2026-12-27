@@ -1,8 +1,21 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
 type Language = 'en' | 'ar';
+type MessageKey =
+  | 'network'
+  | 'login'
+  | 'session'
+  | 'forbidden'
+  | 'notFound'
+  | 'conflict'
+  | 'tooLarge'
+  | 'fileType'
+  | 'validation'
+  | 'rateLimit'
+  | 'server'
+  | 'generic';
 
-const messages: Record<Language, Record<string, string>> = {
+const messages: Record<Language, Record<MessageKey, string>> = {
   en: {
     network: "We couldn't connect to TaskFlow. Check your internet connection and try again.",
     login: "The email address or password is incorrect.",
