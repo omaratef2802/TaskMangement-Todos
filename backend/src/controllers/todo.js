@@ -35,6 +35,7 @@ const createTodo = async (req, res, next) => {
     await emitTodoChanged(todo._id, req.id, "created");
     await workflows.runWorkflowRules(todo, req.id, "task_created");
     if (todo.assignedTo?.length) {
+      await workflows.runWorkflowRules(todo, req.id, "task_assigned", { status: "not-started" });
       await notifyUsers(todo.assignedTo, {
         actorId: req.id,
         todoId: todo._id,
@@ -235,6 +236,10 @@ const updateAssignedTodoStatus = async (req, res, next) => {
       req.id,
       req.body.status,
     );
+    await workflows.runWorkflowRules(todo, req.id, "task_status_changed", {
+      status: req.body.status,
+      assigneeId: req.id,
+    });
     await notifyTodoParticipants(todo._id, req.id, {
       type: "status_updated",
       title: "Task progress updated",
@@ -355,7 +360,7 @@ const updateTodo = async (req, res, next) => {
     }
     const todo = await updateTodoService(req.params.id, req.id, req.body, req.role === "Admin");
     if (previousStatus !== undefined && previousStatus !== todo.status) {
-      await workflows.runWorkflowRules(todo, req.id, "task_status_changed");
+      await workflows.runWorkflowRules(todo, req.id, "task_status_changed", { status: todo.status });
     }
     await emitTodoChanged(todo._id, req.id, "updated");
     await notifyUsers(todo.assignedTo, {
