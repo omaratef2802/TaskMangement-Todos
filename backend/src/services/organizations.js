@@ -168,6 +168,7 @@ const removeOrganizationMember = async (id, userId, memberId) => {
     { organizationId: org._id, assignedTo: memberId },
     { $pull: { assignedTo: memberId, assignedStatuses: { userId: memberId } } },
   );
+  await require("../config/socket").removeUserFromOrganization(org._id, memberId);
   await logActivity(userId, "organization_member_removed", "membership", memberId, org._id, { role: target.role });
   return org.populate("members.userId ownerId", "fname lname username mail image");
 };
