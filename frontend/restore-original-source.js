@@ -82,7 +82,7 @@ try {
     let source = fs.readFileSync(targetPath, 'utf8');
     if (source.includes(marker)) return;
     if (!source.includes(find)) {
-      throw new Error('Could not apply notification sync patch to ' + relativePath);
+      throw new Error('Could not apply notification sync patch to ' + relativePath + '\\nFile contents:\\n' + source.slice(0, 3500));
     }
     source = source.replace(find, replacement);
     fs.writeFileSync(targetPath, source);
