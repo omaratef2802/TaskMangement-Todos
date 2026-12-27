@@ -155,20 +155,12 @@ const getTodoStats = async (req, res, next) => {
 
 const assignTodo = async (req, res, next) => {
   try {
-    const currentTask = await require("../modules/dbTodos").findOne({
-      _id: req.params.id,
-      userId: req.id,
-      deletedAt: null,
-    }).select("assignedTo");
-    const previouslyAssigned = new Set((currentTask?.assignedTo || []).map(String));
-    const newlyAssignedIds = [...new Set((Array.isArray(req.body.userIds) ? req.body.userIds : [])
-      .map(String).filter((userId) => userId && !previouslyAssigned.has(userId)))];
-
     const todo = await assignTodoService(
       req.params.id,
       req.id,
       req.body.userIds,
     );
+    const newlyAssignedIds = todo.$locals?.newlyAssignedUserIds || [];
     await emitTodoChanged(todo._id, req.id, "assigned");
     if (newlyAssignedIds.length) {
       await notifyUsers(newlyAssignedIds, {
