@@ -51,7 +51,8 @@ const wouldCreateDependencyCycle = (targetId, dependencyIds, graph) => {
 };
 
 const getWorkspacePlanning = async (workspaceId, userId) => {
-  const { workspace } = await assertWorkspaceAccess(workspaceId, userId);
+  const access = await assertWorkspaceAccess(workspaceId, userId);
+  const { workspace } = access;
   const [tasks, templates, activeTimer] = await Promise.all([
     Todo.find({ workspaceId: workspace._id, deletedAt: null })
       .select("_id title description status priority category plannedStartAt deadline estimateMinutes dependencies recurrence createdAt updatedAt userId assignedTo")
@@ -61,7 +62,7 @@ const getWorkspacePlanning = async (workspaceId, userId) => {
     TaskTemplate.find({ workspaceId: workspace._id }).sort({ createdAt: -1 }).limit(100),
     TimeEntry.findOne({ userId, status: "running" }).populate("taskId", "title"),
   ]);
-  return { workspace: { _id: String(workspace._id), name: workspace.name, key: workspace.key }, tasks, templates, activeTimer };
+  return { workspace: { _id: String(workspace._id), name: workspace.name, key: workspace.key }, canManageTemplates: canManageWorkspace(access, userId), tasks, templates, activeTimer };
 };
 
 const updateTaskSchedule = async (taskId, userId, payload = {}) => {
