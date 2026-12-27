@@ -268,78 +268,97 @@ try {
 
 
 
+
   // Restore the workspace planning hub, keyboard command palette and first-run onboarding.
   patchSource(
     path.join('src', 'app', 'app.routes.ts'),
     'WorkspacePlanningComponent',
     "import {WorkflowAutomationComponent} from './workflow-automation.component';",
-    "import {WorkflowAutomationComponent} from './workflow-automation.component';\\nimport {WorkspacePlanningComponent} from './workspace-planning.component';",
+    "import {WorkflowAutomationComponent} from './workflow-automation.component';\nimport {WorkspacePlanningComponent} from './workspace-planning.component';",
   );
 
   patchSource(
     path.join('src', 'app', 'app.routes.ts'),
     "workspaces/:workspaceId/plan",
     "{path:'organizations/:organizationId/workspaces/:workspaceId/insights',component:WorkspaceWorkloadComponent},",
-    "{path:'organizations/:organizationId/workspaces/:workspaceId/plan',component:WorkspacePlanningComponent},\\n  {path:'organizations/:organizationId/workspaces/:workspaceId/insights',component:WorkspaceWorkloadComponent},",
+    "{path:'organizations/:organizationId/workspaces/:workspaceId/plan',component:WorkspacePlanningComponent},\n  {path:'organizations/:organizationId/workspaces/:workspaceId/insights',component:WorkspaceWorkloadComponent},",
   );
 
-  patchSource(
-    path.join('src', 'app', 'workspace.component.ts'),
-    "routerLink=\\\"/app/organizations\\\" (click)=\\\"closeMenu()\\\" routerLinkActive=\\\"active\\\"",
-    '<a class="nav-link" routerLink="/app/organizations" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-building"></i><span class="nav-text">{{i.t(\\'organizations\\')}}</span></a>',
-    '<a class="nav-link" routerLink="/app/organizations" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-building"></i><span class="nav-text">{{i.t(\\'organizations\\')}}</span></a>\\n<a class="nav-link" routerLink="/app/organizations" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-calendar-range"></i><span class="nav-text">Planning hub</span></a>',
-  );
-
-  patchSource(
-    path.join('src', 'app', 'workspace.component.ts'),
-    'commandOpen=signal(false)',
-    'private readonly api=inject(ApiService);private readonly socket=inject(SocketService);private readonly router=inject(Router);',
-    'private readonly api=inject(ApiService);private readonly socket=inject(SocketService);private readonly router=inject(Router);',
-  );
-
-  let shellPath = path.join(__dirname, 'src', 'app', 'workspace.component.ts');
-  let shell = fs.readFileSync(shellPath, 'utf8');
-  if (!shell.includes('commandOpen=signal(false)')) {
-    shell = shell.replace(
-      "readonly theme=inject(ThemeService);readonly i=inject(I18nService);",
-      "readonly theme=inject(ThemeService);readonly i=inject(I18nService);readonly commandOpen=signal(false);readonly commandQuery=signal('');readonly onboardingOpen=signal(false);",
+  const organizationDetailPath = path.join(__dirname, 'src', 'app', 'organization-detail.component.ts');
+  let organizationDetailSource = fs.readFileSync(organizationDetailPath, 'utf8');
+  if (!organizationDetailSource.includes("ws._id,'plan']")) {
+    const shortcutAnchor = 'Workflows</a></div></div>}';
+    if (!organizationDetailSource.includes(shortcutAnchor)) {
+      throw new Error('Could not add the planning shortcut to workspace cards.');
+    }
+    organizationDetailSource = organizationDetailSource.replace(
+      shortcutAnchor,
+      "Workflows</a><a [routerLink]=\"['/app/organizations',org._id,'workspaces',ws._id,'plan']\"><i class=\"bi bi-calendar-range\"></i> Planning</a></div></div>}",
     );
-    shell = shell.replace(
-      "(click)=\\"closeMenu()\\"><i class=\\"bi bi-search\\"></i><span class=\\"nav-text\\">",
-      "(click)=\\"openCommand()\\" data-cmdk><i class=\\"bi bi-search\\"></i><span class=\\"nav-text\\">",
-    );
-    shell = shell.replace(
-      'class="cmdk-btn" data-cmdk',
-      'class="cmdk-btn" data-cmdk (click)="openCommand()"',
-    );
-    shell = shell.replace(
-      'this.api.profile().subscribe({next:r=>this.profile.set(r.data),error:()=>this.logout()});',
-      "this.api.profile().subscribe({next:r=>{this.profile.set(r.data);try{this.onboardingOpen.set(localStorage.getItem('tf_onboarding_'+r.data._id)!=='1');}catch{}},error:()=>this.logout()});",
-    );
-    shell = shell.replace(
-      '  @HostListener(\'document:keydown\',[\'$event\']) onKey(e:KeyboardEvent):void{const t=e.target as HTMLElement;',
-      "  openCommand():void{this.commandQuery.set('');this.commandOpen.set(true);this.closeMenu();}\\n closeCommand():void{this.commandOpen.set(false);this.commandQuery.set('');}\\n commands():{label:string;path:string;icon:string;keywords:string}[]{const all=[{label:'Overview',path:'/app',icon:'bi-grid',keywords:'home dashboard'},{label:'Tasks',path:'/app/tasks',icon:'bi-list-task',keywords:'todo work'},{label:'Assigned to me',path:'/app/assigned',icon:'bi-inbox',keywords:'inbox tasks'},{label:'Calendar',path:'/app/calendar',icon:'bi-calendar3',keywords:'schedule dates'},{label:'Organizations',path:'/app/organizations',icon:'bi-building',keywords:'teams workspaces'},{label:'Notifications',path:'/app/notifications',icon:'bi-bell',keywords:'alerts'},{label:'Profile',path:'/app/profile',icon:'bi-person',keywords:'account settings'}];const q=this.commandQuery().trim().toLowerCase();return all.filter(item=>(item.label+' '+item.keywords).toLowerCase().includes(q));}\\n runCommand(path:string):void{this.closeCommand();this.router.navigateByUrl(path);}\\n dismissOnboarding():void{try{const id=this.profile()?._id;if(id)localStorage.setItem('tf_onboarding_'+id,'1');}catch{}this.onboardingOpen.set(false);}\\n  @HostListener(\'document:keydown\',[\'$event\']) onKey(e:KeyboardEvent):void{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();this.openCommand();return;}if(e.key==='Escape'&&this.commandOpen()){this.closeCommand();return;}const t=e.target as HTMLElement;",
-    );
-    shell = shell.replace(
-      '</div>\\n</main></div>`})',
-      `</div>
-@if(commandOpen()){<div class="tf-overlay" (click)="closeCommand()"><section class="tf-command" role="dialog" aria-modal="true" aria-label="Command palette" (click)="$event.stopPropagation()"><div class="tf-command-search"><i class="bi bi-search"></i><input autofocus placeholder="Search pages and actions…" [value]="commandQuery()" (input)="commandQuery.set($any($event.target).value)"><kbd>ESC</kbd></div><div class="tf-command-label">NAVIGATION</div>@for(item of commands();track item.path){<button class="tf-command-item" (click)="runCommand(item.path)"><i class="bi" [class]="item.icon"></i><span>{{item.label}}</span><kbd>↵</kbd></button>}@if(!commands().length){<p class="tf-command-empty">No matching destination.</p>}</section></div>}
-@if(onboardingOpen()){<div class="tf-overlay"><section class="tf-onboarding" role="dialog" aria-modal="true" aria-labelledby="tf-welcome-title"><button class="tf-onboarding-close" (click)="dismissOnboarding()" aria-label="Close">×</button><span class="tf-onboarding-mark"><i class="bi bi-check2"></i></span><span class="eyebrow">WELCOME TO TASKFLOW</span><h2 id="tf-welcome-title">Let's get your workspace moving.</h2><p>Start with a few simple steps. You can return to any section whenever you need it.</p><a routerLink="/app/organizations" (click)="dismissOnboarding()"><i class="bi bi-people"></i><span><b>Set up your team</b><small>Create an organization and invite teammates.</small></span><i class="bi bi-arrow-up-right"></i></a><a routerLink="/app/tasks" (click)="dismissOnboarding()"><i class="bi bi-list-check"></i><span><b>Add your first tasks</b><small>Break work into clear actions and deadlines.</small></span><i class="bi bi-arrow-up-right"></i></a><a routerLink="/app/calendar" (click)="dismissOnboarding()"><i class="bi bi-calendar3"></i><span><b>Plan your week</b><small>See what is coming up and what is overdue.</small></span><i class="bi bi-arrow-up-right"></i></a><button class="btn-primary" (click)="dismissOnboarding()">Explore TaskFlow</button></section></div>}
-</main></div>`})`,
-    );
-    const stylesPath = path.join(__dirname, 'src', 'styles.css');
-    fs.appendFileSync(stylesPath, `
-/* TaskFlow command palette and first-run guide */
-.tf-overlay{position:fixed;inset:0;z-index:1200;background:rgba(17,14,32,.58);backdrop-filter:blur(7px);display:flex;align-items:flex-start;justify-content:center;padding:14vh 18px 20px}.tf-command,.tf-onboarding{width:min(560px,100%);background:var(--surface,#fff);border:1px solid var(--border,#e7e5ef);border-radius:18px;box-shadow:0 28px 90px rgba(0,0,0,.3);padding:15px;color:var(--text,#27243a)}.tf-command-search{display:flex;gap:10px;align-items:center;padding:8px 9px;border-bottom:1px solid var(--border)}.tf-command-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:inherit;font-size:14px}.tf-command-search kbd,.tf-command-item kbd{font-size:9px;color:var(--muted);border:1px solid var(--border);border-radius:5px;padding:3px 6px}.tf-command-label{font-size:9px;font-weight:800;letter-spacing:1px;color:var(--muted);padding:15px 8px 7px}.tf-command-item{display:flex;align-items:center;gap:11px;width:100%;padding:10px;border:0;border-radius:9px;background:transparent;text-align:left;color:inherit;cursor:pointer;font-size:12px}.tf-command-item:hover{background:var(--surface-2,#f1eff8)}.tf-command-item i{color:#8065df}.tf-command-item span{flex:1}.tf-command-empty{padding:14px;color:var(--muted);font-size:12px}.tf-onboarding{position:relative;max-width:500px;padding:27px}.tf-onboarding-close{position:absolute;right:14px;top:12px;border:0;background:none;font-size:24px;color:var(--muted)}.tf-onboarding-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#8065df;color:#fff;font-size:22px;margin-bottom:18px}.tf-onboarding h2{font-size:24px;margin:7px 0}.tf-onboarding>p{font-size:12px;line-height:1.6;color:var(--muted);margin-bottom:18px}.tf-onboarding>a{display:flex;align-items:center;gap:11px;padding:11px 0;border-top:1px solid var(--border);text-decoration:none;color:inherit}.tf-onboarding>a>i:first-child{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--surface-2);color:#8065df}.tf-onboarding>a span{flex:1}.tf-onboarding>a b,.tf-onboarding>a small{display:block}.tf-onboarding>a b{font-size:11px}.tf-onboarding>a small{font-size:9px;color:var(--muted);margin-top:3px}.tf-onboarding>.btn-primary{margin-top:15px;width:100%}@media(max-width:560px){.tf-overlay{padding-top:10vh}.tf-onboarding h2{font-size:20px}}`);
-    fs.writeFileSync(shellPath, shell);
+    fs.writeFileSync(organizationDetailPath, organizationDetailSource);
   }
 
-  patchSource(
-    path.join('src', 'app', 'workspace.component.ts'),
-    'this.api.profile().subscribe({next:r=>{this.profile.set(r.data);try{this.onboardingOpen.set',
-    'this.api.profile().subscribe({next:r=>this.profile.set(r.data),error:()=>this.logout()});',
-    "this.api.profile().subscribe({next:r=>{this.profile.set(r.data);try{this.onboardingOpen.set(localStorage.getItem('tf_onboarding_'+r.data._id)!=='1');}catch{}},error:()=>this.logout()});",
-  );
+  const shellPath = path.join(__dirname, 'src', 'app', 'workspace.component.ts');
+  let shell = fs.readFileSync(shellPath, 'utf8');
+  if (!shell.includes('commandOpen=signal(false)')) {
+    const stateAnchor = "readonly theme=inject(ThemeService);readonly i=inject(I18nService);";
+    if (!shell.includes(stateAnchor)) throw new Error('Could not find the TaskFlow shell state insertion point.');
+    shell = shell.replace(
+      stateAnchor,
+      "readonly theme=inject(ThemeService);readonly i=inject(I18nService);readonly commandOpen=signal(false);readonly commandQuery=signal('');readonly onboardingOpen=signal(false);",
+    );
+    shell = shell.replace('class="side-search" data-cmdk', 'class="side-search" data-cmdk (click)="openCommand()"');
+    shell = shell.replace('class="cmdk-btn" data-cmdk', 'class="cmdk-btn" data-cmdk (click)="openCommand()"');
+
+    const profileAnchor = 'this.api.profile().subscribe({next:r=>this.profile.set(r.data),error:()=>this.logout()});';
+    if (!shell.includes(profileAnchor)) throw new Error('Could not find the TaskFlow profile initialization point.');
+    shell = shell.replace(
+      profileAnchor,
+      "this.api.profile().subscribe({next:r=>{this.profile.set(r.data);try{this.onboardingOpen.set(localStorage.getItem('tf_onboarding_'+r.data._id)!=='1');}catch{}},error:()=>this.logout()});",
+    );
+
+    const keyAnchor = "  @HostListener('document:keydown',['$event']) onKey(e:KeyboardEvent):void{const t=e.target as HTMLElement;";
+    if (!shell.includes(keyAnchor)) throw new Error('Could not find the TaskFlow keyboard shortcut handler.');
+    const methods = [
+      "  openCommand():void{this.commandQuery.set('');this.commandOpen.set(true);this.closeMenu();}",
+      " closeCommand():void{this.commandOpen.set(false);this.commandQuery.set('');}",
+      " commands():{label:string;path:string;icon:string;keywords:string}[]{const all=[{label:'Overview',path:'/app',icon:'bi-grid',keywords:'home dashboard'},{label:'Tasks',path:'/app/tasks',icon:'bi-list-task',keywords:'todo work'},{label:'Assigned to me',path:'/app/assigned',icon:'bi-inbox',keywords:'inbox tasks'},{label:'Calendar',path:'/app/calendar',icon:'bi-calendar3',keywords:'schedule dates'},{label:'Organizations',path:'/app/organizations',icon:'bi-building',keywords:'teams workspaces'},{label:'Notifications',path:'/app/notifications',icon:'bi-bell',keywords:'alerts'},{label:'Profile',path:'/app/profile',icon:'bi-person',keywords:'account settings'}];const q=this.commandQuery().trim().toLowerCase();return all.filter(item=>(item.label+' '+item.keywords).toLowerCase().includes(q));}",
+      " runCommand(path:string):void{this.closeCommand();this.router.navigateByUrl(path);}",
+      " dismissOnboarding():void{try{const id=this.profile()?._id;if(id)localStorage.setItem('tf_onboarding_'+id,'1');}catch{}this.onboardingOpen.set(false);}",
+      "  @HostListener('document:keydown',['$event']) onKey(e:KeyboardEvent):void{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();this.openCommand();return;}if(e.key==='Escape'&&this.commandOpen()){this.closeCommand();return;}const t=e.target as HTMLElement;"
+    ].join('\n');
+    shell = shell.replace(keyAnchor, methods);
+
+    const endMarker = '</div>\n</main></div>' + String.fromCharCode(96) + '})';
+    if (!shell.includes(endMarker)) throw new Error('Could not find the TaskFlow shell template end marker.');
+    const overlay = [
+      '</div>',
+      '@if(commandOpen()){<div class="tf-overlay" (click)="closeCommand()"><section class="tf-command" role="dialog" aria-modal="true" aria-label="Command palette" (click)="$event.stopPropagation()"><div class="tf-command-search"><i class="bi bi-search"></i><input autofocus placeholder="Search pages and actions…" [value]="commandQuery()" (input)="commandQuery.set($any($event.target).value)"><kbd>ESC</kbd></div><div class="tf-command-label">NAVIGATION</div>@for(item of commands();track item.path){<button class="tf-command-item" (click)="runCommand(item.path)"><i class="bi" [ngClass]="item.icon"></i><span>{{item.label}}</span><kbd>↵</kbd></button>}@if(!commands().length){<p class="tf-command-empty">No matching destination.</p>}</section></div>}',
+      '@if(onboardingOpen()){<div class="tf-overlay"><section class="tf-onboarding" role="dialog" aria-modal="true" aria-labelledby="tf-welcome-title"><button class="tf-onboarding-close" (click)="dismissOnboarding()" aria-label="Close">×</button><span class="tf-onboarding-mark"><i class="bi bi-check2"></i></span><span class="eyebrow">WELCOME TO TASKFLOW</span><h2 id="tf-welcome-title">Let\\'s get your workspace moving.</h2><p>Start with a few simple steps. You can return to any section whenever you need it.</p><a routerLink="/app/organizations" (click)="dismissOnboarding()"><i class="bi bi-people"></i><span><b>Set up your team</b><small>Create an organization and invite teammates.</small></span><i class="bi bi-arrow-up-right"></i></a><a routerLink="/app/tasks" (click)="dismissOnboarding()"><i class="bi bi-list-check"></i><span><b>Add your first tasks</b><small>Break work into clear actions and deadlines.</small></span><i class="bi bi-arrow-up-right"></i></a><a routerLink="/app/calendar" (click)="dismissOnboarding()"><i class="bi bi-calendar3"></i><span><b>Plan your week</b><small>See what is coming up and what is overdue.</small></span><i class="bi bi-arrow-up-right"></i></a><button class="btn-primary" (click)="dismissOnboarding()">Explore TaskFlow</button></section></div>}',
+      '</main></div>' + String.fromCharCode(96) + '})',
+    ].join('\n');
+    shell = shell.replace(endMarker, overlay);
+    fs.writeFileSync(shellPath, shell);
+
+    const stylesPath = path.join(__dirname, 'src', 'styles.css');
+    let styles = fs.readFileSync(stylesPath, 'utf8');
+    if (!styles.includes('/* TaskFlow command palette and first-run guide */')) {
+      const extraStyles = [
+        '/* TaskFlow command palette and first-run guide */',
+        '.tf-overlay{position:fixed;inset:0;z-index:1200;background:rgba(17,14,32,.58);backdrop-filter:blur(7px);display:flex;align-items:flex-start;justify-content:center;padding:14vh 18px 20px}',
+        '.tf-command,.tf-onboarding{width:min(560px,100%);background:var(--surface,#fff);border:1px solid var(--border,#e7e5ef);border-radius:18px;box-shadow:0 28px 90px rgba(0,0,0,.3);padding:15px;color:var(--text,#27243a)}',
+        '.tf-command-search{display:flex;gap:10px;align-items:center;padding:8px 9px;border-bottom:1px solid var(--border)}.tf-command-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:inherit;font-size:14px}',
+        '.tf-command-search kbd,.tf-command-item kbd{font-size:9px;color:var(--muted);border:1px solid var(--border);border-radius:5px;padding:3px 6px}.tf-command-label{font-size:9px;font-weight:800;letter-spacing:1px;color:var(--muted);padding:15px 8px 7px}',
+        '.tf-command-item{display:flex;align-items:center;gap:11px;width:100%;padding:10px;border:0;border-radius:9px;background:transparent;text-align:left;color:inherit;cursor:pointer;font-size:12px}.tf-command-item:hover{background:var(--surface-2,#f1eff8)}.tf-command-item i{color:#8065df}.tf-command-item span{flex:1}.tf-command-empty{padding:14px;color:var(--muted);font-size:12px}',
+        '.tf-onboarding{position:relative;max-width:500px;padding:27px}.tf-onboarding-close{position:absolute;right:14px;top:12px;border:0;background:none;font-size:24px;color:var(--muted)}.tf-onboarding-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#8065df;color:#fff;font-size:22px;margin-bottom:18px}',
+        '.tf-onboarding h2{font-size:24px;margin:7px 0}.tf-onboarding>p{font-size:12px;line-height:1.6;color:var(--muted);margin-bottom:18px}.tf-onboarding>a{display:flex;align-items:center;gap:11px;padding:11px 0;border-top:1px solid var(--border);text-decoration:none;color:inherit}',
+        '.tf-onboarding>a>i:first-child{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--surface-2);color:#8065df}.tf-onboarding>a span{flex:1}.tf-onboarding>a b,.tf-onboarding>a small{display:block}.tf-onboarding>a b{font-size:11px}.tf-onboarding>a small{font-size:9px;color:var(--muted);margin-top:3px}.tf-onboarding>.btn-primary{margin-top:15px;width:100%}',
+        '@media(max-width:560px){.tf-overlay{padding-top:10vh}.tf-onboarding h2{font-size:20px}}'
+      ].join('\n');
+      fs.appendFileSync(stylesPath, '\n' + extraStyles + '\n');
+    }
+  }
+
 
   const metadataPath = path.join(__dirname, 'src', 'index.html');
   let metadata = fs.readFileSync(metadataPath, 'utf8');
