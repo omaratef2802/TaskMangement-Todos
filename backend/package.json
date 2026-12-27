@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test",
     "start": "node localServer.js",
     "check": "node --check app.js && node --check localServer.js && find src -type f -name '*.js' -print0 | xargs -0 -n1 node --check",
     "dev": "nodemon localServer.js"
