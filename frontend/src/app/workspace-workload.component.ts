@@ -83,11 +83,13 @@ export class WorkspaceWorkloadComponent implements OnInit,OnDestroy {
    error:()=>undefined
   });
   this.load();
+  this.workloadPollingSubscription=timer(30000,30000).subscribe(()=>this.load());
  }
  ngOnDestroy():void {
   this.socket.leaveOrganization(this.organizationId);
   this.presenceSubscription?.unsubscribe();
   this.pollingSubscription?.unsubscribe();
+  this.workloadPollingSubscription?.unsubscribe();
  }
  load():void {
   if(!this.workspaceId)return;
