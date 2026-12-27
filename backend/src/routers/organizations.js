@@ -7,6 +7,7 @@ router.use(auth);
 router.get("/", controller.listOrganizations);
 router.post("/", controller.createOrganization);
 router.get("/:organizationId", controller.getOrganization);
+router.get("/:organizationId/presence", controller.getOrganizationPresence);
 router.patch("/:organizationId", controller.updateOrganization);
 router.post("/:organizationId/members", controller.addOrganizationMember);
 router.patch("/:organizationId/members/:userId/role", controller.changeOrganizationMemberRole);
