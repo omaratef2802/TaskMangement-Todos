@@ -255,6 +255,20 @@ try {
   );
 
 
+
+  const metadataPath = path.join(__dirname, 'src', 'index.html');
+  let metadata = fs.readFileSync(metadataPath, 'utf8');
+  metadata = metadata.replace(
+    /(property="og:image" content="[^"]+?\.jpg)(?:\?v=[^"]*)?"/,
+    '$1?v=2"',
+  );
+  metadata = metadata.replace(
+    /(name="twitter:image" content="[^"]+?\.jpg)(?:\?v=[^"]*)?"/,
+    '$1?v=2"',
+  );
+  fs.writeFileSync(metadataPath, metadata);
+
+
   console.log('Restored ' + entries.length + ' original frontend files from the supplied ZIP.');
 } finally {
   if (fs.existsSync(temporaryArchivePath)) {
