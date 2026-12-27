@@ -138,6 +138,92 @@ try {
   }
   fs.writeFileSync(notificationsPath, notificationsSource);
 
+
+  // Re-apply TaskFlow public pages, workspace insights and workflow API after archive restore.
+  patchSource(
+    path.join('src', 'app', 'core', 'api.service.ts'),
+    'workspaceWorkload(id:string)',
+    "import {ApiResponse,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,ApiPage} from './models';",
+    "import {ApiResponse,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,ApiPage} from './models';\\nimport {WorkspaceWorkload,WorkflowRule,WorkflowAction,WorkflowPriority,WorkflowTaskStatus,WorkflowTrigger} from '../features.models';",
+  );
+
+  patchSource(
+    path.join('src', 'app', 'core', 'api.service.ts'),
+    'workflowRules(id:string)',
+    " notifications(query:{page?:number;limit?:number;isRead?:boolean}={}):Observable<ApiResponse<NotificationItem[]>>",
+    [
+      " workspaceWorkload(id:string):Observable<ApiResponse<WorkspaceWorkload>>{return this.http.get<ApiResponse<WorkspaceWorkload>>(environment.apiUrl+'/organizations/workspaces/'+id+'/workload');}",
+      " organizationPresence(id:string):Observable<ApiResponse<{organizationId:string;onlineUserIds:string[]}>>{return this.http.get<ApiResponse<{organizationId:string;onlineUserIds:string[]}>>(environment.apiUrl+'/organizations/'+id+'/presence');}",
+      " workflowRules(id:string):Observable<ApiResponse<WorkflowRule[]>>{return this.http.get<ApiResponse<WorkflowRule[]>>(environment.apiUrl+'/workflows/workspaces/'+id);}",
+      " createWorkflowRule(id:string,payload:{name:string;trigger:WorkflowTrigger;conditions?:{status?:WorkflowTaskStatus;priority?:WorkflowPriority};action:{type:WorkflowAction;priority?:WorkflowPriority};enabled?:boolean}):Observable<ApiResponse<WorkflowRule>>{return this.http.post<ApiResponse<WorkflowRule>>(environment.apiUrl+'/workflows/workspaces/'+id,payload);}",
+      " updateWorkflowRule(id:string,payload:{name?:string;trigger?:WorkflowTrigger;conditions?:{status?:WorkflowTaskStatus;priority?:WorkflowPriority};action?:{type:WorkflowAction;priority?:WorkflowPriority};enabled?:boolean}):Observable<ApiResponse<WorkflowRule>>{return this.http.patch<ApiResponse<WorkflowRule>>(environment.apiUrl+'/workflows/'+id,payload);}",
+      " deleteWorkflowRule(id:string):Observable<ApiResponse<{deleted:boolean}>>{return this.http.delete<ApiResponse<{deleted:boolean}>>(environment.apiUrl+'/workflows/'+id);}",
+      " notifications(query:{page?:number;limit?:number;isRead?:boolean}={}):Observable<ApiResponse<NotificationItem[]>>"
+    ].join("\\n"),
+  );
+
+  patchSource(
+    path.join('src', 'app', 'core', 'socket.service.ts'),
+    'organizationPresence
+} finally {
+  if (fs.existsSync(temporaryArchivePath)) {
+    fs.unlinkSync(temporaryArchivePath);
+  }
+}
+,
+    ' private socket?:Socket;',
+    ' private socket?:Socket;\\n private readonly joinedOrganizations=new Set<string>();\\n private heartbeatTimer?:number;',
+  );
+
+  patchSource(
+    path.join('src', 'app', 'core', 'socket.service.ts'),
+    'organizationPresence$:new Subject',
+    " readonly profileUpdated$=new Subject<{userId:string;image:string}>();",
+    " readonly profileUpdated$=new Subject<{userId:string;image:string}>();\\n readonly organizationPresence$=new Subject<{organizationId:string;onlineUserIds:string[]}>();",
+  );
+
+  patchSource(
+    path.join('src', 'app', 'core', 'socket.service.ts'),
+    "this.disconnect(false)",
+    "this.disconnect();this.socket=io(environment.socketUrl,{auth:{token}});",
+    "this.disconnect(false);this.socket=io(environment.socketUrl,{auth:{token},transports:['websocket']});",
+  );
+
+  patchSource(
+    path.join('src', 'app', 'core', 'socket.service.ts'),
+    "startHeartbeat()",
+    "this.socket.on('connect',()=>this.connected.set(true));",
+    "this.socket.on('connect',()=>{this.connected.set(true);for(const organizationId of this.joinedOrganizations)this.socket?.emit('organization:join',{organizationId});this.startHeartbeat();});",
+  );
+
+  patchSource(
+    path.join('src', 'app', 'core', 'socket.service.ts'),
+    "this.stopHeartbeat()",
+    "this.socket.on('disconnect',()=>this.connected.set(false));",
+    "this.socket.on('disconnect',()=>{this.connected.set(false);this.stopHeartbeat();});",
+  );
+
+  patchSource(
+    path.join('src', 'app', 'core', 'socket.service.ts'),
+    "this.organizationPresence$.next(event)",
+    "this.socket.on('profile:updated',(event:{userId:string;image:string})=>this.profileUpdated$.next(event));",
+    "this.socket.on('profile:updated',(event:{userId:string;image:string})=>this.profileUpdated$.next(event));\\n  this.socket.on('organization:presence',(event:{organizationId:string;onlineUserIds:string[]})=>this.organizationPresence$.next(event));",
+  );
+
+  patchSource(
+    path.join('src', 'app', 'core', 'socket.service.ts'),
+    "joinOrganization(organizationId:string)",
+    " disconnect():void{this.socket?.removeAllListeners();this.socket?.disconnect();this.socket=undefined;this.connected.set(false);}",
+    [
+      " joinOrganization(organizationId:string):void{if(!organizationId)return;this.joinedOrganizations.add(organizationId);this.socket?.emit('organization:join',{organizationId});}",
+      " leaveOrganization(organizationId:string):void{if(!organizationId)return;this.joinedOrganizations.delete(organizationId);this.socket?.emit('organization:leave',{organizationId});}",
+      " private startHeartbeat():void{this.stopHeartbeat();this.heartbeatTimer=window.setInterval(()=>this.socket?.emit('presence:heartbeat'),15000);}",
+      " private stopHeartbeat():void{if(this.heartbeatTimer!==undefined){window.clearInterval(this.heartbeatTimer);this.heartbeatTimer=undefined;}}",
+      " disconnect(clearOrganizations=true):void{this.stopHeartbeat();this.socket?.removeAllListeners();this.socket?.disconnect();this.socket=undefined;this.connected.set(false);if(clearOrganizations)this.joinedOrganizations.clear();}"
+    ].join("\\n"),
+  );
+
+
   console.log('Restored ' + entries.length + ' original frontend files from the supplied ZIP.');
 } finally {
   if (fs.existsSync(temporaryArchivePath)) {
