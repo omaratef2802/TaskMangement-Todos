@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { addFrequency, wouldCreateDependencyCycle } = require("../src/services/planning");
+const { addFrequency, shiftOccurrenceDate, wouldCreateDependencyCycle } = require("../src/services/planning");
 
 test("monthly recurrence clamps to the last valid day of shorter months", () => {
   const next = addFrequency(new Date("2027-01-31T09:00:00.000Z"), "monthly", 1);
@@ -21,4 +21,17 @@ test("dependency cycle detector rejects direct and indirect cycles", () => {
   assert.equal(wouldCreateDependencyCycle("task-c", ["task-a"], graph), true);
   assert.equal(wouldCreateDependencyCycle("task-a", ["task-c"], graph), false);
   assert.equal(wouldCreateDependencyCycle("task-a", ["task-a"], graph), true);
+});
+
+test("recurring occurrences preserve the task's planned duration", () => {
+  const anchor = new Date("2027-01-10T17:00:00.000Z");
+  const next = new Date("2027-01-17T17:00:00.000Z");
+  const start = shiftOccurrenceDate(new Date("2027-01-10T09:00:00.000Z"), anchor, next);
+  const deadline = shiftOccurrenceDate(anchor, anchor, next);
+  assert.equal(start.toISOString(), "2027-01-17T09:00:00.000Z");
+  assert.equal(deadline.toISOString(), "2027-01-17T17:00:00.000Z");
+});
+
+test("missing optional schedule dates remain null on recurring occurrences", () => {
+  assert.equal(shiftOccurrenceDate(null, new Date(), new Date()), null);
 });

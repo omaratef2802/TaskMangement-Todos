@@ -2,10 +2,18 @@ const mongoose = require("mongoose");
 const Todo = require("../modules/dbTodos");
 const TimeEntry = require("../modules/dbTimeEntry");
 const TaskTemplate = require("../modules/dbTaskTemplate");
+const Workspace = require("../modules/dbWorkspace");
+const Organization = require("../modules/dbOrganization");
 const ApiError = require("../utils/ApiError");
 const { assertWorkspaceAccess } = require("./organizations");
 const { createTodos } = require("./todos");
 const { logTodoActivity } = require("./todoActivity");
+
+const shiftOccurrenceDate = (value, previousAnchor, nextAnchor) => {
+  if (!value) return null;
+  const offset = new Date(nextAnchor).getTime() - new Date(previousAnchor).getTime();
+  return new Date(new Date(value).getTime() + offset);
+};
 
 const validDate = (value, label) => {
   if (value === null || value === undefined || value === "") return null;
@@ -187,7 +195,7 @@ const configureTaskRecurrence = async (taskId, userId, payload = {}) => {
   return Todo.findOneAndUpdate(
     { _id: task._id, deletedAt: null },
     { $set: {
-      recurrence: { enabled: true, frequency, interval, endsAt, nextOccurrenceAt },
+      recurrence: { enabled: true, anchorAt: anchor, frequency, interval, endsAt, nextOccurrenceAt },
       recurrenceSeriesId: task._id,
       recurrenceOccurrenceAt: null,
     } },
@@ -204,12 +212,33 @@ const processDueRecurringTasks = async (filter, actorUserId, now = new Date()) =
   }).sort({ "recurrence.nextOccurrenceAt": 1 }).limit(filter.workspaceId ? 50 : 200);
 
   const created = [];
+  const workspaceEligibility = new Map();
   for (const source of sources) {
+    const workspaceId = String(source.workspaceId || "");
+    if (!workspaceId || !source.organizationId) continue;
+    if (!workspaceEligibility.has(workspaceId)) {
+      workspaceEligibility.set(workspaceId, Promise.all([
+        Workspace.exists({
+          _id: source.workspaceId,
+          organizationId: source.organizationId,
+          archivedAt: null,
+        }),
+        Organization.exists({
+          _id: source.organizationId,
+          status: "active",
+        }),
+      ]).then(([workspace, organization]) => Boolean(workspace && organization)));
+    }
+    if (!await workspaceEligibility.get(workspaceId)) continue;
+
     for (let count = 0; count < 5; count += 1) {
       const expected = source.recurrence?.nextOccurrenceAt;
       if (!expected || expected > now) break;
 
       const occurrenceAt = new Date(expected);
+      const previousAnchor = source.recurrence.anchorAt || source.deadline || source.plannedStartAt || source.createdAt || occurrenceAt;
+      const shiftedStartAt = shiftOccurrenceDate(source.plannedStartAt, previousAnchor, occurrenceAt);
+      const shiftedDeadline = shiftOccurrenceDate(source.deadline, previousAnchor, occurrenceAt);
       const next = addFrequency(occurrenceAt, source.recurrence.frequency, source.recurrence.interval || 1);
       const nextEnabled = !source.recurrence.endsAt || next <= source.recurrence.endsAt;
 
@@ -225,8 +254,8 @@ const processDueRecurringTasks = async (filter, actorUserId, now = new Date()) =
           organizationId: source.organizationId,
           workspaceId: source.workspaceId,
           projectId: source.projectId,
-          deadline: source.deadline ? occurrenceAt : null,
-          plannedStartAt: source.plannedStartAt ? occurrenceAt : null,
+          deadline: shiftedDeadline,
+          plannedStartAt: shiftedStartAt,
           estimateMinutes: source.estimateMinutes,
           category: source.category,
           priority: source.priority,
@@ -237,7 +266,7 @@ const processDueRecurringTasks = async (filter, actorUserId, now = new Date()) =
           recurrenceSeriesId: source.recurrenceSeriesId || source._id,
           recurrenceOccurrenceAt: occurrenceAt,
           recurrence: {
-            enabled: false, frequency: null, interval: 1, endsAt: null, nextOccurrenceAt: null,
+            enabled: false, anchorAt: null, frequency: null, interval: 1, endsAt: null, nextOccurrenceAt: null,
           },
         });
       } catch (error) {
@@ -347,6 +376,7 @@ const getWorkspaceReports = async (workspaceId, userId, query = {}) => {
 
 module.exports = {
   addFrequency,
+  shiftOccurrenceDate,
   wouldCreateDependencyCycle,
   getWorkspacePlanning,
   updateTaskSchedule,

@@ -42,6 +42,7 @@ const todoSchema = mongoose.Schema(
     dependencies: [{ type: mongoose.Schema.Types.ObjectId, ref: "todos" }],
     recurrence: {
       enabled: { type: Boolean, default: false },
+      anchorAt: { type: Date, default: null },
       frequency: { type: String, enum: ["daily", "weekly", "monthly"], default: null },
       interval: { type: Number, min: 1, max: 12, default: 1 },
       endsAt: { type: Date, default: null },
