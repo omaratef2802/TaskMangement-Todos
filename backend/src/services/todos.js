@@ -588,9 +588,11 @@ const assignTodoService = async (id, ownerId, userIds) => {
     "<h2>You have a new task</h2><p>Hello " + user.fname + ",</p><p>" + (owner ? owner.fname + " " + owner.lname : "A teammate") + " assigned you to <strong>" + todo.title + "</strong>.</p><p><a href=\"" + appUrl + "/app/tasks/" + id + "\">Open task</a></p>",
   ).catch((error) => console.error("Assignment email failed:", error.message))));
   await logTodoActivity(id, ownerId, "assigned", { userIds: newIds });
-  return await dbTodo.findById(id)
+  const resultTodo = await dbTodo.findById(id)
     .populate("assignedTo", "fname lname username image")
-      .populate("assignedStatuses.userId", "fname lname username image");
+    .populate("assignedStatuses.userId", "fname lname username image");
+  resultTodo.$locals.newlyAssignedUserIds = newIds;
+  return resultTodo;
 };
 
 const unassignTodoService = async (id, ownerId, userId) => {
