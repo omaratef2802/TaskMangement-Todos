@@ -24,6 +24,7 @@ const {
   permanentlyDeleteTodoService,
 } = require("../services/todos");
 const collaboration = require("../services/todoCollaboration");
+const workflows = require("../services/workflows");
 const { notifyUsers, notifyTodoParticipants, emitTodoChanged } = require("../services/notifications");
 
 const createTodo = async (req, res, next) => {
@@ -32,6 +33,7 @@ const createTodo = async (req, res, next) => {
     if (inviteEmails.length > 20) throw new (require("../utils/ApiError"))(400, "You can invite a maximum of 20 people");
     const todo = await createTodos(req.body, req.id);
     await emitTodoChanged(todo._id, req.id, "created");
+    await workflows.runWorkflowRules(todo, req.id, "task_created");
     if (todo.assignedTo?.length) {
       await notifyUsers(todo.assignedTo, {
         actorId: req.id,
@@ -162,6 +164,7 @@ const assignTodo = async (req, res, next) => {
       actorId: req.id, todoId: todo._id, type: "todo_assigned",
       title: "New task assigned", message: `You were assigned to "${todo.title}".`,
     });
+    await workflows.runWorkflowRules(todo, req.id, "task_assigned");
     res.status(200).json({ message: "Users assigned successfully", data: todo });
   } catch (err) {
     next(err);
@@ -341,7 +344,19 @@ const clearTodo = async (req, res, next) => {
 
 const updateTodo = async (req, res, next) => {
   try {
+    let previousStatus;
+    if (req.body.status !== undefined) {
+      const current = await require("../modules/dbTodos").findOne({
+        _id: req.params.id,
+        ...(req.role === "Admin" ? {} : { userId: req.id }),
+        deletedAt: null,
+      }).select("status");
+      previousStatus = current?.status;
+    }
     const todo = await updateTodoService(req.params.id, req.id, req.body, req.role === "Admin");
+    if (previousStatus !== undefined && previousStatus !== todo.status) {
+      await workflows.runWorkflowRules(todo, req.id, "task_status_changed");
+    }
     await emitTodoChanged(todo._id, req.id, "updated");
     await notifyUsers(todo.assignedTo, {
       actorId: req.id, todoId: todo._id, type: "todo_updated",
