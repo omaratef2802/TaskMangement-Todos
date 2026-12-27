@@ -224,6 +224,64 @@ try {
   );
 
 
+
+  patchSource(
+    path.join('src', 'app', 'app.routes.ts'),
+    'LandingComponent',
+    "import {PlatformAdminComponent} from './platform-admin.component';",
+    "import {PlatformAdminComponent} from './platform-admin.component';\nimport {LandingComponent} from './landing.component';\nimport {PublicPageComponent} from './public-page.component';\nimport {WorkspaceWorkloadComponent} from './workspace-workload.component';\nimport {WorkflowAutomationComponent} from './workflow-automation.component';",
+  );
+
+  patchSource(
+    path.join('src', 'app', 'app.routes.ts'),
+    'WorkspaceWorkloadComponent',
+    "{path:'organizations/:organizationId/workspaces/:workspaceId',component:TaskListComponent,data:{mode:'workspace'}},",
+    "{path:'organizations/:organizationId/workspaces/:workspaceId/insights',component:WorkspaceWorkloadComponent},\n  {path:'organizations/:organizationId/workspaces/:workspaceId/automation',component:WorkflowAutomationComponent},\n  {path:'organizations/:organizationId/workspaces/:workspaceId',component:TaskListComponent,data:{mode:'workspace'}},",
+  );
+
+  patchSource(
+    path.join('src', 'app', 'app.routes.ts'),
+    "path:'about'",
+    "{path:'',pathMatch:'full',redirectTo:'app'},\n {path:'**',redirectTo:'app'}",
+    "{path:'',component:LandingComponent,pathMatch:'full'},\n {path:'about',component:PublicPageComponent,data:{page:'about'}},\n {path:'contact',component:PublicPageComponent,data:{page:'contact'}},\n {path:'faq',component:PublicPageComponent,data:{page:'faq'}},\n {path:'**',component:PublicPageComponent,data:{page:'not-found'}}",
+  );
+
+  patchSource(
+    path.join('src', 'app', 'organization-detail.component.ts'),
+    'workspace-shortcuts',
+    '@for(ws of workspaces();track ws._id){<a class="surface workspace-card"',
+    '@for(ws of workspaces();track ws._id){<div class="workspace-item"><a class="surface workspace-card"',
+  );
+
+  patchSource(
+    path.join('src', 'app', 'organization-detail.component.ts'),
+    "'/workspaces',ws._id,'automation'",
+    '</span><i class="bi bi-arrow-up-right"></i></a>}</div>}',
+    '</span><i class="bi bi-arrow-up-right"></i></a><div class="workspace-shortcuts"><a [routerLink]="[\'/app/organizations\',org._id,\'workspaces\',ws._id,\'insights\']"><i class="bi bi-graph-up-arrow"></i> Team workload</a><a [routerLink]="[\'/app/organizations\',org._id,\'workspaces\',ws._id,\'automation\']"><i class="bi bi-lightning-charge"></i> Workflows</a></div></div>}</div>}',
+  );
+
+  patchSource(
+    path.join('src', 'app', 'organization-detail.component.ts'),
+    '.workspace-shortcuts{display:flex',
+    '.workspace-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:13px}',
+    '.workspace-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:13px}.workspace-item{display:flex;flex-direction:column;gap:8px;min-width:0}.workspace-shortcuts{display:flex;gap:8px;flex-wrap:wrap}.workspace-shortcuts a{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:10px;text-decoration:none}.workspace-shortcuts a:hover{color:#8065df;border-color:#8065df}',
+  );
+
+  patchSource(
+    path.join('src', 'index.html'),
+    'TaskFlow — Projects, teams and workflows',
+    '<title>TaskFlow</title>',
+    '<title>TaskFlow — Projects, teams and workflows</title>',
+  );
+
+  patchSource(
+    path.join('src', 'index.html'),
+    'Organize projects, coordinate teams and automate everyday task workflows with TaskFlow.',
+    '<meta name="description" content="TaskFlow helps you organize tasks, manage projects, and track progress in one simple workspace.">',
+    '<meta name="description" content="Organize projects, coordinate teams and automate everyday task workflows with TaskFlow.">',
+  );
+
+
   console.log('Restored ' + entries.length + ' original frontend files from the supplied ZIP.');
 } finally {
   if (fs.existsSync(temporaryArchivePath)) {
