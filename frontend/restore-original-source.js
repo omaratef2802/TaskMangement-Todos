@@ -254,20 +254,6 @@ try {
     '.workspace-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:13px}.workspace-item{display:flex;flex-direction:column;gap:8px;min-width:0}.workspace-shortcuts{display:flex;gap:8px;flex-wrap:wrap}.workspace-shortcuts a{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:10px;text-decoration:none}.workspace-shortcuts a:hover{color:#8065df;border-color:#8065df}',
   );
 
-  patchSource(
-    path.join('src', 'index.html'),
-    'TaskFlow — Projects, teams and workflows',
-    '<title>TaskFlow</title>',
-    '<title>TaskFlow — Projects, teams and workflows</title>',
-  );
-
-  patchSource(
-    path.join('src', 'index.html'),
-    'Organize projects, coordinate teams and automate everyday task workflows with TaskFlow.',
-    '<meta name="description" content="TaskFlow helps you organize tasks, manage projects, and track progress in one simple workspace.">',
-    '<meta name="description" content="Organize projects, coordinate teams and automate everyday task workflows with TaskFlow.">',
-  );
-
 
   console.log('Restored ' + entries.length + ' original frontend files from the supplied ZIP.');
 } finally {
