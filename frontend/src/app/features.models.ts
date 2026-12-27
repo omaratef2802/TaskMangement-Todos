@@ -81,6 +81,7 @@ export interface PlanningTimeEntry {
 }
 export interface WorkspacePlanning {
   workspace: { _id: string; name: string; key: string };
+  canManageTemplates: boolean;
   tasks: PlanningTask[];
   templates: TaskTemplate[];
   activeTimer: PlanningTimeEntry | null;

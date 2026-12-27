@@ -71,7 +71,7 @@ type TemplateDraft={name:string;title:string;description:string;category:string;
   <div class="planning-two-column">
    <section class="surface planning-section">
     <div class="planning-section-head"><div><span class="eyebrow">02 / REUSABLE WORK</span><h2>Task templates</h2><p>Save repeatable task setups and apply them in one click.</p></div><span class="section-count">{{templates().length}} templates</span></div>
-    <form class="template-form" (submit)="$event.preventDefault();createTemplate()">
+    @if(canManageTemplates()){<form class="template-form" (submit)="$event.preventDefault();createTemplate()">
      <label>Template name<input [value]="templateDraft().name" (input)="setTemplate('name',$any($event.target).value)" placeholder="Weekly content review" maxlength="80"></label>
      <label>Task title<input [value]="templateDraft().title" (input)="setTemplate('title',$any($event.target).value)" placeholder="Review weekly content" maxlength="100"></label>
      <label class="wide">Description<textarea rows="2" [value]="templateDraft().description" (input)="setTemplate('description',$any($event.target).value)" placeholder="What should be done?"></textarea></label>
@@ -79,11 +79,11 @@ type TemplateDraft={name:string;title:string;description:string;category:string;
      <label>Priority<select [value]="templateDraft().priority" (change)="setTemplate('priority',$any($event.target).value)"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
      <label>Estimate (minutes)<input type="number" min="1" max="100000" [value]="templateDraft().estimateMinutes" (input)="setTemplate('estimateMinutes',$any($event.target).value)" placeholder="Optional"></label>
      <button class="btn-primary small template-submit" type="submit" [disabled]="saving()||templateDraft().name.trim().length<2||templateDraft().title.trim().length<4"><i class="bi bi-plus-lg"></i> Save template</button>
-    </form>
+    </form>}
     <div class="template-list">
      @if(!templates().length){<div class="planning-empty compact">No templates saved in this workspace.</div>}
      @for(template of templates();track template._id){
-      <article class="template-row"><span class="template-icon"><i class="bi bi-file-earmark-plus"></i></span><div><b>{{template.name}}</b><small>{{template.title}} · {{template.priority}} priority</small></div><button class="btn-secondary small" (click)="applyTemplate(template)">Use</button><button class="icon-danger" title="Delete template" (click)="deleteTemplate(template)"><i class="bi bi-trash3"></i></button></article>
+      <article class="template-row"><span class="template-icon"><i class="bi bi-file-earmark-plus"></i></span><div><b>{{template.name}}</b><small>{{template.title}} · {{template.priority}} priority</small></div><button class="btn-secondary small" (click)="applyTemplate(template)">Use</button>@if(canManageTemplates()){<button class="icon-danger" title="Delete template" (click)="deleteTemplate(template)"><i class="bi bi-trash3"></i></button>}</article>
      }
     </div>
    </section>
@@ -91,7 +91,7 @@ type TemplateDraft={name:string;title:string;description:string;category:string;
    <section class="surface planning-section">
     <div class="planning-section-head"><div><span class="eyebrow">03 / FOCUS TIME</span><h2>Time tracking</h2><p>Track focused work on one task at a time.</p></div><span class="timer-live" [class.active]="activeTimer()"><i></i>{{activeTimer()?'Timer running':'No active timer'}}</span></div>
     @if(activeTimer()){
-     <div class="active-timer"><div><small>ACTIVE TASK</small><b>{{activeTimerTaskTitle()}}</b><span>Started {{activeTimer()!.startedAt|date:'short'}}</span></div><button class="btn-primary small danger-button" (click)="stopTimer()">Stop timer</button></div>
+     <div class="active-timer"><div><small>ACTIVE TASK</small><b>{{activeTimerTaskTitle}}</b><span>Started {{activeTimer()!.startedAt|date:'short'}}</span></div><button class="btn-primary small danger-button" (click)="stopTimer()">Stop timer</button></div>
     }@else{
      <div class="timer-hint"><i class="bi bi-stopwatch"></i><span>Start a timer from any task below. Only one timer can run per user at a time.</span></div>
     }
@@ -127,6 +127,7 @@ export class WorkspacePlanningComponent implements OnInit {
  readonly workspace=signal<WorkspacePlanning['workspace']|null>(null);
  readonly tasks=signal<PlanningTask[]>([]);
  readonly templates=signal<TaskTemplate[]>([]);
+ readonly canManageTemplates=signal(false);
  readonly activeTimer=signal<PlanningTimeEntry|null>(null);
  readonly report=signal<WorkspaceReport|null>(null);
  readonly loading=signal(false);
@@ -149,7 +150,7 @@ export class WorkspacePlanningComponent implements OnInit {
   this.loading.set(true);this.error.set('');
   this.api.workspacePlanning(this.workspaceId).subscribe({
    next:r=>{
-    this.workspace.set(r.data.workspace);this.tasks.set(r.data.tasks||[]);this.templates.set(r.data.templates||[]);this.activeTimer.set(r.data.activeTimer||null);
+    this.workspace.set(r.data.workspace);this.canManageTemplates.set(!!r.data.canManageTemplates);this.tasks.set(r.data.tasks||[]);this.templates.set(r.data.templates||[]);this.activeTimer.set(r.data.activeTimer||null);
     const drafts:Record<string,ScheduleDraft>={};
     for(const task of r.data.tasks||[])drafts[task._id]={plannedStartAt:this.toLocalInput(task.plannedStartAt),deadline:this.toLocalInput(task.deadline),estimateMinutes:task.estimateMinutes?String(task.estimateMinutes):''};
     this.scheduleDraft.set(drafts);this.loading.set(false);this.loadReport();
@@ -174,7 +175,7 @@ export class WorkspacePlanningComponent implements OnInit {
  }
  statusLabel(status:string):string{return status==='done'?'Completed':status==='in-progress'?'In progress':'Not started';}
  schedule(task:PlanningTask):ScheduleDraft{return this.scheduleDraft()[task._id]||{plannedStartAt:'',deadline:'',estimateMinutes:''};}
- setSchedule(id:string,field:keyof ScheduleDraft,value:string):void{this.scheduleDraft.update(all=>({...all,[id]:{...this.schedule(id as any),[field]:value}}));}
+ setSchedule(id:string,field:keyof ScheduleDraft,value:string):void{this.scheduleDraft.update(all=>({...all,[id]:{...(all[id]||{plannedStartAt:'',deadline:'',estimateMinutes:''}),[field]:value}}));}
  toggleSchedule(id:string):void{this.scheduleOpen.set(this.scheduleOpen()===id?'':id);}
  private toLocalInput(value?:string|null):string{
   if(!value)return '';const d=new Date(value);if(Number.isNaN(d.getTime()))return '';const pad=(n:number)=>String(n).padStart(2,'0');return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
