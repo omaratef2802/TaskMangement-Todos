@@ -129,7 +129,7 @@ const runWorkflowRules = async (todo, actorId, trigger, eventContext = {}) => {
         }
         continue;
       }
-      const recipients = action.type === "notify_creator" ? [todo.userId] : action.type === "notify_assignees" ? (todo.assignedTo || []) : [];
+      const recipients = action.type === "notify_creator" ? [todo.userId] : action.type === "notify_assignees" ? (eventContext.assigneeIds?.length ? eventContext.assigneeIds : (todo.assignedTo || [])) : [];
       if (recipients.length) {
         await notifyUsers(recipients, {
           actorId, todoId: todo._id, type: "workflow_triggered",
