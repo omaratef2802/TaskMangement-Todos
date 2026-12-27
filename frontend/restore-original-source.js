@@ -144,7 +144,7 @@ try {
     path.join('src', 'app', 'core', 'api.service.ts'),
     'workspaceWorkload(id:string)',
     "import {ApiResponse,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,ApiPage} from './models';",
-    "import {ApiResponse,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,ApiPage} from './models';\\nimport {WorkspaceWorkload,WorkflowRule,WorkflowAction,WorkflowPriority,WorkflowTaskStatus,WorkflowTrigger} from '../features.models';",
+    "import {ApiResponse,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,ApiPage} from './models';\nimport {WorkspaceWorkload,WorkflowRule,WorkflowAction,WorkflowPriority,WorkflowTaskStatus,WorkflowTrigger} from '../features.models';",
   );
 
   patchSource(
@@ -159,7 +159,7 @@ try {
       " updateWorkflowRule(id:string,payload:{name?:string;trigger?:WorkflowTrigger;conditions?:{status?:WorkflowTaskStatus;priority?:WorkflowPriority};action?:{type:WorkflowAction;priority?:WorkflowPriority};enabled?:boolean}):Observable<ApiResponse<WorkflowRule>>{return this.http.patch<ApiResponse<WorkflowRule>>(environment.apiUrl+'/workflows/'+id,payload);}",
       " deleteWorkflowRule(id:string):Observable<ApiResponse<{deleted:boolean}>>{return this.http.delete<ApiResponse<{deleted:boolean}>>(environment.apiUrl+'/workflows/'+id);}",
       " notifications(query:{page?:number;limit?:number;isRead?:boolean}={}):Observable<ApiResponse<NotificationItem[]>>"
-    ].join("\\n"),
+    ].join("\n"),
   );
 
   patchSource(
@@ -172,14 +172,14 @@ try {
 }
 ,
     ' private socket?:Socket;',
-    ' private socket?:Socket;\\n private readonly joinedOrganizations=new Set<string>();\\n private heartbeatTimer?:number;',
+    ' private socket?:Socket;\n private readonly joinedOrganizations=new Set<string>();\n private heartbeatTimer?:number;',
   );
 
   patchSource(
     path.join('src', 'app', 'core', 'socket.service.ts'),
-    'organizationPresence$:new Subject',
+    'organizationPresence$=new Subject',
     " readonly profileUpdated$=new Subject<{userId:string;image:string}>();",
-    " readonly profileUpdated$=new Subject<{userId:string;image:string}>();\\n readonly organizationPresence$=new Subject<{organizationId:string;onlineUserIds:string[]}>();",
+    " readonly profileUpdated$=new Subject<{userId:string;image:string}>();\n readonly organizationPresence$=new Subject<{organizationId:string;onlineUserIds:string[]}>();",
   );
 
   patchSource(
@@ -207,7 +207,7 @@ try {
     path.join('src', 'app', 'core', 'socket.service.ts'),
     "this.organizationPresence$.next(event)",
     "this.socket.on('profile:updated',(event:{userId:string;image:string})=>this.profileUpdated$.next(event));",
-    "this.socket.on('profile:updated',(event:{userId:string;image:string})=>this.profileUpdated$.next(event));\\n  this.socket.on('organization:presence',(event:{organizationId:string;onlineUserIds:string[]})=>this.organizationPresence$.next(event));",
+    "this.socket.on('profile:updated',(event:{userId:string;image:string})=>this.profileUpdated$.next(event));\n  this.socket.on('organization:presence',(event:{organizationId:string;onlineUserIds:string[]})=>this.organizationPresence$.next(event));",
   );
 
   patchSource(
@@ -220,7 +220,7 @@ try {
       " private startHeartbeat():void{this.stopHeartbeat();this.heartbeatTimer=window.setInterval(()=>this.socket?.emit('presence:heartbeat'),15000);}",
       " private stopHeartbeat():void{if(this.heartbeatTimer!==undefined){window.clearInterval(this.heartbeatTimer);this.heartbeatTimer=undefined;}}",
       " disconnect(clearOrganizations=true):void{this.stopHeartbeat();this.socket?.removeAllListeners();this.socket?.disconnect();this.socket=undefined;this.connected.set(false);if(clearOrganizations)this.joinedOrganizations.clear();}"
-    ].join("\\n"),
+    ].join("\n"),
   );
 
 
