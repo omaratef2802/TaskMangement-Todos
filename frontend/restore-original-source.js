@@ -227,14 +227,14 @@ try {
     path.join('src', 'app', 'app.routes.ts'),
     'LandingComponent',
     "import {PlatformAdminComponent} from './platform-admin.component';",
-    "import {PlatformAdminComponent} from './platform-admin.component';\nimport {LandingComponent} from './landing.component';\nimport {PublicPageComponent} from './public-page.component';\nimport {WorkspaceWorkloadComponent} from './workspace-workload.component';\nimport {WorkflowAutomationComponent} from './workflow-automation.component';",
+    "import {PlatformAdminComponent} from './platform-admin.component';\nimport {LandingComponent} from './landing.component';\nimport {PublicPageComponent} from './public-page.component';\nimport {WorkspaceWorkloadComponent} from './workspace-workload.component';\nimport {WorkflowAutomationComponent} from './workflow-automation.component';\nimport {WorkspacePlanningComponent} from './workspace-planning.component';",
   );
 
   patchSource(
     path.join('src', 'app', 'app.routes.ts'),
     'WorkspaceWorkloadComponent',
     "{path:'organizations/:organizationId/workspaces/:workspaceId',component:TaskListComponent,data:{mode:'workspace'}},",
-    "{path:'organizations/:organizationId/workspaces/:workspaceId/insights',component:WorkspaceWorkloadComponent},\n  {path:'organizations/:organizationId/workspaces/:workspaceId/automation',component:WorkflowAutomationComponent},\n  {path:'organizations/:organizationId/workspaces/:workspaceId',component:TaskListComponent,data:{mode:'workspace'}},",
+    "{path:'organizations/:organizationId/workspaces/:workspaceId/plan',component:WorkspacePlanningComponent},\n  {path:'organizations/:organizationId/workspaces/:workspaceId/insights',component:WorkspaceWorkloadComponent},\n  {path:'organizations/:organizationId/workspaces/:workspaceId/automation',component:WorkflowAutomationComponent},\n  {path:'organizations/:organizationId/workspaces/:workspaceId',component:TaskListComponent,data:{mode:'workspace'}},",
   );
 
   patchSource(
@@ -270,20 +270,6 @@ try {
 
 
   // Restore the workspace planning hub, keyboard command palette and first-run onboarding.
-  patchSource(
-    path.join('src', 'app', 'app.routes.ts'),
-    'WorkspacePlanningComponent',
-    "import {WorkflowAutomationComponent} from './workflow-automation.component';",
-    "import {WorkflowAutomationComponent} from './workflow-automation.component';\nimport {WorkspacePlanningComponent} from './workspace-planning.component';",
-  );
-
-  patchSource(
-    path.join('src', 'app', 'app.routes.ts'),
-    "workspaces/:workspaceId/plan",
-    "{path:'organizations/:organizationId/workspaces/:workspaceId/insights',component:WorkspaceWorkloadComponent},",
-    "{path:'organizations/:organizationId/workspaces/:workspaceId/plan',component:WorkspacePlanningComponent},\n  {path:'organizations/:organizationId/workspaces/:workspaceId/insights',component:WorkspaceWorkloadComponent},",
-  );
-
   const organizationDetailPath = path.join(__dirname, 'src', 'app', 'organization-detail.component.ts');
   let organizationDetailSource = fs.readFileSync(organizationDetailPath, 'utf8');
   if (!organizationDetailSource.includes("ws._id,'plan']")) {
@@ -317,7 +303,7 @@ try {
       "this.api.profile().subscribe({next:r=>{this.profile.set(r.data);try{this.onboardingOpen.set(localStorage.getItem('tf_onboarding_'+r.data._id)!=='1');}catch{}},error:()=>this.logout()});",
     );
 
-    const keyAnchor = "  @HostListener('document:keydown',['$event']) onKey(e:KeyboardEvent):void{const t=e.target as HTMLElement;";
+    const keyAnchor = "@HostListener('document:keydown',['$event']) onKey(e:KeyboardEvent):void{const t=e.target as HTMLElement;";
     if (!shell.includes(keyAnchor)) throw new Error('Could not find the TaskFlow keyboard shortcut handler.');
     const methods = [
       "  openCommand():void{this.commandQuery.set('');this.commandOpen.set(true);this.closeMenu();}",
@@ -325,7 +311,7 @@ try {
       " commands():{label:string;path:string;icon:string;keywords:string}[]{const all=[{label:'Overview',path:'/app',icon:'bi-grid',keywords:'home dashboard'},{label:'Tasks',path:'/app/tasks',icon:'bi-list-task',keywords:'todo work'},{label:'Assigned to me',path:'/app/assigned',icon:'bi-inbox',keywords:'inbox tasks'},{label:'Calendar',path:'/app/calendar',icon:'bi-calendar3',keywords:'schedule dates'},{label:'Organizations',path:'/app/organizations',icon:'bi-building',keywords:'teams workspaces'},{label:'Notifications',path:'/app/notifications',icon:'bi-bell',keywords:'alerts'},{label:'Profile',path:'/app/profile',icon:'bi-person',keywords:'account settings'}];const q=this.commandQuery().trim().toLowerCase();return all.filter(item=>(item.label+' '+item.keywords).toLowerCase().includes(q));}",
       " runCommand(path:string):void{this.closeCommand();this.router.navigateByUrl(path);}",
       " dismissOnboarding():void{try{const id=this.profile()?._id;if(id)localStorage.setItem('tf_onboarding_'+id,'1');}catch{}this.onboardingOpen.set(false);}",
-      "  @HostListener('document:keydown',['$event']) onKey(e:KeyboardEvent):void{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();this.openCommand();return;}if(e.key==='Escape'&&this.commandOpen()){this.closeCommand();return;}const t=e.target as HTMLElement;"
+      " @HostListener('document:keydown',['$event']) onKey(e:KeyboardEvent):void{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();this.openCommand();return;}if(e.key==='Escape'&&this.commandOpen()){this.closeCommand();return;}const t=e.target as HTMLElement;"
     ].join('\n');
     shell = shell.replace(keyAnchor, methods);
 
