@@ -392,3 +392,73 @@ input:focus,select:focus,textarea:focus{border-color:var(--purple)!important;box
 @media(max-width:720px){.toast-stack{right:14px;bottom:14px;width:calc(100vw - 28px)}}
 
 .task-avatars{display:flex;align-items:center;padding-left:4px}.task-avatars app-user-avatar{margin-left:-7px;border:2px solid var(--surface);border-radius:50%}.review-owner,.review-assignees{display:inline-flex;align-items:center;gap:6px}
+
+
+/* Keep the mobile layout inside the viewport and prevent header overflow. */
+@media (max-width: 720px) {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  app-root,
+  .app-shell,
+  .main-area {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .main-area {
+    margin: 0 !important;
+  }
+
+  .topbar {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .mobile-menu {
+    flex: 0 0 36px;
+  }
+
+  .breadcrumb {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .breadcrumb > span:first-child,
+  .breadcrumb > i {
+    display: none;
+  }
+
+  .topbar-right {
+    flex: 0 0 auto;
+    min-width: 0;
+    gap: 8px;
+    margin: 0;
+    margin-inline-start: auto;
+  }
+
+  .cmdk-btn {
+    display: none !important;
+  }
+
+  .page-content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-inline: 0;
+  }
+
+  .sidebar {
+    max-width: calc(100vw - 24px);
+  }
+}
