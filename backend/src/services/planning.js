@@ -195,14 +195,13 @@ const configureTaskRecurrence = async (taskId, userId, payload = {}) => {
   );
 };
 
-const generateDueRecurringTasks = async (workspaceId, userId, now = new Date()) => {
-  const { workspace } = await assertWorkspaceAccess(workspaceId, userId);
+const processDueRecurringTasks = async (filter, actorUserId, now = new Date()) => {
   const sources = await Todo.find({
-    workspaceId: workspace._id,
+    ...filter,
     deletedAt: null,
     "recurrence.enabled": true,
     "recurrence.nextOccurrenceAt": { $lte: now },
-  }).sort({ "recurrence.nextOccurrenceAt": 1 }).limit(50);
+  }).sort({ "recurrence.nextOccurrenceAt": 1 }).limit(filter.workspaceId ? 50 : 200);
 
   const created = [];
   for (const source of sources) {
@@ -211,15 +210,11 @@ const generateDueRecurringTasks = async (workspaceId, userId, now = new Date()) 
       if (!expected || expected > now) break;
 
       const occurrenceAt = new Date(expected);
-      const next = addFrequency(
-        occurrenceAt,
-        source.recurrence.frequency,
-        source.recurrence.interval || 1,
-      );
+      const next = addFrequency(occurrenceAt, source.recurrence.frequency, source.recurrence.interval || 1);
       const nextEnabled = !source.recurrence.endsAt || next <= source.recurrence.endsAt;
 
-      // The unique (series, occurrence) index makes concurrent page loads idempotent.
-      // Create before moving the cursor so a non-duplicate insert failure cannot skip an occurrence.
+      // The unique (series, occurrence) index makes concurrent invocations idempotent.
+      // Create before advancing the cursor so a failed insert cannot skip an occurrence.
       let createdTask = null;
       try {
         createdTask = await Todo.create({
@@ -237,18 +232,12 @@ const generateDueRecurringTasks = async (workspaceId, userId, now = new Date()) 
           priority: source.priority,
           assignedTo: source.assignedTo || [],
           assignedStatuses: (source.assignedTo || []).map((id) => ({
-            userId: id,
-            status: "not-started",
-            completedAt: null,
+            userId: id, status: "not-started", completedAt: null,
           })),
           recurrenceSeriesId: source.recurrenceSeriesId || source._id,
           recurrenceOccurrenceAt: occurrenceAt,
           recurrence: {
-            enabled: false,
-            frequency: null,
-            interval: 1,
-            endsAt: null,
-            nextOccurrenceAt: null,
+            enabled: false, frequency: null, interval: 1, endsAt: null, nextOccurrenceAt: null,
           },
         });
       } catch (error) {
@@ -256,24 +245,14 @@ const generateDueRecurringTasks = async (workspaceId, userId, now = new Date()) 
       }
 
       const advanced = await Todo.findOneAndUpdate(
-        {
-          _id: source._id,
-          "recurrence.enabled": true,
-          "recurrence.nextOccurrenceAt": expected,
-        },
-        {
-          $set: {
-            "recurrence.nextOccurrenceAt": next,
-            "recurrence.enabled": nextEnabled,
-          },
-        },
+        { _id: source._id, "recurrence.enabled": true, "recurrence.nextOccurrenceAt": expected },
+        { $set: { "recurrence.nextOccurrenceAt": next, "recurrence.enabled": nextEnabled } },
         { new: true },
       );
 
       if (createdTask) {
-        await logTodoActivity(createdTask._id, userId, "recurring_task_created", {
-          seriesId: String(source.recurrenceSeriesId || source._id),
-          occurrenceAt,
+        await logTodoActivity(createdTask._id, actorUserId || source.userId, "recurring_task_created", {
+          seriesId: String(source.recurrenceSeriesId || source._id), occurrenceAt,
         });
         created.push(createdTask);
       }
@@ -284,8 +263,17 @@ const generateDueRecurringTasks = async (workspaceId, userId, now = new Date()) 
       if (!nextEnabled) break;
     }
   }
-  return { createdCount: created.length, tasks: created };
+  return { createdCount: created.length, tasks: created, processedSeriesCount: sources.length };
 };
+
+const generateDueRecurringTasks = async (workspaceId, userId, now = new Date()) => {
+  const { workspace } = await assertWorkspaceAccess(workspaceId, userId);
+  return processDueRecurringTasks({ workspaceId: workspace._id }, userId, now);
+};
+
+// Called only by the CRON_SECRET-protected internal scheduler endpoint.
+const generateDueRecurringTasksInternal = async (now = new Date()) =>
+  processDueRecurringTasks({}, null, now);
 
 const startTimer = async (taskId, userId) => {
   if (!mongoose.isValidObjectId(taskId)) throw new ApiError(400, "Invalid task ID");
@@ -369,6 +357,7 @@ module.exports = {
   applyTaskTemplate,
   configureTaskRecurrence,
   generateDueRecurringTasks,
+  generateDueRecurringTasksInternal,
   startTimer,
   stopTimer,
   getActiveTimer,

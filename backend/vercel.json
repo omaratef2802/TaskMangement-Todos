@@ -5,6 +5,11 @@
       "path": "/api/internal/todo-reminders",
       "schedule": "*/15 * * * *",
       "requestMethod": "GET"
+    },
+    "taskflow-recurring-tasks": {
+      "path": "/api/internal/recurring-tasks",
+      "schedule": "0 * * * *",
+      "requestMethod": "GET"
     }
   }
 }
