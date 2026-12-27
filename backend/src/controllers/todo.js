@@ -35,7 +35,7 @@ const createTodo = async (req, res, next) => {
     await emitTodoChanged(todo._id, req.id, "created");
     await workflows.runWorkflowRules(todo, req.id, "task_created");
     if (todo.assignedTo?.length) {
-      await workflows.runWorkflowRules(todo, req.id, "task_assigned", { status: "not-started" });
+      await workflows.runWorkflowRules(todo, req.id, "task_assigned", { status: "not-started", assigneeIds: todo.assignedTo.map(String) });
       await notifyUsers(todo.assignedTo, {
         actorId: req.id,
         todoId: todo._id,
@@ -155,17 +155,31 @@ const getTodoStats = async (req, res, next) => {
 
 const assignTodo = async (req, res, next) => {
   try {
+    const currentTask = await require("../modules/dbTodos").findOne({
+      _id: req.params.id,
+      userId: req.id,
+      deletedAt: null,
+    }).select("assignedTo");
+    const previouslyAssigned = new Set((currentTask?.assignedTo || []).map(String));
+    const newlyAssignedIds = [...new Set((Array.isArray(req.body.userIds) ? req.body.userIds : [])
+      .map(String).filter((userId) => userId && !previouslyAssigned.has(userId)))];
+
     const todo = await assignTodoService(
       req.params.id,
       req.id,
       req.body.userIds,
     );
     await emitTodoChanged(todo._id, req.id, "assigned");
-    await notifyUsers(req.body.userIds, {
-      actorId: req.id, todoId: todo._id, type: "todo_assigned",
-      title: "New task assigned", message: `You were assigned to "${todo.title}".`,
-    });
-    await workflows.runWorkflowRules(todo, req.id, "task_assigned");
+    if (newlyAssignedIds.length) {
+      await notifyUsers(newlyAssignedIds, {
+        actorId: req.id, todoId: todo._id, type: "todo_assigned",
+        title: "New task assigned", message: `You were assigned to "${todo.title}".`,
+      });
+      await workflows.runWorkflowRules(todo, req.id, "task_assigned", {
+        status: "not-started",
+        assigneeIds: newlyAssignedIds,
+      });
+    }
     res.status(200).json({ message: "Users assigned successfully", data: todo });
   } catch (err) {
     next(err);
