@@ -139,7 +139,7 @@ try {
   fs.writeFileSync(notificationsPath, notificationsSource);
 
 
-  // Re-apply TaskFlow public pages, workspace insights and workflow API after archive restore.
+  // Restore new TaskFlow frontend routes and service integrations after the original archive is extracted.
   patchSource(
     path.join('src', 'app', 'core', 'api.service.ts'),
     'workspaceWorkload(id:string)',
@@ -164,13 +164,7 @@ try {
 
   patchSource(
     path.join('src', 'app', 'core', 'socket.service.ts'),
-    'organizationPresence
-} finally {
-  if (fs.existsSync(temporaryArchivePath)) {
-    fs.unlinkSync(temporaryArchivePath);
-  }
-}
-,
+    'joinedOrganizations=new Set',
     ' private socket?:Socket;',
     ' private socket?:Socket;\n private readonly joinedOrganizations=new Set<string>();\n private heartbeatTimer?:number;',
   );
@@ -191,14 +185,14 @@ try {
 
   patchSource(
     path.join('src', 'app', 'core', 'socket.service.ts'),
-    "startHeartbeat()",
+    "this.startHeartbeat();",
     "this.socket.on('connect',()=>this.connected.set(true));",
     "this.socket.on('connect',()=>{this.connected.set(true);for(const organizationId of this.joinedOrganizations)this.socket?.emit('organization:join',{organizationId});this.startHeartbeat();});",
   );
 
   patchSource(
     path.join('src', 'app', 'core', 'socket.service.ts'),
-    "this.stopHeartbeat()",
+    "this.stopHeartbeat();",
     "this.socket.on('disconnect',()=>this.connected.set(false));",
     "this.socket.on('disconnect',()=>{this.connected.set(false);this.stopHeartbeat();});",
   );
@@ -222,8 +216,6 @@ try {
       " disconnect(clearOrganizations=true):void{this.stopHeartbeat();this.socket?.removeAllListeners();this.socket?.disconnect();this.socket=undefined;this.connected.set(false);if(clearOrganizations)this.joinedOrganizations.clear();}"
     ].join("\n"),
   );
-
-
 
   patchSource(
     path.join('src', 'app', 'app.routes.ts'),
