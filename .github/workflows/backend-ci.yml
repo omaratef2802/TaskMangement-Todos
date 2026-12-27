@@ -1,7 +1,7 @@
 name: Backend CI
 on:
   push:
-    branches: ["main", "Backend-omaratef", "Backend/taskflow-platform-org-permissions"]
+    branches: ["main", "Backend/vercel-deployment", "Backend-omaratef", "Backend/taskflow-platform-org-permissions"]
     paths: ["backend/**", ".github/workflows/backend-ci.yml"]
   pull_request:
     paths: ["backend/**", ".github/workflows/backend-ci.yml"]
@@ -18,5 +18,6 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
       - run: npm run check
