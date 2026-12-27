@@ -100,12 +100,16 @@ const updateTaskDependencies = async (taskId, userId, dependencyIds) => {
   if (normalized.some((id) => !mongoose.isValidObjectId(id))) throw new ApiError(400, "One or more dependency IDs are invalid");
   if (normalized.includes(String(taskId))) throw new ApiError(400, "A task cannot depend on itself");
 
-  const task = await Todo.findOne({ _id: taskId, deletedAt: null }).select("_id workspaceId projectId");
+  const task = await Todo.findOne({ _id: taskId, deletedAt: null }).select("_id workspaceId projectId status");
   if (!task || !task.workspaceId) throw new ApiError(404, "Workspace task not found");
   const access = await assertWorkspaceAccess(task.workspaceId, userId);
-  const allTasks = await Todo.find({ workspaceId: access.workspace._id, deletedAt: null }).select("_id dependencies").lean();
+  const allTasks = await Todo.find({ workspaceId: access.workspace._id, deletedAt: null }).select("_id dependencies status").limit(5001).lean();
+  if (allTasks.length > 5000) throw new ApiError(413, "Dependency planning is limited to workspaces with 5000 active tasks");
   const byId = new Map(allTasks.map((item) => [String(item._id), item]));
   if (normalized.some((id) => !byId.has(id))) throw new ApiError(400, "Dependencies must belong to the same workspace");
+  if (task.status === "done" && normalized.some((id) => byId.get(id).status !== "done")) {
+    throw new ApiError(409, "Complete the selected prerequisites before adding them to an already completed task");
+  }
   const graph = new Map(allTasks.map((item) => [String(item._id), (item.dependencies || []).map(String)]));
   if (wouldCreateDependencyCycle(taskId, normalized, graph)) throw new ApiError(409, "These dependencies would create a circular task dependency");
   const result = await Todo.findOneAndUpdate(
@@ -308,6 +312,7 @@ const startTimer = async (taskId, userId) => {
   if (!mongoose.isValidObjectId(taskId)) throw new ApiError(400, "Invalid task ID");
   const task = await Todo.findOne({ _id: taskId, deletedAt: null });
   if (!task || !task.workspaceId) throw new ApiError(404, "Workspace task not found");
+  if (task.status === "done") throw new ApiError(409, "Completed tasks cannot have a running timer");
   const access = await assertWorkspaceAccess(task.workspaceId, userId);
   try {
     return await TimeEntry.create({
@@ -325,12 +330,19 @@ const stopTimer = async (userId, taskId = null) => {
   if (taskId) filter.taskId = taskId;
   const entry = await TimeEntry.findOne(filter);
   if (!entry) throw new ApiError(404, "No matching running timer was found");
+
   const endedAt = new Date();
-  entry.endedAt = endedAt;
-  entry.durationSeconds = Math.max(0, Math.floor((endedAt.getTime() - entry.startedAt.getTime()) / 1000));
-  entry.status = "stopped";
-  await entry.save();
-  return entry;
+  const durationSeconds = Math.max(
+    0,
+    Math.floor((endedAt.getTime() - entry.startedAt.getTime()) / 1000),
+  );
+  const stopped = await TimeEntry.findOneAndUpdate(
+    { _id: entry._id, userId, status: "running" },
+    { $set: { endedAt, durationSeconds, status: "stopped" } },
+    { new: true, runValidators: true },
+  );
+  if (!stopped) throw new ApiError(409, "This timer has already been stopped");
+  return stopped;
 };
 
 const getActiveTimer = async (userId) =>
@@ -344,10 +356,12 @@ const getWorkspaceReports = async (workspaceId, userId, query = {}) => {
   if (from > to) throw new ApiError(400, "Report start date must be before its end date");
   if (to.getTime() - from.getTime() > 180 * 86400000) throw new ApiError(400, "Report range cannot exceed 180 days");
 
-  const entries = await TimeEntry.find({
+  const fetchedEntries = await TimeEntry.find({
     workspaceId: workspace._id,
     startedAt: { $gte: from, $lte: to },
-  }).sort({ startedAt: -1 }).limit(5000).lean();
+  }).sort({ startedAt: -1 }).limit(5001).lean();
+  const truncated = fetchedEntries.length > 5000;
+  const entries = fetchedEntries.slice(0, 5000);
   const memberTotals = new Map();
   const taskTotals = new Map();
   let totalSeconds = 0;
@@ -371,7 +385,7 @@ const getWorkspaceReports = async (workspaceId, userId, query = {}) => {
     .sort((a, b) => b.totalSeconds - a.totalSeconds);
   const byTask = [...taskTotals].map(([id, seconds]) => ({ task: taskMap.get(id) || { _id: id, title: "Deleted task" }, totalSeconds: seconds }))
     .sort((a, b) => b.totalSeconds - a.totalSeconds);
-  return { from, to, totalSeconds, entryCount: entries.length, truncated: entries.length === 5000, byMember, byTask };
+  return { from, to, totalSeconds, entryCount: entries.length, truncated, byMember, byTask };
 };
 
 module.exports = {
