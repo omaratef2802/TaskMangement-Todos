@@ -4,6 +4,7 @@ const Workspace = require("../modules/dbWorkspace");
 const Project = require("../modules/dbProject");
 const User = require("../modules/dbUser");
 const Todo = require("../modules/dbTodos");
+const Presence = require("../modules/dbOrganizationPresence");
 const ApiError = require("../utils/ApiError");
 const { logActivity } = require("./platform");
 const { notifyUsers } = require("./notifications");
@@ -354,6 +355,14 @@ const getWorkspaceWorkload = async (workspaceId, userId) => {
 };
 
 const assertOrganizationAccess = async (organizationId, userId) => requireOrg(organizationId, userId);
+const getOrganizationPresence = async (organizationId, userId) => {
+  const { org } = await requireOrg(organizationId, userId);
+  const presence = await Presence.find({
+    organizationId: org._id,
+    expiresAt: { $gt: new Date() },
+  }).select("userId").lean();
+  return { organizationId: String(org._id), onlineUserIds: presence.map((item) => String(item.userId)) };
+};
 module.exports = {
   listOrganizations, createOrganization, getOrganization, updateOrganization,
   addOrganizationMember, changeOrganizationMemberRole, transferOrganizationOwnership,
