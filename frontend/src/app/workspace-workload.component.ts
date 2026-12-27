@@ -70,6 +70,7 @@ export class WorkspaceWorkloadComponent implements OnInit,OnDestroy {
  workspaceId='';
  private presenceSubscription?:Subscription;
  private pollingSubscription?:Subscription;
+ private workloadPollingSubscription?:Subscription;
  ngOnInit():void {
   this.organizationId=this.route.snapshot.paramMap.get('organizationId')||'';
   this.workspaceId=this.route.snapshot.paramMap.get('workspaceId')||'';
