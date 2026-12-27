@@ -93,3 +93,15 @@ The current backend Google OAuth callback responds with a JSON token payload rat
 - Workflow actions can notify the task creator, notify assignees, or set task priority.
 - The prebuild restoration script reapplies the added routes, service methods and Socket.IO integration after restoring the original archived Angular source.
 
+
+### Planning, Gantt and time management
+- Workspace planning screen at `/app/organizations/:organizationId/workspaces/:workspaceId/plan`.
+- Gantt-style task schedule using planned start dates and deadlines.
+- Task dependencies with same-workspace validation, cycle prevention, and server-side prerequisite completion checks.
+- Reusable task templates; only workspace managers, creators and organization admins can create or delete templates.
+- Daily, weekly and monthly recurring tasks, generated on page access and by an hourly protected scheduler after deployment.
+- Per-user task timers and workspace reports grouped by teammate and task.
+- Command Palette opens with `Cmd+K` on macOS or `Ctrl+K` elsewhere.
+- First-run onboarding guide is dismissed per user on the current browser.
+- Added routes, service methods, and shell UI are restored by `restore-original-source.js`, so they survive the original source archive restoration during `prebuild`.
+
