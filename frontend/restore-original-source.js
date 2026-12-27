@@ -92,7 +92,7 @@ try {
     path.join('src', 'app', 'core', 'api.service.ts'),
     'notificationsChanged$',
     ' private readonly categoriesChanged=new Subject<void>();',
-    ' private readonly categoriesChanged=new Subject<void>();\\n private readonly notificationsChanged=new Subject<void>();\\n readonly notificationsChanged$=this.notificationsChanged.asObservable();\\n notifyNotificationsChanged():void{this.notificationsChanged.next();}',
+    ' private readonly categoriesChanged=new Subject<void>();\n private readonly notificationsChanged=new Subject<void>();\n readonly notificationsChanged$=this.notificationsChanged.asObservable();\n notifyNotificationsChanged():void{this.notificationsChanged.next();}',
   );
 
   patchSource(
