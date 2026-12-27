@@ -21,6 +21,7 @@ router.patch("/workspaces/:workspaceId", controller.updateWorkspace);
 router.post("/workspaces/:workspaceId/members", controller.addWorkspaceMember);
 router.delete("/workspaces/:workspaceId/members/:userId", controller.removeWorkspaceMember);
 router.delete("/workspaces/:workspaceId", controller.archiveWorkspace);
+router.get("/workspaces/:workspaceId/workload", controller.getWorkspaceWorkload);
 router.get("/workspaces/:workspaceId/projects", controller.listProjects);
 router.post("/workspaces/:workspaceId/projects", controller.createProject);
 router.patch("/projects/:projectId", controller.updateProject);
