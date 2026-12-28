@@ -1,10 +1,11 @@
 import {CommonModule,DatePipe} from '@angular/common';
 import {Component,OnInit,inject,signal} from '@angular/core';
 import {ApiService} from './core/api.service';
+import {RouterLink} from '@angular/router';
 import {Organization,PlatformActivity,PlatformOverview,User} from './core/models';
 
-@Component({standalone:true,selector:'app-platform-admin',imports:[CommonModule,DatePipe],template:`
-<div class="page-heading"><div><span class="eyebrow">PLATFORM CONTROL</span><h1>Super Admin</h1><p class="muted">Manage every organization and user across the platform. Organization admins remain scoped to their own organizations.</p></div><button class="btn-secondary" (click)="reload()"><i class="bi bi-arrow-clockwise"></i> Refresh</button></div>
+@Component({standalone:true,selector:'app-platform-admin',imports:[CommonModule,DatePipe,RouterLink],template:`
+<div class="page-heading"><div><span class="eyebrow">PLATFORM CONTROL</span><h1>Super Admin</h1><p class="muted">Manage every organization and user across the platform. Organization admins remain scoped to their own organizations.</p></div><a class="btn-secondary" routerLink="/app/contact-messages"><i class="bi bi-envelope"></i> Contact messages</a><button class="btn-secondary" (click)="reload()"><i class="bi bi-arrow-clockwise"></i> Refresh</button></div>
 @if(error()){<div class="alert-error">{{error()}}</div>}@if(message()){<div class="alert-success">{{message()}}</div>}
 @if(overview();as o){<div class="stats-grid"><article class="surface stat-card"><span>Users</span><b>{{o.users}}</b><i class="bi bi-people"></i></article><article class="surface stat-card"><span>Organizations</span><b>{{o.organizations}}</b><i class="bi bi-building"></i></article><article class="surface stat-card"><span>Workspaces</span><b>{{o.workspaces}}</b><i class="bi bi-grid"></i></article><article class="surface stat-card"><span>Tasks</span><b>{{o.tasks}}</b><i class="bi bi-list-check"></i></article></div>}
 <div class="filter-tabs"><button [class.active]="tab()==='organizations'" (click)="tab.set('organizations');loadOrganizations()">Organizations</button><button [class.active]="tab()==='users'" (click)="tab.set('users');loadUsers()">Users</button><button [class.active]="tab()==='activity'" (click)="tab.set('activity');loadActivity()">Audit activity</button></div>

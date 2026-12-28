@@ -21,3 +21,10 @@ export interface TodoComment{_id:string;todoId:string;userId:User;text:string;cr
 export interface TodoActivity{_id:string;todoId:string;actorId:User;action:string;details:Record<string,unknown>;createdAt:string}
 export interface NotificationItem{_id:string;title:string;message:string;type:string;isRead:boolean;createdAt:string;actorId?:User|null;todoId?:{_id:string;title:string}|null}
 export interface ListQuery{page?:number;limit?:number;sortBy?:'createdAt'|'updatedAt'|'deadline'|'title'|'status'|'priority';order?:'asc'|'desc';status?:TodoStatus;priority?:TodoPriority;type?:TodoType;category?:string;search?:string;overdue?:boolean;reviewStatus?:ReviewStatus;includeAssigned?:boolean;projectId?:string;workspaceId?:string}
+
+export interface ContactSubmission{name:string;email:string;subject:string;message:string;website?:string}
+export interface ContactSubmissionResult{id?:string;emailSent:boolean;emailStatus?:'sent'|'failed'}
+export type ContactMessageStatus='new'|'read'|'replied'|'archived';
+export interface ContactMessage{_id:string;name:string;email:string;subject:string;message:string;status:ContactMessageStatus;emailStatus:'pending'|'sent'|'failed';senderMessageCount:number;createdAt:string;updatedAt?:string}
+export interface ContactMessageQuery{page?:number;limit?:number;status?:ContactMessageStatus;search?:string}
+export interface ContactMessageStats{totalMessages:number;uniqueSenders:number;unreadMessages:number;messagesThisWeek:number;topSenders:{email:string;name:string;messageCount:number;lastMessageAt:string}[]}
