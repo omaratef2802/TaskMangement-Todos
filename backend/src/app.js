@@ -5,6 +5,7 @@ const ApiError = require("./utils/ApiError");
 const connectDB = require("./config/connectDb");
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(async (req, res, next) => {
   try {
@@ -57,6 +58,7 @@ const platform = require("./routers/platform");
 const internal = require("./routers/internal");
 const workflows = require("./routers/workflows");
 const planning = require("./routers/planning");
+const contact = require("./routers/contact");
 
 app.use("/api/user", users);
 app.use("/api/todo", todos);
@@ -67,6 +69,7 @@ app.use("/api/platform", platform);
 app.use("/api/internal", internal);
 app.use("/api/workflows", workflows);
 app.use("/api/planning", planning);
+app.use("/api/contact", contact);
 
 app.use((req, res, next) => {
   next(new ApiError(404, "Route not found"));
