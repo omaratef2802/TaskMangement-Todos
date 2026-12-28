@@ -4,7 +4,7 @@ const ApiError = require("../utils/ApiError");
 const transport = require("../config/nodemailer");
 
 const CONTACT_RECIPIENT = process.env.CONTACT_EMAIL || "allamomaratef@gmail.com";
-const EMAIL_PATTERN = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const escapeHtml = (value) => String(value)
   .replace(/&/g, "&amp;")
@@ -43,7 +43,7 @@ const sendContactNotification = async (message) => {
   const safeName = escapeHtml(message.name);
   const safeEmail = escapeHtml(message.email);
   const safeSubject = escapeHtml(message.subject);
-  const safeMessage = escapeHtml(message.message).replace(/\\r?\\n/g, "<br>");
+  const safeMessage = escapeHtml(message.message).replace(/\r?\n/g, "<br>");
 
   await transport.sendMail({
     from: process.env.Email_User,
@@ -57,7 +57,7 @@ const sendContactNotification = async (message) => {
       "Subject: " + message.subject,
       "",
       message.message,
-    ].join("\\n"),
+    ].join("\n"),
     html: [
       "<h2>New TaskFlow contact message</h2>",
       "<p><strong>From:</strong> " + safeName + "</p>",
@@ -149,7 +149,14 @@ const getContactMessageStats = async () => {
   };
 };
 
-const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
+const escapeRegex = (value) => {
+  let result = "";
+  for (const character of String(value)) {
+    if ("\\^$.*+?()[]{}|".includes(character)) result += "\\";
+    result += character;
+  }
+  return result;
+};
 
 const listContactMessages = async (query = {}) => {
   const page = Number(query.page || 1);

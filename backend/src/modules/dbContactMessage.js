@@ -8,7 +8,7 @@ const contactMessageSchema = new mongoose.Schema({
     lowercase: true,
     trim: true,
     maxlength: 254,
-    match: /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/,
+    match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
   },
   subject: { type: String, required: true, trim: true, minlength: 3, maxlength: 120 },
   message: { type: String, required: true, trim: true, minlength: 10, maxlength: 5000 },
