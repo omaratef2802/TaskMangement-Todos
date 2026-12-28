@@ -401,7 +401,7 @@ try {
   if (!setupAdminSource.includes('setupKey:')) {
     const passwordControl = /(password:\s*\[[^\n]+\]),?/;
     if (!passwordControl.test(setupAdminSource)) throw new Error('Could not add the Super Admin setup key form control.');
-    setupAdminSource = setupAdminSource.replace(passwordControl, '$1,\n    setupKey: [\\'\\', [Validators.required, Validators.minLength(16)]]');
+    setupAdminSource = setupAdminSource.replace(passwordControl, "$1,\n    setupKey: ['', [Validators.required, Validators.minLength(16)]]");
   }
   setupAdminSource = setupAdminSource.replace(/Creating administrator…/g, 'Creating Super Admin…');
   setupAdminSource = setupAdminSource.replace(/Create first administrator/g, 'Create Super Admin');
