@@ -389,22 +389,25 @@ try {
 
   const setupAdminPath = path.join(__dirname, 'src', 'app', 'setup-admin.component.ts');
   let setupAdminSource = fs.readFileSync(setupAdminPath, 'utf8');
-  const setupAdminReplacements = [
-    ['INITIAL WORKSPACE SETUP', 'PLATFORM SUPER ADMIN SETUP'],
-    ['<h1>Create the first administrator</h1>', '<h1>Create the platform Super Admin</h1>'],
-    ['This one-time setup is available only while the workspace has no administrator.', 'This creates the single account with control over the entire TaskFlow platform. The setup key is configured privately on the backend.'],
-    ['Administrator account created. You can now sign in.', 'Platform Super Admin created. You can now sign in.'],
-    ['<label>Password</label><input type="password" formControlName="password" placeholder="At least 8 characters">', '<label>Password</label><input type="password" formControlName="password" placeholder="At least 8 characters">\n            <label>Private platform setup key</label><input type="password" formControlName="setupKey" placeholder="Enter the server-configured setup key" autocomplete="off">'],
-    ["password: ['', [Validators.required, Validators.minLength(8)]]", "password: ['', [Validators.required, Validators.minLength(8)]],\n    setupKey: ['', [Validators.required, Validators.minLength(16)]]"],
-    ['Creating administrator…', 'Creating Super Admin…'],
-    ['Create first administrator', 'Create Super Admin'],
-    ['After this account is created, first-time setup is permanently closed.', 'Only one platform Super Admin can exist. Keep the setup key secret and remove it from the backend environment after setup.'],
-  ];
-  for (const [before, after] of setupAdminReplacements) {
-    if (!setupAdminSource.includes(after)) {
-      if (!setupAdminSource.includes(before)) throw new Error('Could not apply Super Admin setup form patch: ' + before);
-      setupAdminSource = setupAdminSource.replace(before, after);
-    }
+  setupAdminSource = setupAdminSource.replace(/<span class="eyebrow">[^<]*<\/span>/, '<span class="eyebrow">PLATFORM SUPER ADMIN SETUP</span>');
+  setupAdminSource = setupAdminSource.replace(/<h1>[\s\S]*?<\/h1>/, '<h1>Create the platform Super Admin</h1>');
+  setupAdminSource = setupAdminSource.replace(/<p class="muted">[\s\S]*?<\/p>/, '<p class="muted">This creates the single account with control over the entire TaskFlow platform. The setup key is configured privately on the backend.</p>');
+  setupAdminSource = setupAdminSource.replace(/<div class="alert-success">[\s\S]*?<\/div>/, '<div class="alert-success">Platform Super Admin created. You can now sign in.</div>');
+  if (!setupAdminSource.includes('formControlName="setupKey"')) {
+    const passwordInput = /(<input type="password" formControlName="password"[^>]*>)/;
+    if (!passwordInput.test(setupAdminSource)) throw new Error('Could not add the private Super Admin setup key input.');
+    setupAdminSource = setupAdminSource.replace(passwordInput, '$1\n            <label>Private platform setup key</label><input type="password" formControlName="setupKey" placeholder="Enter the server-configured setup key" autocomplete="off">');
+  }
+  if (!setupAdminSource.includes('setupKey:')) {
+    const passwordControl = /(password:\s*\[[^\n]+\]),?/;
+    if (!passwordControl.test(setupAdminSource)) throw new Error('Could not add the Super Admin setup key form control.');
+    setupAdminSource = setupAdminSource.replace(passwordControl, '$1,\n    setupKey: [\\'\\', [Validators.required, Validators.minLength(16)]]');
+  }
+  setupAdminSource = setupAdminSource.replace(/Creating administrator…/g, 'Creating Super Admin…');
+  setupAdminSource = setupAdminSource.replace(/Create first administrator/g, 'Create Super Admin');
+  setupAdminSource = setupAdminSource.replace(/After this account is created, first-time setup is permanently closed\./g, 'Only one platform Super Admin can exist. Keep the setup key secret and remove it from the backend environment after setup.');
+  if (!setupAdminSource.includes('formControlName="setupKey"') || !setupAdminSource.includes('setupKey:')) {
+    throw new Error('The Super Admin setup form is missing its protected setup key.');
   }
   fs.writeFileSync(setupAdminPath, setupAdminSource);
 
