@@ -79,7 +79,7 @@ type PublicSessionState='checking'|'authenticated'|'guest'|'unavailable';
     <span class="eyebrow"><i></i> TASKFLOW HELP CENTER</span>
     <h1>Questions, meet<br><span>clear answers.</span></h1>
     <p>Find quick answers about setting up your workspace, organizing tasks, collaborating with teammates and using workflows.</p>
-    <div class="hero-actions"><a class="btn-primary large" routerLink="/register">Get started <i class="bi bi-arrow-up-right"></i></a><a class="secondary-link" routerLink="/contact">Still need help? <i class="bi bi-arrow-right"></i></a></div>
+    <div class="hero-actions">@if(sessionState()==='authenticated'){<a class="btn-primary large" routerLink="/app">Open your workspace <i class="bi bi-arrow-up-right"></i></a>}@else if(sessionState()==='guest'){<a class="btn-primary large" routerLink="/register">Get started <i class="bi bi-arrow-up-right"></i></a>}@else if(sessionState()==='unavailable'){<button type="button" class="session-retry" (click)="checkSession()">Retry session check</button>}@else{<span class="session-status">Checking your workspace...</span>}<a class="secondary-link" routerLink="/contact">Still need help? <i class="bi bi-arrow-right"></i></a></div>
     <div class="hero-proof"><span><i class="bi bi-check-circle-fill"></i> Getting started</span><span><i class="bi bi-check-circle-fill"></i> Teams & permissions</span><span><i class="bi bi-check-circle-fill"></i> Workflows</span></div>
    </div>
    <div class="public-hero-visual faq-visual" aria-label="A simple TaskFlow process">
