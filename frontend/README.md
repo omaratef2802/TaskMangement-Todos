@@ -78,3 +78,30 @@ This branch contains the frontend implementation independently. It is not merged
 ## Integration note
 
 The current backend Google OAuth callback responds with a JSON token payload rather than redirecting back into the Angular application. The frontend keeps the backend branch untouched; completing Google sign-in end-to-end requires a small callback redirect integration on the separate backend branch. Email/password authentication and OTP password recovery use the existing API directly.
+
+
+### Public TaskFlow pages
+- Public landing page with product overview and direct registration/login links.
+- About, Contact & Feedback, and FAQ pages.
+- Unknown public URLs display a branded not-found page; authenticated application pages remain under `/app`.
+
+### Workspace insights and automation
+- Team workload overview with assigned, in-progress, completed and overdue counts per visible workspace member.
+- Live online indicators for organization members, refreshed through authenticated Socket.IO presence and a polling fallback.
+- Workflow automation rules with task-created, task-assigned and task-status-changed triggers.
+- Workspace managers, organization admins and owners can create, pause, update and delete automation rules.
+- Workflow actions can notify the task creator, notify assignees, or set task priority.
+- The prebuild restoration script reapplies the added routes, service methods and Socket.IO integration after restoring the original archived Angular source.
+
+
+### Planning, Gantt and time management
+- Workspace planning screen at `/app/organizations/:organizationId/workspaces/:workspaceId/plan`.
+- Gantt-style task schedule using planned start dates and deadlines.
+- Task dependencies with same-workspace validation, cycle prevention, and server-side prerequisite completion checks.
+- Reusable task templates; only workspace managers, creators and organization admins can create or delete templates.
+- Daily, weekly and monthly recurring tasks, generated on page access and by an hourly protected scheduler after deployment.
+- Per-user task timers and workspace reports grouped by teammate and task.
+- Command Palette opens with `Cmd+K` on macOS or `Ctrl+K` elsewhere.
+- First-run onboarding guide is dismissed per user on the current browser.
+- Added routes, service methods, and shell UI are restored by `restore-original-source.js`, so they survive the original source archive restoration during `prebuild`.
+

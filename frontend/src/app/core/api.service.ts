@@ -34,7 +34,7 @@ export class ApiService{
  usersList(page=1,limit=20):Observable<ApiResponse<User[]>>{return this.http.get<ApiResponse<User[]>>(this.users+'/MyUsers',{params:this.params({page,limit})});}
  adminsList():Observable<ApiResponse<User[]>>{return this.http.get<ApiResponse<User[]>>(environment.apiUrl+'/admin/admins');}
  createAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/admin/create-admin',payload);}
- setupFirstAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/admin/setup',payload);}
+ setupFirstAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string;setupKey:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/admin/setup',payload);}
  setupFirstSuperAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string;setupKey?:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/admin/setup-super-admin',payload);}
  platformOverview():Observable<ApiResponse<PlatformOverview>>{return this.http.get<ApiResponse<PlatformOverview>>(environment.apiUrl+'/platform/overview');}
  platformOrganizations(query:PlatformListQuery={}):Observable<ApiResponse<ApiPage<Organization>>>{return this.http.get<ApiResponse<ApiPage<Organization>>>(environment.apiUrl+'/platform/organizations',{params:this.params(query)});}
