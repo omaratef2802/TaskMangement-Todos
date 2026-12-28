@@ -1,0 +1,105 @@
+import {Injectable,inject} from '@angular/core';
+import {HttpClient,HttpHeaders,HttpParams} from '@angular/common/http';
+import {Observable,Subject} from 'rxjs';
+import {environment} from '../../environments/environment';
+import {ApiResponse,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,ApiPage,ContactSubmission,ContactSubmissionResult,ContactMessage,ContactMessageQuery,ContactMessageStats,ContactMessageStatus} from './models';
+@Injectable({providedIn:'root'})
+export class ApiService{
+ private readonly http=inject(HttpClient);
+ private readonly categoriesChanged=new Subject<void>();
+ private readonly notificationsChanged=new Subject<void>();
+ readonly notificationsChanged$=this.notificationsChanged.asObservable();
+ notifyNotificationsChanged():void{this.notificationsChanged.next();}
+ private readonly todoChanged=new Subject<{todoId:string;action:string}>();
+ readonly todoChanged$=this.todoChanged.asObservable();
+ notifyTodoChanged(event:{todoId:string;action:string}):void{this.todoChanged.next(event);this.categoriesChanged.next();}
+ readonly categoriesChanged$=this.categoriesChanged.asObservable();
+ notifyCategoriesChanged():void{this.categoriesChanged.next();}
+ private readonly users=environment.apiUrl+'/user';
+ private readonly todos=environment.apiUrl+'/todo';
+ private readonly notificationsUrl=environment.apiUrl+'/notifications';
+ private params(query:object):HttpParams{
+  let params=new HttpParams();for(const [key,value] of Object.entries(query))if(value!==undefined&&value!=='')params=params.set(key,String(value));return params;
+ }
+ private resetHeaders(token:string):HttpHeaders{return new HttpHeaders({Authorization:token});}
+ login(mail:string,password:string):Observable<ApiResponse<string>>{return this.http.post<ApiResponse<string>>(this.users+'/login',{mail,password});}
+ register(payload:{fname:string;lname:string;username:string;mail:string;password:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(this.users+'/signin',payload);}
+ forgotPassword(mail:string):Observable<ApiResponse<string>>{return this.http.post<ApiResponse<string>>(this.users+'/forgetPassword',{mail});}
+ verifyOtp(otp:string,token:string):Observable<ApiResponse<string>>{return this.http.post<ApiResponse<string>>(this.users+'/verifyOTP',{otp},{headers:this.resetHeaders(token)});}
+ resetPassword(newPassword:string,token:string):Observable<ApiResponse<unknown>>{return this.http.patch<ApiResponse<unknown>>(this.users+'/resetPassword',{newPassword},{headers:this.resetHeaders(token)});}
+ profile():Observable<ApiResponse<User>>{return this.http.get<ApiResponse<User>>(this.users+'/MyProfile');}
+ updateProfile(payload:Partial<Pick<User,'fname'|'lname'|'username'>>):Observable<ApiResponse<User>>{return this.http.patch<ApiResponse<User>>(this.users+'/updateProfile',payload);}
+ updatePassword(currentPassword:string,newPassword:string,confirmPassword:string):Observable<ApiResponse<User>>{return this.http.patch<ApiResponse<User>>(this.users+'/updatePassword',{Password:currentPassword,newPassword,confirmPassword});}
+ uploadProfileImage(file:File):Observable<ApiResponse<User>>{const body=new FormData();body.append('image',file);return this.http.patch<ApiResponse<User>>(this.users+'/uploadImage',body);}
+ usersList(page=1,limit=20):Observable<ApiResponse<User[]>>{return this.http.get<ApiResponse<User[]>>(this.users+'/MyUsers',{params:this.params({page,limit})});}
+ adminsList():Observable<ApiResponse<User[]>>{return this.http.get<ApiResponse<User[]>>(environment.apiUrl+'/admin/admins');}
+ createAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/admin/create-admin',payload);}
+ setupFirstAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string;setupKey:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/admin/setup',payload);}
+ setupFirstSuperAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string;setupKey?:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/admin/setup-super-admin',payload);}
+ platformOverview():Observable<ApiResponse<PlatformOverview>>{return this.http.get<ApiResponse<PlatformOverview>>(environment.apiUrl+'/platform/overview');}
+ platformOrganizations(query:PlatformListQuery={}):Observable<ApiResponse<ApiPage<Organization>>>{return this.http.get<ApiResponse<ApiPage<Organization>>>(environment.apiUrl+'/platform/organizations',{params:this.params(query)});}
+ setOrganizationStatus(id:string,status:'active'|'suspended'):Observable<ApiResponse<Organization>>{return this.http.patch<ApiResponse<Organization>>(environment.apiUrl+'/platform/organizations/'+id+'/status',{status});}
+ platformUsers(query:PlatformListQuery={}):Observable<ApiResponse<ApiPage<User>>>{return this.http.get<ApiResponse<ApiPage<User>>>(environment.apiUrl+'/platform/users',{params:this.params(query)});}
+ setUserStatus(id:string,isActive:boolean):Observable<ApiResponse<User>>{return this.http.patch<ApiResponse<User>>(environment.apiUrl+'/platform/users/'+id+'/status',{isActive});}
+ createPlatformAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/platform/admins',payload);}
+ platformActivity(page=1,limit=30):Observable<ApiResponse<ApiPage<PlatformActivity>>>{return this.http.get<ApiResponse<ApiPage<PlatformActivity>>>(environment.apiUrl+'/platform/activity',{params:this.params({page,limit})});}
+ submitContact(payload:ContactSubmission):Observable<ApiResponse<ContactSubmissionResult>>{return this.http.post<ApiResponse<ContactSubmissionResult>>(environment.apiUrl+'/contact',payload);}
+ contactMessageStats():Observable<ApiResponse<ContactMessageStats>>{return this.http.get<ApiResponse<ContactMessageStats>>(environment.apiUrl+'/contact/messages/stats');}
+ contactMessages(query:ContactMessageQuery={}):Observable<ApiResponse<ApiPage<ContactMessage>>>{return this.http.get<ApiResponse<ApiPage<ContactMessage>>>(environment.apiUrl+'/contact/messages',{params:this.params(query)});}
+ updateContactMessageStatus(id:string,status:ContactMessageStatus):Observable<ApiResponse<ContactMessage>>{return this.http.patch<ApiResponse<ContactMessage>>(environment.apiUrl+'/contact/messages/'+id+'/status',{status});}
+ updateOrganizationMemberRole(organizationId:string,userId:string,role:'admin'|'member'):Observable<ApiResponse<Organization>>{return this.http.patch<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+organizationId+'/members/'+userId+'/role',{role});}
+ transferOrganizationOwnership(organizationId:string,newOwnerId:string):Observable<ApiResponse<Organization>>{return this.http.post<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+organizationId+'/transfer-ownership',{newOwnerId});}
+ addWorkspaceMember(workspaceId:string,userId:string,role:'member'|'manager'='member'):Observable<ApiResponse<Workspace>>{return this.http.post<ApiResponse<Workspace>>(environment.apiUrl+'/organizations/workspaces/'+workspaceId+'/members',{userId,role});}
+ removeWorkspaceMember(workspaceId:string,userId:string):Observable<ApiResponse<Workspace>>{return this.http.delete<ApiResponse<Workspace>>(environment.apiUrl+'/organizations/workspaces/'+workspaceId+'/members/'+userId);}
+ deleteUser(id:string):Observable<unknown>{return this.http.delete(this.users+'/deleteUsers/'+id);}
+ stats():Observable<ApiResponse<TodoStats>>{return this.http.get<ApiResponse<TodoStats>>(this.todos+'/stats');}
+ categories():Observable<ApiResponse<{name:string;count:number}[]>>{return this.http.get<ApiResponse<{name:string;count:number}[]>>(this.todos+'/categories');}
+ list(query:ListQuery={}):Observable<ApiResponse<Todo[]>>{return this.http.get<ApiResponse<Todo[]>>(this.todos+'/AllTodos',{params:this.params(query)});}
+ allUsersTodos(query:ListQuery={}):Observable<ApiResponse<Todo[]>>{return this.http.get<ApiResponse<Todo[]>>(this.todos+'/AllTodosUsers',{params:this.params(query)});}
+ reviewQueue(page=1,limit=20):Observable<ApiResponse<Todo[]>>{return this.http.get<ApiResponse<Todo[]>>(this.todos+'/review-queue',{params:this.params({page,limit,sortBy:'createdAt',order:'asc'})});}
+ assignedToMe(query:ListQuery={}):Observable<ApiResponse<Todo[]>>{return this.http.get<ApiResponse<Todo[]>>(this.todos+'/assignedToMe',{params:this.params(query)});}
+ assignedByMe(query:ListQuery={}):Observable<ApiResponse<Todo[]>>{return this.http.get<ApiResponse<Todo[]>>(this.todos+'/assignedByMe',{params:this.params(query)});}
+ getTodo(id:string):Observable<ApiResponse<Todo>>{return this.http.get<ApiResponse<Todo>>(this.todos+'/todo/'+id);}
+ createTodo(payload:Partial<Todo>&{inviteEmails?:string[];assignedUserIds?:string[]}):Observable<ApiResponse<Todo>&{invitations?:{email:string;status:string;message?:string}[]}>{return this.http.post<ApiResponse<Todo>&{invitations?:{email:string;status:string;message?:string}[]}>(this.todos+'/addTodo',payload);}
+ updateTodo(id:string,payload:Partial<Todo>):Observable<ApiResponse<Todo>>{return this.http.patch<ApiResponse<Todo>>(this.todos+'/updateTodo/'+id,payload);}
+ assignTodo(id:string,userIds:string[]):Observable<ApiResponse<Todo>>{return this.http.patch<ApiResponse<Todo>>(this.todos+'/assign/'+id,{userIds});}
+ inviteTodo(id:string,email:string):Observable<{message:string;data:unknown;status:"assigned"|"invited"|"already-assigned"}>{return this.http.post<{message:string;data:unknown;status:"assigned"|"invited"|"already-assigned"}>(this.todos+'/invite/'+id,{email});}
+ pendingInvitations(id:string):Observable<ApiResponse<{_id:string;email:string;status:string;createdAt:string}[]>>{return this.http.get<ApiResponse<{_id:string;email:string;status:string;createdAt:string}[]>>(this.todos+'/invitations/'+id);}
+ unassignTodo(id:string,userId:string):Observable<ApiResponse<Todo>>{return this.http.patch<ApiResponse<Todo>>(this.todos+'/unassign/'+id,{userId});}
+ assignableUsers(search='',page=1):Observable<ApiResponse<User[]>>{return this.http.get<ApiResponse<User[]>>(this.todos+'/assignableUsers',{params:this.params({search,page,limit:20})});}
+ updateAssignedStatus(id:string,status:string):Observable<ApiResponse<Todo>>{return this.http.patch<ApiResponse<Todo>>(this.todos+'/assigned/'+id+'/status',{status});}
+ submitForReview(id:string):Observable<ApiResponse<Todo>>{return this.http.post<ApiResponse<Todo>>(this.todos+'/'+id+'/submit-review',{});}
+ reviewTodo(id:string,decision:'approved'|'changes-requested',note=''):Observable<ApiResponse<Todo>>{return this.http.patch<ApiResponse<Todo>>(this.todos+'/'+id+'/review',{decision,note});}
+ moveToTrash(id:string):Observable<unknown>{return this.http.delete(this.todos+'/deleteTodo/'+id);}
+ clearTodos():Observable<{message:string;deletedCount:number}>{return this.http.delete<{message:string;deletedCount:number}>(this.todos+'/clearTodo');}
+ trash(query:ListQuery={}):Observable<ApiResponse<Todo[]>>{return this.http.get<ApiResponse<Todo[]>>(this.todos+'/trash',{params:this.params(query)});}
+ restoreTodo(id:string):Observable<ApiResponse<Todo>>{return this.http.patch<ApiResponse<Todo>>(this.todos+'/restore/'+id,{});}
+ permanentlyDeleteTodo(id:string):Observable<unknown>{return this.http.delete(this.todos+'/permanent/'+id);}
+ comments(todoId:string,page=1):Observable<ApiResponse<TodoComment[]>>{return this.http.get<ApiResponse<TodoComment[]>>(this.todos+'/comments/'+todoId,{params:this.params({page,limit:50})});}
+ addComment(todoId:string,text:string):Observable<ApiResponse<TodoComment>>{return this.http.post<ApiResponse<TodoComment>>(this.todos+'/comments/'+todoId,{text});}
+ updateComment(todoId:string,commentId:string,text:string):Observable<ApiResponse<TodoComment>>{return this.http.patch<ApiResponse<TodoComment>>(this.todos+'/comments/'+todoId+'/'+commentId,{text});}
+ deleteComment(todoId:string,commentId:string):Observable<unknown>{return this.http.delete(this.todos+'/comments/'+todoId+'/'+commentId);}
+ activity(todoId:string,page=1):Observable<ApiResponse<TodoActivity[]>>{return this.http.get<ApiResponse<TodoActivity[]>>(this.todos+'/activity/'+todoId,{params:this.params({page,limit:50})});}
+ uploadAttachments(todoId:string,files:File[]):Observable<ApiResponse<Attachment[]>>{const body=new FormData();files.forEach(file=>body.append('attachments',file));return this.http.post<ApiResponse<Attachment[]>>(this.todos+'/'+todoId+'/attachments',body);}
+ deleteAttachment(todoId:string,attachmentId:string):Observable<unknown>{return this.http.delete(this.todos+'/'+todoId+'/attachments/'+attachmentId);}
+ organizations():Observable<ApiResponse<Organization[]>>{return this.http.get<ApiResponse<Organization[]>>(environment.apiUrl+'/organizations');}
+ createOrganization(payload:{name:string;description?:string}):Observable<ApiResponse<Organization>>{return this.http.post<ApiResponse<Organization>>(environment.apiUrl+'/organizations',payload);}
+ organization(id:string):Observable<ApiResponse<Organization>>{return this.http.get<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+id);}
+ updateOrganization(id:string,payload:{name?:string;description?:string}):Observable<ApiResponse<Organization>>{return this.http.patch<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+id,payload);}
+ addOrganizationMember(id:string,email:string,role='member'):Observable<ApiResponse<Organization>>{return this.http.post<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+id+'/members',{email,role});}
+ removeOrganizationMember(id:string,userId:string):Observable<ApiResponse<Organization>>{return this.http.delete<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+id+'/members/'+userId);}
+ workspaces(organizationId:string):Observable<ApiResponse<Workspace[]>>{return this.http.get<ApiResponse<Workspace[]>>(environment.apiUrl+'/organizations/'+organizationId+'/workspaces');}
+ createWorkspace(organizationId:string,payload:{name:string;key?:string;description?:string;visibility?:'organization'|'restricted'}):Observable<ApiResponse<Workspace>>{return this.http.post<ApiResponse<Workspace>>(environment.apiUrl+'/organizations/'+organizationId+'/workspaces',payload);}
+ updateWorkspace(id:string,payload:{name?:string;key?:string;description?:string}):Observable<ApiResponse<Workspace>>{return this.http.patch<ApiResponse<Workspace>>(environment.apiUrl+'/organizations/workspaces/'+id,payload);}
+ archiveWorkspace(id:string):Observable<ApiResponse<{archived:boolean}>>{return this.http.delete<ApiResponse<{archived:boolean}>>(environment.apiUrl+'/organizations/workspaces/'+id);}
+ projects(workspaceId:string):Observable<ApiResponse<Project[]>>{return this.http.get<ApiResponse<Project[]>>(environment.apiUrl+'/organizations/workspaces/'+workspaceId+'/projects');}
+ createProject(workspaceId:string,payload:{name:string;description?:string;dueDate?:string|null}):Observable<ApiResponse<Project>>{return this.http.post<ApiResponse<Project>>(environment.apiUrl+'/organizations/workspaces/'+workspaceId+'/projects',payload);}
+ updateProject(id:string,payload:{name?:string;description?:string;status?:Project['status'];dueDate?:string|null}):Observable<ApiResponse<Project>>{return this.http.patch<ApiResponse<Project>>(environment.apiUrl+'/organizations/projects/'+id,payload);}
+ archiveProject(id:string):Observable<ApiResponse<Project>>{return this.http.delete<ApiResponse<Project>>(environment.apiUrl+'/organizations/projects/'+id);}
+ notifications(query:{page?:number;limit?:number;isRead?:boolean}={}):Observable<ApiResponse<NotificationItem[]>>{return this.http.get<ApiResponse<NotificationItem[]>>(this.notificationsUrl,{params:this.params(query)});}
+ unreadCount():Observable<ApiResponse<{unreadCount:number}>>{return this.http.get<ApiResponse<{unreadCount:number}>>(this.notificationsUrl+'/unread-count');}
+ markNotificationRead(id:string):Observable<unknown>{return this.http.patch(this.notificationsUrl+'/'+id+'/read',{});}
+ markAllNotificationsRead():Observable<unknown>{return this.http.patch(this.notificationsUrl+'/read-all',{});}
+ deleteNotification(id:string):Observable<unknown>{return this.http.delete(this.notificationsUrl+'/'+id);}
+ clearNotifications():Observable<unknown>{return this.http.delete(this.notificationsUrl+'/clear');}
+}
