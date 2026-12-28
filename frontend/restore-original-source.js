@@ -347,7 +347,8 @@ try {
 
 
 
-  // Enforce one platform-wide Super Admin after every source-archive restore.
+
+  // Enforce a single platform-wide Super Admin after each frontend source restore.
   patchSource(
     path.join('src', 'app', 'core', 'api.service.ts'),
     'setupKey:string}):Observable<ApiResponse<User>>',
@@ -361,10 +362,9 @@ try {
     "map(response=>response.data.role==='Admin'||response.data.platformRole==='platformAdmin'||response.data.platformRole==='superAdmin'?true:router.createUrlTree(['/app'])),",
     "map(response=>response.data.platformRole==='superAdmin'?true:router.createUrlTree(['/app'])),",
   );
-
   patchSource(
     path.join('src', 'app', 'app.routes.ts'),
-    "component:PlatformAdminComponent,canActivate:[superAdminGuard]",
+    "import {authGuard,superAdminGuard,guestGuard}",
     "import {authGuard,adminGuard,superAdminGuard,guestGuard} from './core/auth.guard';",
     "import {authGuard,superAdminGuard,guestGuard} from './core/auth.guard';",
   );
@@ -380,18 +380,11 @@ try {
     "{path:'admin',component:AdminComponent,canActivate:[adminGuard]},",
     "{path:'admin',component:PlatformAdminComponent,canActivate:[superAdminGuard]},",
   );
-
   patchSource(
     path.join('src', 'app', 'workspace.component.ts'),
-    'isAdmin():boolean{return this.isSuperAdmin();}',
-    '@if(isAdmin()){<span class="nav-label">{{i.t(\\'administration\\')}}</span><a class="nav-link" routerLink="/app/admin" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-shield-check"></i><span class="nav-text">{{i.t(\\'adminPanel\\')}}</span></a>}',
-    '',
-  );
-  patchSource(
-    path.join('src', 'app', 'workspace.component.ts'),
-    'isAdmin():boolean{return this.isSuperAdmin();}',
+    'isAdmin():boolean{return false;}',
     "isAdmin():boolean{return this.profile()?.role==='Admin'||this.profile()?.platformRole==='platformAdmin'||this.profile()?.platformRole==='superAdmin';}",
-    "isAdmin():boolean{return this.isSuperAdmin();}",
+    'isAdmin():boolean{return false;}',
   );
 
   const setupAdminPath = path.join(__dirname, 'src', 'app', 'setup-admin.component.ts');
@@ -401,8 +394,8 @@ try {
     ['<h1>Create the first administrator</h1>', '<h1>Create the platform Super Admin</h1>'],
     ['This one-time setup is available only while the workspace has no administrator.', 'This creates the single account with control over the entire TaskFlow platform. The setup key is configured privately on the backend.'],
     ['Administrator account created. You can now sign in.', 'Platform Super Admin created. You can now sign in.'],
-    ['<label>Password</label><input type="password" formControlName="password" placeholder="At least 8 characters">', '<label>Password</label><input type="password" formControlName="password" placeholder="At least 8 characters">\\n            <label>Private platform setup key</label><input type="password" formControlName="setupKey" placeholder="Enter the server-configured setup key" autocomplete="off">'],
-    ["password: ['', [Validators.required, Validators.minLength(8)]]", "password: ['', [Validators.required, Validators.minLength(8)]],\\n    setupKey: ['', [Validators.required, Validators.minLength(16)]]"],
+    ['<label>Password</label><input type="password" formControlName="password" placeholder="At least 8 characters">', '<label>Password</label><input type="password" formControlName="password" placeholder="At least 8 characters">\n            <label>Private platform setup key</label><input type="password" formControlName="setupKey" placeholder="Enter the server-configured setup key" autocomplete="off">'],
+    ["password: ['', [Validators.required, Validators.minLength(8)]]", "password: ['', [Validators.required, Validators.minLength(8)]],\n    setupKey: ['', [Validators.required, Validators.minLength(16)]]"],
     ['Creating administrator…', 'Creating Super Admin…'],
     ['Create first administrator', 'Create Super Admin'],
     ['After this account is created, first-time setup is permanently closed.', 'Only one platform Super Admin can exist. Keep the setup key secret and remove it from the backend environment after setup.'],
@@ -417,32 +410,30 @@ try {
 
   const platformAdminPath = path.join(__dirname, 'src', 'app', 'platform-admin.component.ts');
   let platformAdminSource = fs.readFileSync(platformAdminPath, 'utf8');
-  const platformAdminReplacements = [
-    ["import {FormBuilder,ReactiveFormsModule,Validators} from '@angular/forms';\\n", ''],
-    ['imports:[CommonModule,DatePipe,ReactiveFormsModule]', 'imports:[CommonModule,DatePipe]'],
-    ['Manage organizations, users, platform administrators and audit activity.', 'Manage every organization and user across the platform. Organization admins remain scoped to their own organizations.'],
-    ['<button [class.active]="tab()===\\'admins\\'" (click)="tab.set(\\'admins\\')">Platform Admins</button>', ''],
-    ["tab()==='activity'?'Platform audit log':'Platform administrator creation'", "'Platform audit log'"],
-    ['Use the form above to create a Platform Admin.', 'No platform activity recorded yet.'],
-    ['<span class="role-pill">{{user.platformRole||user.role||\\'user\\'}}</span>', '<span class="role-pill">{{roleLabel(user)}}</span>'],
-    ['private readonly api=inject(ApiService);private readonly fb=inject(FormBuilder);', 'private readonly api=inject(ApiService);'],
-    ["readonly tab=signal<'organizations'|'users'|'admins'|'activity'>('organizations');", "readonly tab=signal<'organizations'|'users'|'activity'>('organizations');"],
-    ["actor(value:unknown):string{", "roleLabel(user:User):string{return user.platformRole==='superAdmin'?'Super Admin':user.platformRole==='platformAdmin'?'Legacy Admin (restricted)':'User';}\\n actor(value:unknown):string{"],
-  ];
-  for (const [before, after] of platformAdminReplacements) {
-    if (!platformAdminSource.includes(after)) {
-      if (!platformAdminSource.includes(before)) throw new Error('Could not apply Super Admin console patch: ' + before);
-      platformAdminSource = platformAdminSource.replace(before, after);
-    }
-  }
+  platformAdminSource = platformAdminSource.replace(/import \{FormBuilder,ReactiveFormsModule,Validators\} from '@angular\/forms';\r?\n/, '');
+  platformAdminSource = platformAdminSource.replace('imports:[CommonModule,DatePipe,ReactiveFormsModule]', 'imports:[CommonModule,DatePipe]');
+  platformAdminSource = platformAdminSource.replace('Manage organizations, users, platform administrators and audit activity.', 'Manage every organization and user across the platform. Organization admins remain scoped to their own organizations.');
+  const legacyAdminTab = "<button [class.active]=\"tab()==='admins'\" (click)=\"tab.set('admins')\">Platform Admins</button>";
+  platformAdminSource = platformAdminSource.replace(legacyAdminTab, '');
+  platformAdminSource = platformAdminSource.replace("tab()==='activity'?'Platform audit log':'Platform administrator creation'", "'Platform audit log'");
+  platformAdminSource = platformAdminSource.replace('Use the form above to create a Platform Admin.', 'No platform activity recorded yet.');
+  platformAdminSource = platformAdminSource.replace("<span class=\"role-pill\">{{user.platformRole||user.role||'user'}}</span>", '<span class="role-pill">{{roleLabel(user)}}</span>');
+  platformAdminSource = platformAdminSource.replace('private readonly api=inject(ApiService);private readonly fb=inject(FormBuilder);', 'private readonly api=inject(ApiService);');
+  platformAdminSource = platformAdminSource.replace("readonly loading=signal(false);readonly busy=signal(false);readonly error=signal('');", "readonly loading=signal(false);readonly error=signal('');");
+  platformAdminSource = platformAdminSource.replace("readonly tab=signal<'organizations'|'users'|'admins'|'activity'>('organizations');", "readonly tab=signal<'organizations'|'users'|'activity'>('organizations');");
+  platformAdminSource = platformAdminSource.replace("actor(value:unknown):string{", "roleLabel(user:User):string{return user.platformRole==='superAdmin'?'Super Admin':user.platformRole==='platformAdmin'?'Legacy Admin (restricted)':'User';}\n actor(value:unknown):string{");
   const legacyAdminSectionStart = platformAdminSource.indexOf("@if(tab()==='admins'){");
-  const legacyAdminSectionEnd = platformAdminSource.indexOf('\\n<section class="surface platform-table">', legacyAdminSectionStart);
+  const legacyAdminSectionEnd = platformAdminSource.indexOf('\n<section class="surface platform-table">', legacyAdminSectionStart);
   if (legacyAdminSectionStart >= 0 && legacyAdminSectionEnd > legacyAdminSectionStart) {
     platformAdminSource = platformAdminSource.slice(0, legacyAdminSectionStart) + platformAdminSource.slice(legacyAdminSectionEnd + 1);
   }
-  platformAdminSource = platformAdminSource.replace(/\\n readonly adminForm=this\\.fb\\.nonNullable\\.group\\(\\{[^\\n]*\\}\\);\\n/, '\\n');
-  platformAdminSource = platformAdminSource.replace(/\\n createAdmin\\(\\):void\\{[^\\n]*\\}\\n reloadOverviewOnly/, '\\n reloadOverviewOnly');
+  platformAdminSource = platformAdminSource.replace(/\n readonly adminForm=this\.fb\.nonNullable\.group\(\{[^\n]*\}\);\n/, '\n');
+  platformAdminSource = platformAdminSource.replace(/\n createAdmin\(\):void\{[^\n]*\}\n reloadOverviewOnly/, '\n reloadOverviewOnly');
+  if (platformAdminSource.includes('FormBuilder') || platformAdminSource.includes('Platform Admins</button>') || platformAdminSource.includes("tab()==='admins'")) {
+    throw new Error('Legacy Platform Admin management is still present in the restored source.');
+  }
   fs.writeFileSync(platformAdminPath, platformAdminSource);
+
 
   const metadataPath = path.join(__dirname, 'src', 'index.html');
   let metadata = fs.readFileSync(metadataPath, 'utf8');
