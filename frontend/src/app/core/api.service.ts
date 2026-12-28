@@ -2,7 +2,7 @@ import {Injectable,inject} from '@angular/core';
 import {HttpClient,HttpHeaders,HttpParams} from '@angular/common/http';
 import {Observable,Subject} from 'rxjs';
 import {environment} from '../../environments/environment';
-import {ApiResponse,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,ApiPage} from './models';
+import {ApiResponse,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,ApiPage,ContactSubmission,ContactSubmissionResult,ContactMessage,ContactMessageQuery,ContactMessageStats,ContactMessageStatus} from './models';
 @Injectable({providedIn:'root'})
 export class ApiService{
  private readonly http=inject(HttpClient);
@@ -43,6 +43,10 @@ export class ApiService{
  setUserStatus(id:string,isActive:boolean):Observable<ApiResponse<User>>{return this.http.patch<ApiResponse<User>>(environment.apiUrl+'/platform/users/'+id+'/status',{isActive});}
  createPlatformAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/platform/admins',payload);}
  platformActivity(page=1,limit=30):Observable<ApiResponse<ApiPage<PlatformActivity>>>{return this.http.get<ApiResponse<ApiPage<PlatformActivity>>>(environment.apiUrl+'/platform/activity',{params:this.params({page,limit})});}
+ submitContact(payload:ContactSubmission):Observable<ApiResponse<ContactSubmissionResult>>{return this.http.post<ApiResponse<ContactSubmissionResult>>(environment.apiUrl+'/contact',payload);}
+ contactMessageStats():Observable<ApiResponse<ContactMessageStats>>{return this.http.get<ApiResponse<ContactMessageStats>>(environment.apiUrl+'/contact/messages/stats');}
+ contactMessages(query:ContactMessageQuery={}):Observable<ApiResponse<ApiPage<ContactMessage>>>{return this.http.get<ApiResponse<ApiPage<ContactMessage>>>(environment.apiUrl+'/contact/messages',{params:this.params(query)});}
+ updateContactMessageStatus(id:string,status:ContactMessageStatus):Observable<ApiResponse<ContactMessage>>{return this.http.patch<ApiResponse<ContactMessage>>(environment.apiUrl+'/contact/messages/'+id+'/status',{status});}
  updateOrganizationMemberRole(organizationId:string,userId:string,role:'admin'|'member'):Observable<ApiResponse<Organization>>{return this.http.patch<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+organizationId+'/members/'+userId+'/role',{role});}
  transferOrganizationOwnership(organizationId:string,newOwnerId:string):Observable<ApiResponse<Organization>>{return this.http.post<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+organizationId+'/transfer-ownership',{newOwnerId});}
  addWorkspaceMember(workspaceId:string,userId:string,role:'member'|'manager'='member'):Observable<ApiResponse<Workspace>>{return this.http.post<ApiResponse<Workspace>>(environment.apiUrl+'/organizations/workspaces/'+workspaceId+'/members',{userId,role});}

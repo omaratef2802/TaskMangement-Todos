@@ -12,6 +12,10 @@ import {SetupAdminComponent} from './setup-admin.component';
 import {OrganizationsComponent} from './organizations.component';
 import {OrganizationDetailComponent} from './organization-detail.component';
 import {PlatformAdminComponent} from './platform-admin.component';
+import {LandingComponent} from './landing.component';
+import {PublicPageComponent} from './public-page.component';
+import {ContactPageComponent} from './contact-page.component';
+import {ContactInboxComponent} from './contact-inbox.component';
 export const routes:Routes=[
  {path:'login',component:AuthComponent,canActivate:[guestGuard]},
  {path:'setup-admin',component:SetupAdminComponent,canActivate:[guestGuard]},
@@ -32,8 +36,12 @@ export const routes:Routes=[
   {path:'profile',component:ProfileComponent},
   {path:'admin',component:PlatformAdminComponent,canActivate:[superAdminGuard]},
   {path:'platform',component:PlatformAdminComponent,canActivate:[superAdminGuard]},
+  {path:'contact-messages',component:ContactInboxComponent,canActivate:[superAdminGuard]},
   {path:'reviews',component:ReviewQueueComponent},
  ]},
- {path:'',pathMatch:'full',redirectTo:'app'},
- {path:'**',redirectTo:'app'}
+ {path:'',component:LandingComponent,pathMatch:'full'},
+ {path:'about',component:PublicPageComponent,data:{page:'about'}},
+ {path:'contact',component:ContactPageComponent},
+ {path:'faq',component:PublicPageComponent,data:{page:'faq'}},
+ {path:'**',component:PublicPageComponent,data:{page:'not-found'}}
 ];

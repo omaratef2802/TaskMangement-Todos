@@ -462,3 +462,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--purple)!important;box
     max-width: calc(100vw - 24px);
   }
 }
+
+/* TaskFlow unified theme tokens */
+:root{--purple:#7058e8;--purple-dark:#6045d4;--purple-soft:#f0edff;--ink:#20202b;--muted:#777687;--line:#e7e6ef;--page:#f7f7fb;--surface:#fff;--surface-alt:#f4f3f9;--field:#fff;--shadow:0 12px 34px #241d3b0a}
+:root[data-theme=dark]{--purple:#9a86ff;--purple-dark:#816be9;--purple-soft:#302a46;--ink:#f2f0f8;--muted:#a7a2b6;--line:#302d3c;--page:#111018;--surface:#181622;--surface-alt:#201d2b;--field:#201d2b;--shadow:0 12px 34px #0004}
+.theme-toolbar{display:inline-flex;align-items:center;gap:2px;padding:3px;background:var(--surface-alt);border:1px solid var(--line);border-radius:9px}
+.theme-toolbar button{width:27px;height:27px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:var(--muted)}
+.theme-toolbar button.active{background:var(--surface);color:var(--purple);box-shadow:0 1px 5px #0002}
+@media(max-width:720px){.theme-toolbar{display:none}}

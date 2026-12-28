@@ -12,7 +12,7 @@ import {UserAvatarComponent} from './core/user-avatar.component';
 <div class="app-shell" [class.collapsed]="collapsed()">
 @if(menuOpen()){<div class="drawer-scrim" (click)="closeMenu()"></div>}
 <aside class="sidebar" [class.open]="menuOpen()">
-<div class="side-head"><a class="brand" routerLink="/app" (click)="closeMenu()"><span class="brand-mark"><i class="bi bi-check2"></i></span><span class="nav-text">TaskFlow</span></a><button type="button" class="icon-button side-toggle" (click)="toggleCollapse()" [attr.aria-label]="i.t('collapse')"><i class="bi bi-layout-sidebar"></i></button></div>
+<div class="side-head"><a class="brand" routerLink="/" (click)="closeMenu()"><span class="brand-mark"><i class="bi bi-check2"></i></span><span class="nav-text">TaskFlow</span></a><button type="button" class="icon-button side-toggle" (click)="toggleCollapse()" [attr.aria-label]="i.t('collapse')"><i class="bi bi-layout-sidebar"></i></button></div>
 <button type="button" class="side-search" data-cmdk><i class="bi bi-search"></i><span class="nav-text">{{i.t('search')}}</span><kbd class="nav-text">{{kbd}}</kbd></button>
 <nav class="side-nav">
 <a class="nav-link" routerLink="/app/notifications" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-bell"></i><span class="nav-text">{{i.t('notifications')}}</span>@if(unread()){<span class="nav-badge">{{unread()}}</span>}</a>
@@ -32,12 +32,12 @@ import {UserAvatarComponent} from './core/user-avatar.component';
 
 @if(isSuperAdmin()){<a class="nav-link" routerLink="/app/platform" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-shield-lock"></i><span class="nav-text">Platform control</span></a>}
 </nav>
-<div class="side-foot"><a class="nav-link" routerLink="/app/trash" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-trash3"></i><span class="nav-text">{{i.t('trash')}}</span></a></div>
+<div class="side-foot"><a class="nav-link" routerLink="/" (click)="closeMenu()"><i class="bi bi-house"></i><span class="nav-text">Home</span></a><a class="nav-link" routerLink="/app/trash" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-trash3"></i><span class="nav-text">{{i.t('trash')}}</span></a></div>
 </aside>
 <main class="main-area"><header class="topbar"><button type="button" class="icon-button mobile-menu" (click)="toggleMenu()"><i class="bi bi-list"></i></button>
 <div class="breadcrumb"><span>TaskFlow</span><i class="bi bi-chevron-right"></i><b>{{i.t(sectionKey())}}</b></div>
 <div class="topbar-right"><button type="button" class="cmdk-btn" data-cmdk><i class="bi bi-search"></i><span>{{i.t('search')}}</span><kbd>{{kbd}}</kbd></button>
-<button type="button" class="icon-button notification-button" routerLink="/app/notifications"><i class="bi bi-bell"></i>@if(unread()){<em></em>}</button>
+<button type="button" class="icon-button notification-button" routerLink="/app/notifications"><i class="bi bi-bell"></i>@if(unread()){<em></em>}</button><div class="theme-toolbar"><button type="button" aria-label="Light theme" [class.active]="theme.preference()==='light'" (click)="theme.set('light')"><i class="bi bi-sun"></i></button><button type="button" aria-label="Dark theme" [class.active]="theme.preference()==='dark'" (click)="theme.set('dark')"><i class="bi bi-moon-stars"></i></button><button type="button" aria-label="System theme" [class.active]="theme.preference()==='system'" (click)="theme.set('system')"><i class="bi bi-display"></i></button></div>
 <div class="acct"><button type="button" class="top-avatar" (click)="acctOpen.update(v=>!v)" aria-haspopup="menu"><app-user-avatar [user]="profile()" size="34px"></app-user-avatar></button>
 @if(acctOpen()){<div class="menu-scrim" (click)="acctOpen.set(false)"></div><div class="acct-menu" role="menu">
 <div class="menu-head"><b>{{profile()?.fname}} {{profile()?.lname}}</b><small>{{profile()?.mail}}</small></div>

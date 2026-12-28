@@ -1,6 +1,7 @@
 import {CommonModule} from '@angular/common';
 import {Component,OnInit,inject,signal} from '@angular/core';
 import {ActivatedRoute,RouterLink} from '@angular/router';
+import {ThemeService} from './core/theme.service';
 
 type PublicPage='about'|'contact'|'faq'|'not-found';
 @Component({
@@ -8,7 +9,7 @@ type PublicPage='about'|'contact'|'faq'|'not-found';
  selector:'app-public-page',
  imports:[CommonModule,RouterLink],
  template:`
-<main class="public-page"><nav class="public-nav"><a class="brand" routerLink="/"><img src="/favicon.svg" alt=""><span>TaskFlow</span></a><div><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a></div><a class="btn-primary" routerLink="/register">Get started <i class="bi bi-arrow-up-right"></i></a></nav>
+<main class="public-page"><nav class="public-nav"><a class="brand" routerLink="/"><img src="/favicon.svg" alt=""><span>TaskFlow</span></a><div><a routerLink="/">Home</a><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a></div><div class="public-actions"><div class="theme-switch"><button type="button" aria-label="Light theme" [class.active]="theme.preference()==='light'" (click)="theme.set('light')"><i class="bi bi-sun"></i></button><button type="button" aria-label="Dark theme" [class.active]="theme.preference()==='dark'" (click)="theme.set('dark')"><i class="bi bi-moon-stars"></i></button><button type="button" aria-label="System theme" [class.active]="theme.preference()==='system'" (click)="theme.set('system')"><i class="bi bi-display"></i></button></div><a class="btn-primary" routerLink="/register">Get started <i class="bi bi-arrow-up-right"></i></a></nav>
  <section class="content-panel">
   @if(page()==='about'){<span class="eyebrow">ABOUT TASKFLOW</span><h1>Good work happens<br><span>when teams flow.</span></h1><p class="lead">TaskFlow is a shared space for turning plans into progress. It brings tasks, projects and teammates together so everyone can see what matters and what happens next.</p><div class="content-grid"><article><i class="bi bi-kanban"></i><h3>Make work visible</h3><p>Keep projects, tasks, priorities and deadlines organized in one place.</p></article><article><i class="bi bi-people"></i><h3>Work as one team</h3><p>Share progress, discuss tasks and make ownership clear.</p></article><article><i class="bi bi-lightning-charge"></i><h3>Spend less time repeating</h3><p>Use simple workflow rules for routine task notifications and updates.</p></article></div>}
   @else if(page()==='contact'){<span class="eyebrow">CONTACT & FEEDBACK</span><h1>Let's make TaskFlow<br><span>better together.</span></h1><p class="lead">Found a bug, have a feature idea, or want to share feedback? Open an issue on the public project page so the report can be tracked and followed up.</p><a class="btn-primary large" href="https://github.com/omaratef2802/TaskMangement-Todos/issues" target="_blank" rel="noopener noreferrer">Contact through GitHub <i class="bi bi-box-arrow-up-right"></i></a><p class="fine-print">Please avoid sharing passwords, access tokens or private account information in public issues.</p>}
@@ -18,9 +19,20 @@ type PublicPage='about'|'contact'|'faq'|'not-found';
 `,
  styles:[`
 :host{display:block;min-height:100vh;background:#0d0c1b;color:#f8f7ff}.public-page{max-width:1120px;min-height:100vh;margin:0 auto;padding:0 5%}.public-nav{height:78px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.08)}.brand{display:inline-flex;align-items:center;gap:9px;color:#fff;text-decoration:none;font-size:18px;font-weight:800}.brand img{width:30px;height:30px}.public-nav>div{display:flex;gap:22px}.public-nav>div a,.public-footer a{font-size:12px;color:#aaa7c2;text-decoration:none}.content-panel{max-width:850px;margin:0 auto;padding:85px 0 110px}.eyebrow{color:#aa97eb;font-size:10px;font-weight:800;letter-spacing:1.6px}.content-panel h1{font-size:clamp(42px,6vw,66px);line-height:1.08;letter-spacing:-2.8px;margin:17px 0 20px}.content-panel h1 span{background:linear-gradient(100deg,#ab90ff,#db85e6);background-clip:text;-webkit-background-clip:text;color:transparent}.lead{max-width:690px;color:#b3aec8;font-size:15px;line-height:1.9;margin-bottom:34px}.content-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:54px}.content-grid article,.faq-list article{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:21px}.content-grid article>i{font-size:21px;color:#a68af6}.content-grid h3,.faq-list h3{font-size:14px;margin:14px 0 7px}.content-grid p,.faq-list p{font-size:12px;color:#aaa7bf;line-height:1.8;margin:0}.btn-primary{display:inline-flex;align-items:center;gap:8px;padding:11px 17px;background:linear-gradient(115deg,#8065e9,#a25fe2);color:#fff;border-radius:9px;text-decoration:none;font-size:12px;font-weight:750}.btn-primary.large{padding:14px 19px}.fine-print{font-size:11px;color:#77718d;margin-top:18px}.faq-list{display:grid;gap:10px;margin-top:28px}.faq-list article{padding:17px 20px}.faq-list h3{margin:0 0 7px}.public-footer{display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:1px solid rgba(255,255,255,.08);padding:24px 0 30px}.public-footer>div{display:flex;gap:20px}.public-footer small{color:#77718d;font-size:10px}.public-footer>a{font-size:15px;font-weight:800;color:white}@media(max-width:650px){.public-nav{height:68px}.public-nav>div{display:none}.content-panel{padding:64px 0 76px}.content-panel h1{font-size:43px;letter-spacing:-2px}.lead{font-size:13px}.content-grid{grid-template-columns:1fr;margin-top:36px}.public-footer{flex-wrap:wrap}.public-footer small{width:100%}}
+
+:host{background:var(--page);color:var(--ink)}.public-page{background:var(--page);color:var(--ink)}.public-nav{border-color:var(--line)}.public-nav .brand{color:var(--ink)}
+.public-nav>div a,.public-footer a{color:var(--muted)}.public-nav>div a:hover,.public-footer a:hover{color:var(--purple)}
+.content-panel h1{color:var(--ink)}.lead,.fine-print{color:var(--muted)}.content-grid article,.faq-list article{background:var(--surface);border-color:var(--line)}
+.content-grid h3,.faq-list h3{color:var(--ink)}.content-grid p,.faq-list p{color:var(--muted)}.public-footer{border-color:var(--line)}.public-footer>a{color:var(--ink)}
+.public-actions{display:flex;align-items:center;gap:10px}
+.theme-switch{display:inline-flex;align-items:center;gap:3px;padding:4px;background:var(--surface-alt);border:1px solid var(--line);border-radius:10px}
+.theme-switch button{width:27px;height:27px;border:0;border-radius:7px;background:transparent;color:var(--muted);display:grid;place-items:center}.theme-switch button.active{background:var(--surface);color:var(--purple);box-shadow:0 1px 5px #0002}
+@media(max-width:650px){.public-nav>div:first-of-type{display:none}.public-actions{gap:7px}.theme-switch button{width:24px;height:24px}}
+
 `]
 })
 export class PublicPageComponent implements OnInit {
+ readonly theme=inject(ThemeService);
  private readonly route=inject(ActivatedRoute);
  readonly page=signal<PublicPage>('about');
  readonly year=new Date().getFullYear();
