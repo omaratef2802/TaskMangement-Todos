@@ -25,15 +25,11 @@ const createSuperAdminAccount = async (data) => {
   });
 };
 
-const createSingleSuperAdmin = async (data, requireEmptyPlatform) => {
+const createSingleSuperAdmin = async (data) => {
   verifySetupKey(data.setupKey);
   if (await dbUser.exists({ platformRole: "superAdmin" })) {
     throw new ApiError(409, "A Platform Super Admin already exists");
   }
-  if (requireEmptyPlatform && await dbUser.exists({ role: "Admin" })) {
-    throw new ApiError(403, "An administrator already exists. Use the protected Super Admin recovery setup instead.");
-  }
-
   // Both public bootstrap routes share this unique lock, preventing concurrent setup races.
   const lockCollection = dbUser.db.collection(LOCK_COLLECTION);
   try {
@@ -47,9 +43,6 @@ const createSingleSuperAdmin = async (data, requireEmptyPlatform) => {
     if (await dbUser.exists({ platformRole: "superAdmin" })) {
       throw new ApiError(409, "A Platform Super Admin already exists");
     }
-    if (requireEmptyPlatform && await dbUser.exists({ role: "Admin" })) {
-      throw new ApiError(403, "An administrator already exists. Sign in instead.");
-    }
     return await createSuperAdminAccount(data);
   } catch (error) {
     await lockCollection.deleteOne({ _id: LOCK_ID });
@@ -61,10 +54,10 @@ const createSingleSuperAdmin = async (data, requireEmptyPlatform) => {
 };
 
 // First account on a new database.
-const setupFirstAdmin = async (data) => createSingleSuperAdmin(data, true);
+const setupFirstAdmin = async (data) => createSingleSuperAdmin(data);
 
 // Protected recovery path when legacy Admin accounts exist but no Super Admin exists.
-const setupSuperAdmin = async (data) => createSingleSuperAdmin(data, false);
+const setupSuperAdmin = async (data) => createSingleSuperAdmin(data);
 
 const getAdmins = async () =>
   dbUser.find({ platformRole: "superAdmin" })

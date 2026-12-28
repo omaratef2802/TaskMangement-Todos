@@ -88,7 +88,7 @@ See [TODO_API.md](TODO_API.md) for endpoint details and payload examples.
 
 TaskFlow has exactly one platform-wide Super Admin. The account is provisioned once using a private `SUPER_ADMIN_SETUP_KEY`; a unique MongoDB partial index and a shared atomic bootstrap lock prevent a second Super Admin from being created.
 
-On a brand-new database, use the one-time `POST /api/admin/setup` endpoint with the account fields and `setupKey`. If legacy Admin accounts already exist but no Super Admin exists, use `POST /api/admin/setup-super-admin` with the same protected setup key. Configure the key only in the backend environment, never in Angular or a public repository. After setup, remove or rotate the key in the backend environment.
+Use the one-time `POST /api/admin/setup` endpoint (or the legacy recovery alias `POST /api/admin/setup-super-admin`) with the account fields and `setupKey`. This works for a brand-new database and for a database that contains old Admin accounts but no Super Admin yet. Configure the key only in the backend environment, never in Angular or a public repository. After setup, remove or rotate the key in the backend environment.
 
 Only the account whose `platformRole` is exactly `superAdmin` can access platform-wide users, organizations, audit activity and platform controls. Legacy `platformAdmin` records are not granted platform access, and no new Platform Admin accounts can be created.
 
