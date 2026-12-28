@@ -8,7 +8,7 @@ import {RouterLink} from '@angular/router';
  selector:'app-landing',
  imports:[CommonModule,RouterLink],
  template:`
-<main class="landing">
+<main class="landing" (pointermove)="onPointerMove($event)">
  <nav class="public-nav"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>TaskFlow</span></a><div class="nav-links"><a routerLink="/">Home</a><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a></div><div class="nav-actions"><div class="theme-switch"><button type="button" aria-label="Light theme" [class.active]="theme.preference()==='light'" (click)="theme.set('light')"><i class="bi bi-sun"></i></button><button type="button" aria-label="Dark theme" [class.active]="theme.preference()==='dark'" (click)="theme.set('dark')"><i class="bi bi-moon-stars"></i></button><button type="button" aria-label="System theme" [class.active]="theme.preference()==='system'" (click)="theme.set('system')"><i class="bi bi-display"></i></button></div><a class="login-link" routerLink="/login">Log in</a><a class="btn-primary" routerLink="/register">Get started <i class="bi bi-arrow-up-right"></i></a></div></nav>
  <section class="hero">
   <div class="hero-copy"><span class="eyebrow"><i></i> PROJECTS, TEAMS & WORKFLOWS</span><h1>Make teamwork<br><span>flow naturally.</span></h1><p>Bring tasks, projects and people into one clear workspace. Keep everyone aligned, automate the routine and move work forward together.</p><div class="hero-actions"><a class="btn-primary large" routerLink="/register">Start organizing <i class="bi bi-arrow-up-right"></i></a><a class="secondary-link" routerLink="/about">Explore TaskFlow <i class="bi bi-arrow-right"></i></a></div><div class="hero-proof"><span><i class="bi bi-check-circle-fill"></i> Simple task management</span><span><i class="bi bi-check-circle-fill"></i> Team collaboration</span></div></div>
@@ -66,6 +66,48 @@ import {RouterLink} from '@angular/router';
 .theme-switch button:hover{color:#2de2c0;background:rgba(45,226,192,.1)}
 @media(prefers-reduced-motion:reduce){.glow{animation:none}.dashboard-card,.feature-grid article,.closing-cta,.btn-primary,.secondary-link{transition:none}}
 
+
+/* Public Home only: Aurora layers, pointer-follow glow and floating motion */
+.landing{position:relative;isolation:isolate;background:radial-gradient(ellipse at 5% 8%,color-mix(in srgb,#2de2c0 18%,transparent),transparent 34%),radial-gradient(ellipse at 78% 18%,color-mix(in srgb,#5b8cff 18%,transparent),transparent 38%),radial-gradient(ellipse at 68% 94%,color-mix(in srgb,#ff5fa8 12%,transparent),transparent 38%),var(--page);color:var(--ink)}
+.landing::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(520px circle at var(--tf-pointer-x,50%) var(--tf-pointer-y,30%),rgba(45,226,192,.17),transparent 70%);transition:background .12s ease-out}
+.landing>*{position:relative;z-index:1}
+.hero-visual{isolation:isolate}
+.hero-visual::before,.hero-visual::after{content:"";position:absolute;z-index:0;left:50%;top:50%;width:min(82%,520px);aspect-ratio:1;border:1px solid rgba(45,226,192,.13);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 34px rgba(45,226,192,.025),0 0 0 82px rgba(108,105,235,.035);animation:tf-orbit 28s linear infinite}
+.hero-visual::after{width:min(65%,410px);border-color:rgba(176,104,235,.17);box-shadow:0 0 0 28px rgba(176,104,235,.03);animation-duration:23s;animation-direction:reverse}
+.glow{z-index:0;background:radial-gradient(ellipse,rgba(45,226,192,.22),rgba(93,112,231,.17) 45%,transparent 72%);filter:blur(30px);animation:tf-glow-drift 9s ease-in-out infinite alternate}
+.dashboard-card{z-index:1;background:transparent!important;border:0!important;box-shadow:none!important;padding:21px;transform:perspective(1200px) rotateY(-4deg);transition:transform .5s cubic-bezier(.2,.8,.2,1),filter .4s}
+.dashboard-card:hover{transform:perspective(1200px) rotateY(-1deg) translateY(-6px) scale(1.012);filter:drop-shadow(0 18px 26px rgba(45,226,192,.13))}
+.board-columns>div{background:linear-gradient(145deg,rgba(18,31,45,.78),rgba(16,19,35,.78));border:1px solid rgba(160,185,216,.13);backdrop-filter:blur(15px);transition:transform .32s,border-color .32s,box-shadow .32s}
+.board-columns>div:hover{transform:translateY(-5px);border-color:rgba(45,226,192,.58);box-shadow:0 14px 34px rgba(45,226,192,.09)}
+.board-columns article{transition:transform .25s,border-color .25s,background .25s}
+.board-columns article:hover{transform:translateY(-3px);border-color:rgba(45,226,192,.48);background:#1c2b39}
+.floating-workload{animation:tf-float 5.8s ease-in-out infinite;transition:transform .3s,box-shadow .3s}
+.floating-workload:hover{transform:translateY(-7px) scale(1.025);box-shadow:0 18px 42px rgba(45,226,192,.2)}
+.floating-live{animation:tf-float 6.5s ease-in-out infinite -2s;transition:box-shadow .3s,transform .3s}
+.floating-live:hover{transform:translateY(-5px);box-shadow:0 14px 36px rgba(45,226,192,.22)}
+.hero h1 span,.section-intro h2 span{background:linear-gradient(100deg,#bd6bfa 0%,#ef70b8 52%,#2ddfc2 100%);background-clip:text;-webkit-background-clip:text;color:transparent}
+.nav-links a,.login-link,.public-footer a{position:relative;transition:color .24s,transform .24s}
+.nav-links a::after,.public-footer a::after{content:"";position:absolute;left:0;right:100%;bottom:-6px;height:1px;background:#2de2c0;transition:right .24s}
+.nav-links a:hover,.login-link:hover,.public-footer a:hover{color:#2de2c0;transform:translateY(-1px)}
+.nav-links a:hover::after,.public-footer a:hover::after{right:0}
+.feature-grid article{position:relative;overflow:hidden;transition:transform .32s,border-color .32s,box-shadow .32s}
+.feature-grid article::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:inherit;background:radial-gradient(ellipse at 90% 0%,rgba(45,226,192,.17),transparent 58%);transition:opacity .3s}
+.feature-grid article:hover{transform:translateY(-6px);border-color:rgba(45,226,192,.62);box-shadow:0 16px 42px rgba(0,0,0,.2),0 0 26px rgba(45,226,192,.09)}
+.feature-grid article:hover::before{opacity:1}
+.feature-grid article>*{position:relative;z-index:1}
+.closing-cta{border-color:rgba(45,226,192,.26);transition:border-color .3s,box-shadow .3s,transform .3s}
+.closing-cta:hover{border-color:rgba(45,226,192,.68);box-shadow:0 0 36px rgba(45,226,192,.11);transform:translateY(-3px)}
+.btn-primary{background:linear-gradient(110deg,#526fcb 0%,#8664cf 54%,#b45fbe 100%);transition:background .35s,transform .25s,box-shadow .35s}
+.btn-primary:hover{background:linear-gradient(110deg,#12bfa9 0%,#25d8b5 55%,#55d7bc 100%);box-shadow:0 9px 28px rgba(34,210,177,.25);color:#061411;transform:translateY(-3px)}
+.secondary-link{transition:color .25s,transform .25s}
+.secondary-link:hover{color:#2de2c0;transform:translateX(4px)}
+.theme-switch button:hover{color:#2de2c0;background:rgba(45,226,192,.1)}
+@keyframes tf-orbit{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes tf-glow-drift{from{transform:translate3d(-2%,1%,0) scale(.95)}to{transform:translate3d(3%,-2%,0) scale(1.08)}}
+@keyframes tf-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@media(max-width:650px){.hero-visual::before{width:88%}.hero-visual::after{width:70%}.dashboard-card{padding:10px;transform:none}.dashboard-card:hover{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.hero-visual::before,.hero-visual::after,.glow,.floating-workload,.floating-live{animation:none}.dashboard-card,.board-columns>div,.board-columns article,.feature-grid article,.closing-cta,.btn-primary,.secondary-link{transition:none}}
+
 `]
 })
-export class LandingComponent {readonly year=new Date().getFullYear();readonly theme=inject(ThemeService);}
+export class LandingComponent {readonly year=new Date().getFullYear();readonly theme=inject(ThemeService);onPointerMove(event:PointerEvent):void{const el=event.currentTarget as HTMLElement;const rect=el.getBoundingClientRect();if(!rect.width||!rect.height)return;const x=Math.max(0,Math.min(100,((event.clientX-rect.left)/rect.width)*100));const y=Math.max(0,Math.min(100,((event.clientY-rect.top)/rect.height)*100));el.style.setProperty('--tf-pointer-x',x+'%');el.style.setProperty('--tf-pointer-y',y+'%');}}
