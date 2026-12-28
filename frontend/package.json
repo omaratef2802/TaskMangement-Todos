@@ -5,9 +5,9 @@
   "scripts": {
     "start": "ng serve",
     "build": "ng build",
-    "restore-source": "node restore-original-source.js",
-    "prestart": "node restore-original-source.js",
-    "prebuild": "node restore-original-source.js"
+    "restore-source": "node restore-original-source.js && node apply-contact-theme-overrides.js",
+    "prestart": "node restore-original-source.js && node apply-contact-theme-overrides.js",
+    "prebuild": "node restore-original-source.js && node apply-contact-theme-overrides.js"
   },
   "dependencies": {
     "@angular/common": "^22.0.0",
