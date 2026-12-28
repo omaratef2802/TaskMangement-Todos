@@ -20,13 +20,13 @@ const pageOptions = (query = {}) => {
 };
 
 const getOverview = async () => {
-  const [users, activeUsers, organizations, activeOrganizations, workspaces, tasks, admins] = await Promise.all([
+  const [users, activeUsers, organizations, activeOrganizations, workspaces, tasks, superAdmins] = await Promise.all([
     User.countDocuments(), User.countDocuments({ isActive: { $ne: false } }),
     Organization.countDocuments(), Organization.countDocuments({ status: { $ne: "suspended" } }),
     Workspace.countDocuments({ archivedAt: null }), Todo.countDocuments({ deletedAt: null }),
-    User.countDocuments({ $or: [{ platformRole: "platformAdmin" }, { role: "Admin", platformRole: { $exists: false } }] }),
+    User.countDocuments({ platformRole: "superAdmin" }),
   ]);
-  return { users, activeUsers, suspendedUsers: users - activeUsers, organizations, activeOrganizations, suspendedOrganizations: organizations - activeOrganizations, workspaces, tasks, platformAdmins: admins };
+  return { users, activeUsers, suspendedUsers: users - activeUsers, organizations, activeOrganizations, suspendedOrganizations: organizations - activeOrganizations, workspaces, tasks, superAdmins };
 };
 
 const listOrganizations = async (query = {}) => {
@@ -85,20 +85,6 @@ const setUserStatus = async (userId, actorId, active) => {
   return user;
 };
 
-const createPlatformAdmin = async (data, actorId) => {
-  const { fname, lname, username, mail, password } = data;
-  const email = String(mail || "").trim().toLowerCase();
-  const cleanUsername = String(username || "").trim();
-  const existing = await User.findOne({ $or: [{ mail: email }, { username: cleanUsername }] });
-  if (existing) throw new ApiError(409, "Email or username already exists");
-  const user = await User.create({
-    fname: String(fname).trim(), lname: String(lname).trim(), username: cleanUsername,
-    mail: email, password, role: "Admin", platformRole: "platformAdmin", isActive: true,
-  });
-  await logActivity(actorId, "platform_admin_created", "user", user._id, null, { email });
-  return user;
-};
-
 const listActivity = async (query = {}) => {
   const { page, limit, skip } = pageOptions(query);
   const [items, total] = await Promise.all([
@@ -108,4 +94,4 @@ const listActivity = async (query = {}) => {
   return { items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
 };
 
-module.exports = { getOverview, listOrganizations, listUsers, setOrganizationStatus, setUserStatus, createPlatformAdmin, listActivity, logActivity };
+module.exports = { getOverview, listOrganizations, listUsers, setOrganizationStatus, setUserStatus, listActivity, logActivity };

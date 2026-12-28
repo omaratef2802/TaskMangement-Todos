@@ -1,6 +1,7 @@
 const ApiError = require("../utils/ApiError");
 const jwt = require("jsonwebtoken");
 const User = require("../modules/dbUser");
+const { resolvePlatformRole, hasPlatformWideAccess } = require("../utils/platformRole");
 
 const auth = async (req, res, next) => {
   try {
@@ -14,9 +15,7 @@ const auth = async (req, res, next) => {
 
     req.id = String(user._id);
     req.role = user.role || "user";
-    req.platformRole = user.role === "Admin" && user.platformRole === "user"
-      ? "platformAdmin"
-      : (user.platformRole || (user.role === "Admin" ? "platformAdmin" : "user"));
+    req.platformRole = resolvePlatformRole(user);
     next();
   } catch (error) {
     if (error instanceof ApiError) return next(error);
@@ -30,7 +29,7 @@ const relasedTo = (...roles) => (req, res, next) => {
 };
 
 const requireSuperAdmin = (req, res, next) => {
-  if (req.platformRole !== "superAdmin") return next(new ApiError(403, "Platform Super Admin permission required"));
+  if (!hasPlatformWideAccess(req.platformRole)) return next(new ApiError(403, "Platform Super Admin permission required"));
   next();
 };
 
