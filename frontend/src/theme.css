@@ -23,31 +23,3 @@ input:focus,select:focus,textarea:focus{border-color:var(--a2)!important;box-sha
 @keyframes aurora{from{transform:translate3d(-2%,-1%,0) scale(1)}to{transform:translate3d(3%,2%,0) scale(1.12)}}
 @media(max-width:720px){.main-area{margin-inline-start:0}.topbar{padding-inline:14px}.page-content{padding:22px 14px}.sidebar{background:var(--surface)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-
-
-/* TaskFlow unified Aurora palette, authentication glow and green hover response */
-:root{--a1:#08b5a0;--a2:#526fcb;--a3:#9b69dc;--a4:#ec70b8;--grad:linear-gradient(120deg,var(--a1),var(--a2) 44%,var(--a3) 75%,var(--a4));--grad-btn:linear-gradient(110deg,var(--a2),var(--a3) 55%,var(--a4));--focus:rgba(45,226,192,.2)}
-:root[data-theme=dark]{--a1:#2de2c0;--a2:#5b8cff;--a3:#b46bff;--a4:#ff5fa8;--page:#060914;--surface:#0e1420;--surface-alt:#141d2a;--field:#101827;--ink:#eef2fb;--muted:#9ba6b8;--line:rgba(174,193,214,.14);--glass:rgba(15,22,34,.88);--glass-b:rgba(166,190,214,.14);--hair:rgba(255,255,255,.08);--glow:rgba(45,226,192,.2);--ok:#4ade80}
-body{background:var(--page);color:var(--ink)}
-body::before{background:radial-gradient(36vw 36vw at 5% 6%,color-mix(in srgb,var(--a1) 28%,transparent),transparent 64%),radial-gradient(34vw 34vw at 94% 12%,color-mix(in srgb,var(--a2) 25%,transparent),transparent 64%),radial-gradient(38vw 38vw at 78% 94%,color-mix(in srgb,var(--a4) 20%,transparent),transparent 64%)}
-.auth-page{background:var(--page)}
-.auth-art{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 3% 7%,rgba(31,216,190,.2),transparent 37%),radial-gradient(ellipse at 91% 34%,rgba(82,108,231,.22),transparent 43%),radial-gradient(ellipse at 58% 96%,rgba(204,78,183,.15),transparent 43%),linear-gradient(135deg,#071419 0%,#090c18 54%,#180e25 100%)!important}
-.auth-art::after{content:"";position:absolute;z-index:-1;width:min(64vw,650px);aspect-ratio:1;left:58%;top:43%;transform:translate(-50%,-50%);border:1px solid rgba(45,226,192,.09);border-radius:50%;box-shadow:0 0 0 34px rgba(45,226,192,.025),0 0 0 82px rgba(119,101,221,.045),0 0 0 138px rgba(45,226,192,.025);pointer-events:none}
-.auth-art h1 em{background:linear-gradient(100deg,#bd6bfa 0%,#ef70b8 52%,#2ddfc2 100%);background-clip:text;-webkit-background-clip:text;color:transparent}
-.auth-art p{color:#b7c1d0}
-.auth-art .brand-mark{background:#e6f7f2;color:#167c70;box-shadow:0 0 24px rgba(45,226,192,.13)}
-.auth-panel{background:radial-gradient(ellipse at 60% 22%,rgba(31,216,190,.07),transparent 42%),radial-gradient(ellipse at 90% 96%,rgba(204,78,183,.08),transparent 42%),var(--page)}
-.auth-card{border:1px solid transparent!important;background:linear-gradient(var(--glass),var(--glass)) padding-box,linear-gradient(135deg,#19d6c0 0%,#547ee4 48%,#a96be7 75%,#e56bb7 100%) border-box!important;box-shadow:0 24px 70px rgba(0,0,0,.34),0 0 42px rgba(45,226,192,.07)!important;transition:transform .32s,box-shadow .32s}
-.auth-card:hover{transform:translateY(-3px);box-shadow:0 28px 78px rgba(0,0,0,.4),0 0 0 1px rgba(45,226,192,.16),0 0 36px rgba(45,226,192,.12)!important}
-.auth-card input:focus{border-color:var(--a1)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--a1) 18%,transparent)!important}
-.auth-card .btn-primary{background:var(--grad-btn)}
-.btn-primary{background:var(--grad-btn);background-size:180% 100%;transition:background-position .35s,transform .25s,box-shadow .35s}
-.btn-primary:hover{background:linear-gradient(110deg,#12bfa9 0%,#25d8b5 55%,#55d7bc 100%);background-size:180% 100%;background-position:100% 0;box-shadow:0 9px 28px rgba(34,210,177,.24);color:#061411}
-.btn-secondary:hover,.lang-toggle:hover{border-color:var(--a1);color:var(--a1);box-shadow:0 0 0 3px rgba(45,226,192,.08)}
-input:focus,select:focus,textarea:focus{border-color:var(--a1)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--a1) 18%,transparent)!important}
-.nav-link:hover{color:var(--a1);background:color-mix(in srgb,var(--a1) 10%,transparent);box-shadow:inset 3px 0 0 var(--a1)}
-.theme-toolbar button:hover,.theme-switch button:hover{color:var(--a1);background:color-mix(in srgb,var(--a1) 12%,transparent)}
-.brand-mark{background:#e6f7f2;color:#167c70;box-shadow:0 0 20px rgba(45,226,192,.12)}
-.brand-mark svg{width:19px;height:19px;display:block}
-@media(prefers-reduced-motion:reduce){.auth-card,.btn-primary,.nav-link{transition:none!important}}
-
