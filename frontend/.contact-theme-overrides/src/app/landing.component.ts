@@ -108,6 +108,13 @@ import {RouterLink} from '@angular/router';
 @media(max-width:650px){.hero-visual::before{width:88%}.hero-visual::after{width:70%}.dashboard-card{padding:10px;transform:none}.dashboard-card:hover{transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.hero-visual::before,.hero-visual::after,.glow,.floating-workload,.floating-live{animation:none}.dashboard-card,.board-columns>div,.board-columns article,.feature-grid article,.closing-cta,.btn-primary,.secondary-link{transition:none}}
 
+
+/* Continuous ambient movement: runs even when the pointer is still */
+.landing{width:100%;min-height:100vh;position:relative;isolation:isolate}
+.landing::after{content:"";position:absolute;inset:-14%;z-index:0;pointer-events:none;filter:blur(38px);opacity:.82;background:radial-gradient(42vw 42vw at 13% 20%,rgba(23,205,184,.2),transparent 65%),radial-gradient(40vw 40vw at 75% 24%,rgba(88,111,239,.22),transparent 66%),radial-gradient(34vw 34vw at 68% 84%,rgba(205,76,181,.16),transparent 68%);animation:tf-home-ambient 21s ease-in-out infinite alternate}
+@keyframes tf-home-ambient{0%{transform:translate3d(-2%,-1%,0) scale(1)}50%{transform:translate3d(2%,2%,0) scale(1.07)}100%{transform:translate3d(-1%,3%,0) scale(1.02)}}
+@media(prefers-reduced-motion:reduce){.landing::after{animation:none}}
+
 `]
 })
 export class LandingComponent {readonly year=new Date().getFullYear();readonly theme=inject(ThemeService);onPointerMove(event:PointerEvent):void{const el=event.currentTarget as HTMLElement;const rect=el.getBoundingClientRect();if(!rect.width||!rect.height)return;const x=Math.max(0,Math.min(100,((event.clientX-rect.left)/rect.width)*100));const y=Math.max(0,Math.min(100,((event.clientY-rect.top)/rect.height)*100));el.style.setProperty('--tf-pointer-x',x+'%');el.style.setProperty('--tf-pointer-y',y+'%');}}
