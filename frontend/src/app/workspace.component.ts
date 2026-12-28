@@ -87,7 +87,7 @@ export class WorkspaceComponent implements OnInit,OnDestroy{
   if(e.key==='g'){this.gPending=true;window.setTimeout(()=>this.gPending=false,900);}}
  toggleMenu():void{this.menuOpen.update(v=>!v);}
  closeMenu():void{this.menuOpen.set(false);}
- isAdmin():boolean{return this.isSuperAdmin();}
+ isAdmin():boolean{return false;}
  isSuperAdmin():boolean{return this.profile()?.platformRole==='superAdmin';}
  initials():string{const u=this.profile();return u?((u.fname?.[0]||'')+(u.lname?.[0]||'')).toUpperCase():'TF';}
  refreshUnread():void{this.api.unreadCount().subscribe({next:r=>this.unread.set(r.data.unreadCount),error:()=>undefined});}
