@@ -9,7 +9,7 @@ type PublicPage='about'|'contact'|'faq'|'not-found';
  selector:'app-public-page',
  imports:[CommonModule,RouterLink],
  template:`
-<main class="public-page"><nav class="public-nav"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>TaskFlow</span></a><div><a routerLink="/">Home</a><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a></div><div class="public-actions"><div class="theme-switch"><button type="button" aria-label="Light theme" [class.active]="theme.preference()==='light'" (click)="theme.set('light')"><i class="bi bi-sun"></i></button><button type="button" aria-label="Dark theme" [class.active]="theme.preference()==='dark'" (click)="theme.set('dark')"><i class="bi bi-moon-stars"></i></button><button type="button" aria-label="System theme" [class.active]="theme.preference()==='system'" (click)="theme.set('system')"><i class="bi bi-display"></i></button></div><a class="btn-primary" routerLink="/register">Get started <i class="bi bi-arrow-up-right"></i></a></div></nav>
+<main class="public-page" (pointermove)="onPointerMove($event)"><nav class="public-nav"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>TaskFlow</span></a><div><a routerLink="/">Home</a><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a></div><div class="public-actions"><div class="theme-switch"><button type="button" aria-label="Light theme" [class.active]="theme.preference()==='light'" (click)="theme.set('light')"><i class="bi bi-sun"></i></button><button type="button" aria-label="Dark theme" [class.active]="theme.preference()==='dark'" (click)="theme.set('dark')"><i class="bi bi-moon-stars"></i></button><button type="button" aria-label="System theme" [class.active]="theme.preference()==='system'" (click)="theme.set('system')"><i class="bi bi-display"></i></button></div><a class="btn-primary" routerLink="/register">Get started <i class="bi bi-arrow-up-right"></i></a></div></nav>
  <section class="content-panel">
   @if(page()==='about'){<span class="eyebrow">ABOUT TASKFLOW</span><h1>Good work happens<br><span>when teams flow.</span></h1><p class="lead">TaskFlow is a shared space for turning plans into progress. It brings tasks, projects and teammates together so everyone can see what matters and what happens next.</p><div class="content-grid"><article><i class="bi bi-kanban"></i><h3>Make work visible</h3><p>Keep projects, tasks, priorities and deadlines organized in one place.</p></article><article><i class="bi bi-people"></i><h3>Work as one team</h3><p>Share progress, discuss tasks and make ownership clear.</p></article><article><i class="bi bi-lightning-charge"></i><h3>Spend less time repeating</h3><p>Use simple workflow rules for routine task notifications and updates.</p></article></div>}
   @else if(page()==='contact'){<span class="eyebrow">CONTACT & FEEDBACK</span><h1>Let's make TaskFlow<br><span>better together.</span></h1><p class="lead">Found a bug, have a feature idea, or want to share feedback? Open an issue on the public project page so the report can be tracked and followed up.</p><a class="btn-primary large" href="https://github.com/omaratef2802/TaskMangement-Todos/issues" target="_blank" rel="noopener noreferrer">Contact through GitHub <i class="bi bi-box-arrow-up-right"></i></a><p class="fine-print">Please avoid sharing passwords, access tokens or private account information in public issues.</p>}
@@ -41,6 +41,23 @@ type PublicPage='about'|'contact'|'faq'|'not-found';
 .content-grid article:hover,.faq-list article:hover{transform:translateY(-3px);border-color:rgba(45,226,192,.58);box-shadow:0 14px 34px rgba(0,0,0,.16),0 0 26px rgba(45,226,192,.09)}
 .public-actions .theme-switch button:hover{color:#2de2c0;background:rgba(45,226,192,.1)}
 
+
+/* About and FAQ only: matching Aurora background and interactive cards */
+.public-page{position:relative;isolation:isolate;background:radial-gradient(ellipse at 5% 8%,rgba(45,226,192,.16),transparent 36%),radial-gradient(ellipse at 90% 17%,rgba(91,140,255,.16),transparent 40%),radial-gradient(ellipse at 62% 96%,rgba(255,95,168,.1),transparent 38%),var(--page);color:var(--ink)}
+.public-page::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(500px circle at var(--tf-pointer-x,50%) var(--tf-pointer-y,30%),rgba(45,226,192,.16),transparent 70%);transition:background .12s ease-out}
+.public-page>*{position:relative;z-index:1}
+.public-nav a,.public-footer a{transition:color .24s,transform .24s}
+.public-nav>div a:hover,.public-footer a:hover{color:#2de2c0;transform:translateY(-1px)}
+.content-grid article,.faq-list article{position:relative;overflow:hidden;transition:transform .3s,border-color .3s,box-shadow .3s,background .3s}
+.content-grid article::before,.faq-list article::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 95% 0%,rgba(45,226,192,.15),transparent 62%);transition:opacity .3s}
+.content-grid article:hover,.faq-list article:hover{transform:translateY(-5px);border-color:rgba(45,226,192,.62);box-shadow:0 16px 38px rgba(0,0,0,.18),0 0 25px rgba(45,226,192,.08)}
+.content-grid article:hover::before,.faq-list article:hover::before{opacity:1}
+.content-grid article>*,.faq-list article>*{position:relative;z-index:1}
+.public-actions .theme-switch button:hover{color:#2de2c0;background:rgba(45,226,192,.1)}
+.btn-primary{transition:background .35s,transform .25s,box-shadow .35s}
+.btn-primary:hover{background:linear-gradient(110deg,#12bfa9,#25d8b5 55%,#55d7bc);box-shadow:0 9px 28px rgba(34,210,177,.25);color:#061411;transform:translateY(-3px)}
+@media(prefers-reduced-motion:reduce){.content-grid article,.faq-list article,.btn-primary{transition:none}}
+
 `]
 })
 export class PublicPageComponent implements OnInit {
@@ -49,4 +66,5 @@ export class PublicPageComponent implements OnInit {
  readonly page=signal<PublicPage>('about');
  readonly year=new Date().getFullYear();
  ngOnInit():void{const value=this.route.snapshot.data['page'] as PublicPage|undefined;this.page.set(value||'not-found');}
+ onPointerMove(event:PointerEvent):void{const el=event.currentTarget as HTMLElement;const rect=el.getBoundingClientRect();if(!rect.width||!rect.height)return;const x=Math.max(0,Math.min(100,((event.clientX-rect.left)/rect.width)*100));const y=Math.max(0,Math.min(100,((event.clientY-rect.top)/rect.height)*100));el.style.setProperty('--tf-pointer-x',x+'%');el.style.setProperty('--tf-pointer-y',y+'%');}
 }
