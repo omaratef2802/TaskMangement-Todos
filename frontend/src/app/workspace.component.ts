@@ -29,7 +29,7 @@ import {UserAvatarComponent} from './core/user-avatar.component';
 <a class="nav-link category-nav-link" routerLink="/app/tasks" [queryParams]="{}" (click)="closeMenu()" [routerLinkActive]="'active'" [routerLinkActiveOptions]="{exact:true}"><i class="bi bi-grid"></i><span class="nav-text">{{i.t('allCategories')}}</span></a>
 @for(item of categories();track item.name){<a class="nav-link category-nav-link" [routerLink]="['/app/tasks']" [queryParams]="{category:item.name}" (click)="closeMenu()"><span class="category-dot"></span><span class="category-name nav-text">{{item.name}}</span><span class="nav-count nav-text">{{item.count}}</span></a>}
 @if(!categories().length){<small class="category-empty nav-text">{{i.t('noCategories')}}</small>}}
-@if(isAdmin()){<span class="nav-label">{{i.t('administration')}}</span><a class="nav-link" routerLink="/app/admin" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-shield-check"></i><span class="nav-text">{{i.t('adminPanel')}}</span></a>}
+
 @if(isSuperAdmin()){<a class="nav-link" routerLink="/app/platform" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-shield-lock"></i><span class="nav-text">Platform control</span></a>}
 </nav>
 <div class="side-foot"><a class="nav-link" routerLink="/app/trash" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-trash3"></i><span class="nav-text">{{i.t('trash')}}</span></a></div>
@@ -87,7 +87,7 @@ export class WorkspaceComponent implements OnInit,OnDestroy{
   if(e.key==='g'){this.gPending=true;window.setTimeout(()=>this.gPending=false,900);}}
  toggleMenu():void{this.menuOpen.update(v=>!v);}
  closeMenu():void{this.menuOpen.set(false);}
- isAdmin():boolean{return this.profile()?.role==='Admin'||this.profile()?.platformRole==='platformAdmin'||this.profile()?.platformRole==='superAdmin';}
+ isAdmin():boolean{return this.isSuperAdmin();}
  isSuperAdmin():boolean{return this.profile()?.platformRole==='superAdmin';}
  initials():string{const u=this.profile();return u?((u.fname?.[0]||'')+(u.lname?.[0]||'')).toUpperCase():'TF';}
  refreshUnread():void{this.api.unreadCount().subscribe({next:r=>this.unread.set(r.data.unreadCount),error:()=>undefined});}

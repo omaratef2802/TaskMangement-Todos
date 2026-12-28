@@ -12,12 +12,12 @@ import { ApiService } from './core/api.service';
     <main class="setup-page">
       <section class="setup-card">
         <a class="brand"><span class="brand-mark"><i class="bi bi-check2"></i></span> TaskFlow</a>
-        <span class="eyebrow">INITIAL WORKSPACE SETUP</span>
-        <h1>Create the first administrator</h1>
-        <p class="muted">This one-time setup is available only while the workspace has no administrator.</p>
+        <span class="eyebrow">PLATFORM SUPER ADMIN SETUP</span>
+        <h1>Create the platform Super Admin</h1>
+        <p class="muted">This creates the single account with control over the entire TaskFlow platform. The setup key is configured privately on the backend.</p>
         @if (error()) { <div class="alert-error">{{ error() }}</div> }
         @if (created()) {
-          <div class="alert-success">Administrator account created. You can now sign in.</div>
+          <div class="alert-success">Platform Super Admin created. You can now sign in.</div>
           <button class="btn-primary wide" type="button" (click)="goToLogin()">Go to sign in</button>
         } @else {
           <form [formGroup]="form" (ngSubmit)="submit()">
@@ -28,11 +28,12 @@ import { ApiService } from './core/api.service';
             <label>Username</label><input formControlName="username" placeholder="Choose a username">
             <label>Email address</label><input type="email" formControlName="mail" placeholder="admin@example.com">
             <label>Password</label><input type="password" formControlName="password" placeholder="At least 8 characters">
+            <label>Private platform setup key</label><input type="password" formControlName="setupKey" placeholder="Enter the server-configured setup key" autocomplete="off">
             <button class="btn-primary wide" type="submit" [disabled]="busy() || form.invalid">
-              {{ busy() ? 'Creating administrator…' : 'Create first administrator' }}
+              {{ busy() ? 'Creating Super Admin…' : 'Create Super Admin' }}
             </button>
           </form>
-          <p class="setup-note">After this account is created, first-time setup is permanently closed.</p>
+          <p class="setup-note">Only one platform Super Admin can exist. Keep the setup key secret and remove it from the backend environment after setup.</p>
         }
       </section>
     </main>
@@ -65,7 +66,8 @@ export class SetupAdminComponent {
     lname: ['', [Validators.required, Validators.minLength(3)]],
     username: ['', [Validators.required, Validators.minLength(5)]],
     mail: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(8)]]
+    password: ['', [Validators.required, Validators.minLength(8)]],
+    setupKey: ['', [Validators.required, Validators.minLength(16)]]
   });
 
   submit(): void {
