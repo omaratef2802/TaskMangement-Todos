@@ -15,10 +15,10 @@ import {RouterLink} from '@angular/router';
 export class ContactInboxComponent implements OnInit{
  private readonly api=inject(ApiService);
  readonly stats=signal<ContactMessageStats|null>(null);readonly items=signal<ContactMessage[]>([]);
- readonly loading=signal(false);readonly error=signal('');readonly message=signal('');readonly search=signal('');readonly statusFilter=signal('');
+ readonly loading=signal(false);readonly error=signal('');readonly message=signal('');readonly search=signal('');readonly statusFilter=signal<ContactMessageStatus|''>('');
  ngOnInit():void{this.loadStats();this.load();}
  loadStats():void{this.api.contactMessageStats().subscribe({next:r=>this.stats.set(r.data),error:e=>this.error.set(e.error?.message||'Could not load contact statistics.')});}
  load():void{this.loading.set(true);this.error.set('');this.api.contactMessages({page:1,limit:100,status:this.statusFilter()||undefined,search:this.search().trim()||undefined}).subscribe({next:r=>{this.items.set(r.data.items||[]);this.loading.set(false);},error:e=>{this.error.set(e.error?.message||'Could not load messages.');this.loading.set(false);}});}
- setStatusFilter(value:string):void{this.statusFilter.set(value);this.load();}
+ setStatusFilter(value:string):void{if(value!==''&&!['new','read','replied','archived'].includes(value))return;this.statusFilter.set(value as ContactMessageStatus|'');this.load();}
  updateStatus(item:ContactMessage,status:string):void{if(!['new','read','replied','archived'].includes(status))return;this.api.updateContactMessageStatus(item._id,status as ContactMessageStatus).subscribe({next:()=>{this.message.set('Message status updated.');this.load();this.loadStats();},error:e=>this.error.set(e.error?.message||'Could not update message status.')});}
 }
