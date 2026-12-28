@@ -31,6 +31,12 @@ const userSchema = mongoose.Schema(
   },
 );
 
+// Enforce one platform-wide Super Admin at the database level.
+userSchema.index(
+  { platformRole: 1 },
+  { unique: true, partialFilterExpression: { platformRole: "superAdmin" } },
+);
+
 userSchema.pre("save", async function () {
   if (this.role === "Admin" && this.platformRole === "user") this.platformRole = "platformAdmin";
   if (this.isModified("password") && this.password) this.password = await bcrypt.hash(this.password, 10);
