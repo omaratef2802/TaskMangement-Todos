@@ -9,7 +9,7 @@ import {RouterLink} from '@angular/router';
  imports:[CommonModule,RouterLink],
  template:`
 <main class="landing">
- <nav class="public-nav"><a class="brand" routerLink="/"><img src="/favicon.svg" alt=""><span>TaskFlow</span></a><div class="nav-links"><a routerLink="/">Home</a><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a></div><div class="nav-actions"><div class="theme-switch"><button type="button" aria-label="Light theme" [class.active]="theme.preference()==='light'" (click)="theme.set('light')"><i class="bi bi-sun"></i></button><button type="button" aria-label="Dark theme" [class.active]="theme.preference()==='dark'" (click)="theme.set('dark')"><i class="bi bi-moon-stars"></i></button><button type="button" aria-label="System theme" [class.active]="theme.preference()==='system'" (click)="theme.set('system')"><i class="bi bi-display"></i></button></div><a class="login-link" routerLink="/login">Log in</a><a class="btn-primary" routerLink="/register">Get started <i class="bi bi-arrow-up-right"></i></a></div></nav>
+ <nav class="public-nav"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>TaskFlow</span></a><div class="nav-links"><a routerLink="/">Home</a><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a></div><div class="nav-actions"><div class="theme-switch"><button type="button" aria-label="Light theme" [class.active]="theme.preference()==='light'" (click)="theme.set('light')"><i class="bi bi-sun"></i></button><button type="button" aria-label="Dark theme" [class.active]="theme.preference()==='dark'" (click)="theme.set('dark')"><i class="bi bi-moon-stars"></i></button><button type="button" aria-label="System theme" [class.active]="theme.preference()==='system'" (click)="theme.set('system')"><i class="bi bi-display"></i></button></div><a class="login-link" routerLink="/login">Log in</a><a class="btn-primary" routerLink="/register">Get started <i class="bi bi-arrow-up-right"></i></a></div></nav>
  <section class="hero">
   <div class="hero-copy"><span class="eyebrow"><i></i> PROJECTS, TEAMS & WORKFLOWS</span><h1>Make teamwork<br><span>flow naturally.</span></h1><p>Bring tasks, projects and people into one clear workspace. Keep everyone aligned, automate the routine and move work forward together.</p><div class="hero-actions"><a class="btn-primary large" routerLink="/register">Start organizing <i class="bi bi-arrow-up-right"></i></a><a class="secondary-link" routerLink="/about">Explore TaskFlow <i class="bi bi-arrow-right"></i></a></div><div class="hero-proof"><span><i class="bi bi-check-circle-fill"></i> Simple task management</span><span><i class="bi bi-check-circle-fill"></i> Team collaboration</span></div></div>
   <div class="hero-visual"><div class="glow"></div><div class="dashboard-card"><div class="dash-top"><div class="dash-brand"><span><i class="bi bi-check2"></i></span> TaskFlow</div><div class="dash-avatars"><i></i><i></i><i></i><b>+2</b></div></div><div class="dash-title"><div><small>WORKSPACE OVERVIEW</small><h3>Product launch</h3></div><span class="dash-menu"><i class="bi bi-three-dots"></i></span></div><div class="dash-stats"><div><small>Tasks completed</small><b>24 <em>+12%</em></b></div><div><small>Team progress</small><b>78%</b></div></div><div class="progress-line"><span></span></div><div class="board-columns"><div><label><i class="todo-dot"></i> To do <b>3</b></label><article><small>DESIGN</small><strong>Review onboarding flow</strong><footer><span>AM</span><time>Today</time></footer></article><article><small>PLANNING</small><strong>Prepare launch checklist</strong><footer><span>SA</span><time>Tomorrow</time></footer></article></div><div><label><i class="doing-dot"></i> In progress <b>2</b></label><article><small>DEVELOPMENT</small><strong>Build workspace overview</strong><footer><span>OA</span><time>Today</time></footer></article><article><small>CONTENT</small><strong>Update product copy</strong><footer><span>MK</span><time>Fri</time></footer></article></div><div><label><i class="done-dot"></i> Done <b>4</b></label><article><small>RESEARCH</small><strong>Collect user feedback</strong><footer><span>SA</span><time>Done</time></footer></article><article><small>DESIGN</small><strong>Approve color system</strong><footer><span>OA</span><time>Done</time></footer></article></div></div></div><div class="floating-workload"><span class="float-icon"><i class="bi bi-people"></i></span><div><small>TEAM WORKLOAD</small><b>Balanced this week</b></div><span class="float-check"><i class="bi bi-check-lg"></i></span></div><div class="floating-live"><i></i> 4 teammates online</div></div>
@@ -17,7 +17,7 @@ import {RouterLink} from '@angular/router';
  <section class="trust-strip"><span>ONE WORKSPACE FOR</span><b><i class="bi bi-kanban"></i> Projects</b><b><i class="bi bi-lightning-charge"></i> Workflows</b><b><i class="bi bi-people"></i> Teams</b><b><i class="bi bi-activity"></i> Progress</b></section>
  <section class="features"><div class="section-intro"><span class="eyebrow">BUILT FOR THE WAY TEAMS WORK</span><h2>Everything in sync.<br><span>Nothing slipping through.</span></h2><p>From the first task to the final milestone, TaskFlow keeps your team's work connected.</p></div><div class="feature-grid"><article><span class="feature-icon violet"><i class="bi bi-kanban"></i></span><h3>Clear task management</h3><p>Organize tasks, assign ownership, set priorities and keep deadlines visible.</p></article><article><span class="feature-icon blue"><i class="bi bi-diagram-3"></i></span><h3>Automated workflows</h3><p>Turn routine steps into simple rules that notify the right people or update task priorities.</p></article><article><span class="feature-icon green"><i class="bi bi-people"></i></span><h3>Team workload</h3><p>See how work is distributed, track progress and spot overdue assignments early.</p></article><article><span class="feature-icon orange"><i class="bi bi-broadcast"></i></span><h3>Live collaboration</h3><p>Keep up with task changes, comments, notifications and who's online.</p></article></div></section>
  <section class="closing-cta"><div><span class="eyebrow">READY WHEN YOU ARE</span><h2>Make room for meaningful work.</h2><p>Start with a workspace. Bring your team together. Keep things moving.</p></div><a class="btn-primary large" routerLink="/register">Create your workspace <i class="bi bi-arrow-up-right"></i></a></section>
- <footer class="public-footer"><a class="brand" routerLink="/"><img src="/favicon.svg" alt=""><span>TaskFlow</span></a><span>Organize work. Empower teams.</span><div><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a><a routerLink="/login">Log in</a></div><small>© {{year}} TaskFlow. Built for better teamwork.</small></footer>
+ <footer class="public-footer"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>TaskFlow</span></a><span>Organize work. Empower teams.</span><div><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a><a routerLink="/login">Log in</a></div><small>© {{year}} TaskFlow. Built for better teamwork.</small></footer>
 </main>
 `,
  styles:[`
@@ -31,6 +31,40 @@ import {RouterLink} from '@angular/router';
 .theme-switch{display:inline-flex;align-items:center;gap:3px;padding:4px;background:var(--surface-alt);border:1px solid var(--line);border-radius:10px}
 .theme-switch button{width:27px;height:27px;border:0;border-radius:7px;background:transparent;color:var(--muted);display:grid;place-items:center}.theme-switch button.active{background:var(--surface);color:var(--purple);box-shadow:0 1px 5px #0002}
 @media(max-width:650px){.nav-actions{gap:8px}.theme-switch button{width:24px;height:24px}.nav-links{display:none}}
+
+
+/* TaskFlow Aurora home theme and teal interaction states */
+.landing{
+ background:
+  radial-gradient(ellipse at 4% 9%,rgba(31,216,190,.17),transparent 34%),
+  radial-gradient(ellipse at 76% 17%,rgba(82,108,231,.18),transparent 38%),
+  radial-gradient(ellipse at 69% 96%,rgba(204,78,183,.12),transparent 36%),
+  var(--page);
+ color:var(--ink);
+}
+.brand-mark{width:32px;height:32px;display:inline-grid;place-items:center;flex:none;border-radius:10px;background:#e6f7f2;color:#167c70;box-shadow:0 0 22px rgba(45,226,192,.12)}
+.brand-mark svg{width:19px;height:19px;display:block}
+.brand img{display:none}
+.nav-links a,.login-link,.public-footer a{transition:color .22s,transform .22s}
+.nav-links a:hover,.login-link:hover,.public-footer a:hover{color:#2de2c0;transform:translateY(-1px)}
+.hero h1 span,.section-intro h2 span{background:linear-gradient(100deg,#bd6bfa 0%,#ef70b8 52%,#2ddfc2 100%);background-clip:text;-webkit-background-clip:text;color:transparent}
+.glow{background:radial-gradient(ellipse,rgba(45,226,192,.24),rgba(93,112,231,.18) 43%,transparent 70%);filter:blur(28px);animation:tf-home-glow 10s ease-in-out infinite alternate}
+@keyframes tf-home-glow{from{transform:translate3d(-2%,1%,0) scale(.96)}to{transform:translate3d(3%,-2%,0) scale(1.08)}}
+.dashboard-card{background:linear-gradient(145deg,#101d25 0%,#111725 62%,#1d122c 100%);border:1px solid rgba(45,226,192,.24);transition:transform .38s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .35s}
+.dashboard-card:hover{transform:perspective(1200px) rotateY(-2deg) translateY(-5px);border-color:rgba(45,226,192,.72);box-shadow:0 28px 78px rgba(0,0,0,.42),0 0 0 1px rgba(45,226,192,.16),0 0 42px rgba(45,226,192,.13)}
+.feature-grid article{position:relative;overflow:hidden;transition:transform .3s,border-color .3s,box-shadow .3s}
+.feature-grid article::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:inherit;background:radial-gradient(ellipse at 90% 0%,rgba(45,226,192,.16),transparent 58%);transition:opacity .3s}
+.feature-grid article:hover{transform:translateY(-5px);border-color:rgba(45,226,192,.58);box-shadow:0 16px 42px rgba(0,0,0,.22),0 0 28px rgba(45,226,192,.09)}
+.feature-grid article:hover::before{opacity:1}
+.feature-grid article>*{position:relative;z-index:1}
+.closing-cta{border-color:rgba(45,226,192,.24);transition:border-color .3s,box-shadow .3s,transform .3s}
+.closing-cta:hover{border-color:rgba(45,226,192,.66);box-shadow:0 0 34px rgba(45,226,192,.1);transform:translateY(-2px)}
+.btn-primary{background:linear-gradient(110deg,#526fcb 0%,#8664cf 54%,#b45fbe 100%);background-size:180% 100%;transition:background-position .35s,transform .25s,box-shadow .35s,border-color .35s}
+.btn-primary:hover{background:linear-gradient(110deg,#12bfa9 0%,#25d8b5 55%,#55d7bc 100%);background-size:180% 100%;background-position:100% 0;box-shadow:0 9px 28px rgba(34,210,177,.24);color:#061411;transform:translateY(-2px)}
+.secondary-link{transition:color .25s,transform .25s}
+.secondary-link:hover{color:#2de2c0;transform:translateX(3px)}
+.theme-switch button:hover{color:#2de2c0;background:rgba(45,226,192,.1)}
+@media(prefers-reduced-motion:reduce){.glow{animation:none}.dashboard-card,.feature-grid article,.closing-cta,.btn-primary,.secondary-link{transition:none}}
 
 `]
 })

@@ -9,7 +9,7 @@ type PublicPage='about'|'contact'|'faq'|'not-found';
  selector:'app-public-page',
  imports:[CommonModule,RouterLink],
  template:`
-<main class="public-page"><nav class="public-nav"><a class="brand" routerLink="/"><img src="/favicon.svg" alt=""><span>TaskFlow</span></a><div><a routerLink="/">Home</a><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a></div><div class="public-actions"><div class="theme-switch"><button type="button" aria-label="Light theme" [class.active]="theme.preference()==='light'" (click)="theme.set('light')"><i class="bi bi-sun"></i></button><button type="button" aria-label="Dark theme" [class.active]="theme.preference()==='dark'" (click)="theme.set('dark')"><i class="bi bi-moon-stars"></i></button><button type="button" aria-label="System theme" [class.active]="theme.preference()==='system'" (click)="theme.set('system')"><i class="bi bi-display"></i></button></div><a class="btn-primary" routerLink="/register">Get started <i class="bi bi-arrow-up-right"></i></a></div></nav>
+<main class="public-page"><nav class="public-nav"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>TaskFlow</span></a><div><a routerLink="/">Home</a><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a></div><div class="public-actions"><div class="theme-switch"><button type="button" aria-label="Light theme" [class.active]="theme.preference()==='light'" (click)="theme.set('light')"><i class="bi bi-sun"></i></button><button type="button" aria-label="Dark theme" [class.active]="theme.preference()==='dark'" (click)="theme.set('dark')"><i class="bi bi-moon-stars"></i></button><button type="button" aria-label="System theme" [class.active]="theme.preference()==='system'" (click)="theme.set('system')"><i class="bi bi-display"></i></button></div><a class="btn-primary" routerLink="/register">Get started <i class="bi bi-arrow-up-right"></i></a></div></nav>
  <section class="content-panel">
   @if(page()==='about'){<span class="eyebrow">ABOUT TASKFLOW</span><h1>Good work happens<br><span>when teams flow.</span></h1><p class="lead">TaskFlow is a shared space for turning plans into progress. It brings tasks, projects and teammates together so everyone can see what matters and what happens next.</p><div class="content-grid"><article><i class="bi bi-kanban"></i><h3>Make work visible</h3><p>Keep projects, tasks, priorities and deadlines organized in one place.</p></article><article><i class="bi bi-people"></i><h3>Work as one team</h3><p>Share progress, discuss tasks and make ownership clear.</p></article><article><i class="bi bi-lightning-charge"></i><h3>Spend less time repeating</h3><p>Use simple workflow rules for routine task notifications and updates.</p></article></div>}
   @else if(page()==='contact'){<span class="eyebrow">CONTACT & FEEDBACK</span><h1>Let's make TaskFlow<br><span>better together.</span></h1><p class="lead">Found a bug, have a feature idea, or want to share feedback? Open an issue on the public project page so the report can be tracked and followed up.</p><a class="btn-primary large" href="https://github.com/omaratef2802/TaskMangement-Todos/issues" target="_blank" rel="noopener noreferrer">Contact through GitHub <i class="bi bi-box-arrow-up-right"></i></a><p class="fine-print">Please avoid sharing passwords, access tokens or private account information in public issues.</p>}
@@ -28,6 +28,18 @@ type PublicPage='about'|'contact'|'faq'|'not-found';
 .theme-switch{display:inline-flex;align-items:center;gap:3px;padding:4px;background:var(--surface-alt);border:1px solid var(--line);border-radius:10px}
 .theme-switch button{width:27px;height:27px;border:0;border-radius:7px;background:transparent;color:var(--muted);display:grid;place-items:center}.theme-switch button.active{background:var(--surface);color:var(--purple);box-shadow:0 1px 5px #0002}
 @media(max-width:650px){.public-nav>div:first-of-type{display:none}.public-actions{gap:7px}.theme-switch button{width:24px;height:24px}}
+
+
+/* Matching Aurora public pages and the same teal hover language as Home */
+.brand-mark{width:32px;height:32px;display:inline-grid;place-items:center;flex:none;border-radius:10px;background:#e6f7f2;color:#167c70;box-shadow:0 0 22px rgba(45,226,192,.12)}
+.brand-mark svg{width:19px;height:19px;display:block}
+.brand img{display:none}
+.public-page{background:radial-gradient(ellipse at 6% 7%,rgba(31,216,190,.14),transparent 34%),radial-gradient(ellipse at 88% 19%,rgba(82,108,231,.15),transparent 39%),var(--page);color:var(--ink)}
+.public-nav>div a,.public-footer a{transition:color .22s,transform .22s}
+.public-nav>div a:hover,.public-footer a:hover{color:#2de2c0;transform:translateY(-1px)}
+.content-grid article,.faq-list article{transition:transform .28s,border-color .28s,box-shadow .28s}
+.content-grid article:hover,.faq-list article:hover{transform:translateY(-3px);border-color:rgba(45,226,192,.58);box-shadow:0 14px 34px rgba(0,0,0,.16),0 0 26px rgba(45,226,192,.09)}
+.public-actions .theme-switch button:hover{color:#2de2c0;background:rgba(45,226,192,.1)}
 
 `]
 })
