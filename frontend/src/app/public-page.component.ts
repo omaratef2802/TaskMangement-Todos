@@ -257,8 +257,10 @@ export class PublicPageComponent implements OnInit {
  readonly sessionState=signal<PublicSessionState>('checking');
  readonly currentUser=signal<User|null>(null);
  ngOnInit():void{
-  const value=this.route.snapshot.data['page'] as PublicPage|undefined;
-  this.page.set(value||'not-found');
+  this.route.data.subscribe(data=>{
+   const value=data['page'] as PublicPage|undefined;
+   this.page.set(value||'not-found');
+  });
   this.checkSession();
  }
  checkSession():void{
