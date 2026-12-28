@@ -1,5 +1,8 @@
 import {CommonModule} from '@angular/common';
-import {Component,inject} from '@angular/core';
+import {Component,OnInit,inject,signal} from '@angular/core';
+import {HttpErrorResponse} from '@angular/common/http';
+import {ApiService} from './core/api.service';
+import {User} from './core/models';
 import {ThemeService} from './core/theme.service';
 import {RouterLink} from '@angular/router';
 
@@ -9,15 +12,15 @@ import {RouterLink} from '@angular/router';
  imports:[CommonModule,RouterLink],
  template:`
 <main class="landing" (pointermove)="onPointerMove($event)">
- <nav class="public-nav"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>TaskFlow</span></a><div class="nav-links"><a routerLink="/">Home</a><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a></div><div class="nav-actions"><div class="theme-switch"><button type="button" aria-label="Light theme" [class.active]="theme.preference()==='light'" (click)="theme.set('light')"><i class="bi bi-sun"></i></button><button type="button" aria-label="Dark theme" [class.active]="theme.preference()==='dark'" (click)="theme.set('dark')"><i class="bi bi-moon-stars"></i></button><button type="button" aria-label="System theme" [class.active]="theme.preference()==='system'" (click)="theme.set('system')"><i class="bi bi-display"></i></button></div><a class="login-link" routerLink="/login">Log in</a><a class="btn-primary" routerLink="/register">Get started <i class="bi bi-arrow-up-right"></i></a></div></nav>
+ <nav class="public-nav"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>TaskFlow</span></a><div class="nav-links"><a routerLink="/">Home</a><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a></div><div class="nav-actions"><div class="theme-switch"><button type="button" aria-label="Light theme" [class.active]="theme.preference()==='light'" (click)="theme.set('light')"><i class="bi bi-sun"></i></button><button type="button" aria-label="Dark theme" [class.active]="theme.preference()==='dark'" (click)="theme.set('dark')"><i class="bi bi-moon-stars"></i></button><button type="button" aria-label="System theme" [class.active]="theme.preference()==='system'" (click)="theme.set('system')"><i class="bi bi-display"></i></button></div>@if(sessionState()==='checking'){<span class="session-status" aria-live="polite">Checking session...</span>}@else if(sessionState()==='authenticated'){<span class="welcome-back">Welcome back, {{currentUser()?.fname}}</span><a class="btn-primary" routerLink="/app">Open workspace <i class="bi bi-arrow-up-right"></i></a>}@else if(sessionState()==='guest'){<a class="login-link" routerLink="/login">Log in</a><a class="btn-primary" routerLink="/register">Get started <i class="bi bi-arrow-up-right"></i></a>}@else{<button type="button" class="session-retry" (click)="checkSession()">Retry session</button>}</div></nav>
  <section class="hero">
-  <div class="hero-copy"><span class="eyebrow"><i></i> PROJECTS, TEAMS & WORKFLOWS</span><h1>Make teamwork<br><span>flow naturally.</span></h1><p>Bring tasks, projects and people into one clear workspace. Keep everyone aligned, automate the routine and move work forward together.</p><div class="hero-actions"><a class="btn-primary large" routerLink="/register">Start organizing <i class="bi bi-arrow-up-right"></i></a><a class="secondary-link" routerLink="/about">Explore TaskFlow <i class="bi bi-arrow-right"></i></a></div><div class="hero-proof"><span><i class="bi bi-check-circle-fill"></i> Simple task management</span><span><i class="bi bi-check-circle-fill"></i> Team collaboration</span></div></div>
+  <div class="hero-copy"><span class="eyebrow"><i></i> PROJECTS, TEAMS & WORKFLOWS</span><h1>Make teamwork<br><span>flow naturally.</span></h1><p>Bring tasks, projects and people into one clear workspace. Keep everyone aligned, automate the routine and move work forward together.</p><div class="hero-actions">@if(sessionState()==='checking'){<span class="session-status" aria-live="polite">Checking your workspace...</span>}@else if(sessionState()==='authenticated'){<a class="btn-primary large" routerLink="/app">Continue to workspace <i class="bi bi-arrow-up-right"></i></a>}@else if(sessionState()==='guest'){<a class="btn-primary large" routerLink="/register">Start organizing <i class="bi bi-arrow-up-right"></i></a>}@else{<button type="button" class="session-retry" (click)="checkSession()">Retry session check</button>}<a class="secondary-link" routerLink="/about">Explore TaskFlow <i class="bi bi-arrow-right"></i></a></div><div class="hero-proof"><span><i class="bi bi-check-circle-fill"></i> Simple task management</span><span><i class="bi bi-check-circle-fill"></i> Team collaboration</span></div></div>
   <div class="hero-visual"><div class="glow"></div><div class="dashboard-card"><div class="dash-top"><div class="dash-brand"><span><i class="bi bi-check2"></i></span> TaskFlow</div><div class="dash-avatars"><i></i><i></i><i></i><b>+2</b></div></div><div class="dash-title"><div><small>WORKSPACE OVERVIEW</small><h3>Product launch</h3></div><span class="dash-menu"><i class="bi bi-three-dots"></i></span></div><div class="dash-stats"><div><small>Tasks completed</small><b>24 <em>+12%</em></b></div><div><small>Team progress</small><b>78%</b></div></div><div class="progress-line"><span></span></div><div class="board-columns"><div><label><i class="todo-dot"></i> To do <b>3</b></label><article><small>DESIGN</small><strong>Review onboarding flow</strong><footer><span>AM</span><time>Today</time></footer></article><article><small>PLANNING</small><strong>Prepare launch checklist</strong><footer><span>SA</span><time>Tomorrow</time></footer></article></div><div><label><i class="doing-dot"></i> In progress <b>2</b></label><article><small>DEVELOPMENT</small><strong>Build workspace overview</strong><footer><span>OA</span><time>Today</time></footer></article><article><small>CONTENT</small><strong>Update product copy</strong><footer><span>MK</span><time>Fri</time></footer></article></div><div><label><i class="done-dot"></i> Done <b>4</b></label><article><small>RESEARCH</small><strong>Collect user feedback</strong><footer><span>SA</span><time>Done</time></footer></article><article><small>DESIGN</small><strong>Approve color system</strong><footer><span>OA</span><time>Done</time></footer></article></div></div></div><div class="floating-workload"><span class="float-icon"><i class="bi bi-people"></i></span><div><small>TEAM WORKLOAD</small><b>Balanced this week</b></div><span class="float-check"><i class="bi bi-check-lg"></i></span></div><div class="floating-live"><i></i> 4 teammates online</div></div>
  </section>
  <section class="trust-strip"><span>ONE WORKSPACE FOR</span><b><i class="bi bi-kanban"></i> Projects</b><b><i class="bi bi-lightning-charge"></i> Workflows</b><b><i class="bi bi-people"></i> Teams</b><b><i class="bi bi-activity"></i> Progress</b></section>
  <section class="features"><div class="section-intro"><span class="eyebrow">BUILT FOR THE WAY TEAMS WORK</span><h2>Everything in sync.<br><span>Nothing slipping through.</span></h2><p>From the first task to the final milestone, TaskFlow keeps your team's work connected.</p></div><div class="feature-grid"><article><span class="feature-icon violet"><i class="bi bi-kanban"></i></span><h3>Clear task management</h3><p>Organize tasks, assign ownership, set priorities and keep deadlines visible.</p></article><article><span class="feature-icon blue"><i class="bi bi-diagram-3"></i></span><h3>Automated workflows</h3><p>Turn routine steps into simple rules that notify the right people or update task priorities.</p></article><article><span class="feature-icon green"><i class="bi bi-people"></i></span><h3>Team workload</h3><p>See how work is distributed, track progress and spot overdue assignments early.</p></article><article><span class="feature-icon orange"><i class="bi bi-broadcast"></i></span><h3>Live collaboration</h3><p>Keep up with task changes, comments, notifications and who's online.</p></article></div></section>
- <section class="closing-cta"><div><span class="eyebrow">READY WHEN YOU ARE</span><h2>Make room for meaningful work.</h2><p>Start with a workspace. Bring your team together. Keep things moving.</p></div><a class="btn-primary large" routerLink="/register">Create your workspace <i class="bi bi-arrow-up-right"></i></a></section>
- <footer class="public-footer"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>TaskFlow</span></a><span>Organize work. Empower teams.</span><div><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a><a routerLink="/login">Log in</a></div><small>© {{year}} TaskFlow. Built for better teamwork.</small></footer>
+ <section class="closing-cta"><div><span class="eyebrow">READY WHEN YOU ARE</span><h2>Make room for meaningful work.</h2><p>Start with a workspace. Bring your team together. Keep things moving.</p></div>@if(sessionState()==='authenticated'){<a class="btn-primary large" routerLink="/app">Open your workspace <i class="bi bi-arrow-up-right"></i></a>}@else if(sessionState()==='guest'){<a class="btn-primary large" routerLink="/register">Create your workspace <i class="bi bi-arrow-up-right"></i></a>}@else if(sessionState()==='unavailable'){<button type="button" class="session-retry" (click)="checkSession()">Retry session check</button>}@else{<span class="session-status" aria-live="polite">Checking your workspace...</span>}</section>
+ <footer class="public-footer"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>TaskFlow</span></a><span>Organize work. Empower teams.</span><div><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a>@if(sessionState()==='authenticated'){<a routerLink="/app">Workspace</a>}@else if(sessionState()==='guest'){<a routerLink="/login">Log in</a>}</div><small>© {{year}} TaskFlow. Built for better teamwork.</small></footer>
 </main>
 `,
  styles:[`
@@ -108,6 +111,64 @@ import {RouterLink} from '@angular/router';
 @media(max-width:650px){.hero-visual::before{width:88%}.hero-visual::after{width:70%}.dashboard-card{padding:10px;transform:none}.dashboard-card:hover{transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.hero-visual::before,.hero-visual::after,.glow,.floating-workload,.floating-live{animation:none}.dashboard-card,.board-columns>div,.board-columns article,.feature-grid article,.closing-cta,.btn-primary,.secondary-link{transition:none}}
 
+
+/* Continuous ambient movement: runs even when the pointer is still */
+.landing{width:100%;min-height:100vh;position:relative;isolation:isolate}
+.landing::after{content:"";position:absolute;inset:-14%;z-index:0;pointer-events:none;filter:blur(38px);opacity:.82;background:radial-gradient(42vw 42vw at 13% 20%,rgba(23,205,184,.2),transparent 65%),radial-gradient(40vw 40vw at 75% 24%,rgba(88,111,239,.22),transparent 66%),radial-gradient(34vw 34vw at 68% 84%,rgba(205,76,181,.16),transparent 68%);animation:tf-home-ambient 21s ease-in-out infinite alternate}
+@keyframes tf-home-ambient{0%{transform:translate3d(-2%,-1%,0) scale(1)}50%{transform:translate3d(2%,2%,0) scale(1.07)}100%{transform:translate3d(-1%,3%,0) scale(1.02)}}
+@media(prefers-reduced-motion:reduce){.landing::after{animation:none}}
+
+
+/* Home follows the same Aurora theme tokens as the existing public Contact page and workspace. */
+:host{background:var(--page);color:var(--ink)}
+.landing{background:radial-gradient(ellipse at 7% 12%,color-mix(in srgb,var(--a1) 17%,transparent),transparent 37%),radial-gradient(ellipse at 76% 18%,color-mix(in srgb,var(--a2) 17%,transparent),transparent 39%),radial-gradient(ellipse at 72% 93%,color-mix(in srgb,var(--a4) 12%,transparent),transparent 38%),var(--page);color:var(--ink)}
+.public-nav{border-color:var(--line)}
+.brand,.public-footer .brand{color:var(--ink)}
+.nav-links a,.login-link,.public-footer a{color:var(--muted)}
+.nav-links a:hover,.login-link:hover,.public-footer a:hover{color:var(--a1)}
+.hero-copy>p,.section-intro p,.feature-grid p,.hero-proof,.public-footer>span,.public-footer small{color:var(--muted)}
+.hero h1,.section-intro h2,.closing-cta h2{color:var(--ink)}
+.hero h1 span,.section-intro h2 span{background:var(--grad);background-clip:text;-webkit-background-clip:text;color:transparent}
+.glow{background:radial-gradient(ellipse,color-mix(in srgb,var(--a1) 25%,transparent),color-mix(in srgb,var(--a3) 13%,transparent) 48%,transparent 72%)}
+.dashboard-card{color:var(--ink)}
+.feature-grid article{background:var(--glass);border-color:var(--line);backdrop-filter:blur(18px) saturate(140%)}
+.feature-grid h3{color:var(--ink)}
+.closing-cta{background:linear-gradient(125deg,var(--surface),var(--surface-alt));border-color:var(--line);color:var(--ink)}
+.closing-cta p{color:var(--muted)}
+.trust-strip{border-color:var(--line)}
+.trust-strip b{color:var(--ink)}
+.theme-switch{background:var(--surface-alt);border-color:var(--line)}
+.theme-switch button{color:var(--muted)}
+.theme-switch button.active{background:var(--surface);color:var(--a1)}
+.nav-actions .btn-primary,.hero-actions .btn-primary,.closing-cta .btn-primary{background:var(--grad-btn);color:#fff}
+.session-status,.welcome-back{font-size:11px;color:var(--muted);white-space:nowrap}
+.session-retry{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:9px 13px;font:inherit;font-size:11px;cursor:pointer;transition:border-color .2s,color .2s,box-shadow .2s}
+.session-retry:hover{border-color:var(--a1);color:var(--a1);box-shadow:0 0 0 3px color-mix(in srgb,var(--a1) 12%,transparent)}
+.nav-actions .btn-primary:hover,.hero-actions .btn-primary:hover,.closing-cta .btn-primary:hover{background:linear-gradient(110deg,#12bfa9,#25d8b5 55%,#55d7bc);color:#061411}
+@media(max-width:650px){.welcome-back{display:none}.nav-actions{gap:10px}.session-status{display:none}}
+
 `]
 })
-export class LandingComponent {readonly year=new Date().getFullYear();readonly theme=inject(ThemeService);onPointerMove(event:PointerEvent):void{const el=event.currentTarget as HTMLElement;const rect=el.getBoundingClientRect();if(!rect.width||!rect.height)return;const x=Math.max(0,Math.min(100,((event.clientX-rect.left)/rect.width)*100));const y=Math.max(0,Math.min(100,((event.clientY-rect.top)/rect.height)*100));el.style.setProperty('--tf-pointer-x',x+'%');el.style.setProperty('--tf-pointer-y',y+'%');}}
+type LandingSessionState='checking'|'authenticated'|'guest'|'unavailable';
+export class LandingComponent implements OnInit {
+ readonly year=new Date().getFullYear();
+ readonly theme=inject(ThemeService);
+ private readonly api=inject(ApiService);
+ readonly sessionState=signal<LandingSessionState>('checking');
+ readonly currentUser=signal<User|null>(null);
+ ngOnInit():void{this.checkSession();}
+ checkSession():void{
+  const token=sessionStorage.getItem('todos_access_token');
+  if(!token){this.currentUser.set(null);this.sessionState.set('guest');return;}
+  this.sessionState.set('checking');
+  this.api.profile().subscribe({
+   next:response=>{this.currentUser.set(response.data);this.sessionState.set('authenticated');},
+   error:(error:HttpErrorResponse)=>{
+    this.currentUser.set(null);
+    if(error.status===401||error.status===403){sessionStorage.removeItem('todos_access_token');this.sessionState.set('guest');return;}
+    this.sessionState.set('unavailable');
+   }
+  });
+ }
+ onPointerMove(event:PointerEvent):void{const el=event.currentTarget as HTMLElement;const rect=el.getBoundingClientRect();if(!rect.width||!rect.height)return;const x=Math.max(0,Math.min(100,((event.clientX-rect.left)/rect.width)*100));const y=Math.max(0,Math.min(100,((event.clientY-rect.top)/rect.height)*100));el.style.setProperty('--tf-pointer-x',x+'%');el.style.setProperty('--tf-pointer-y',y+'%');}
+}
