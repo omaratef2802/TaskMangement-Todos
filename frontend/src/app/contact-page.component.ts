@@ -40,6 +40,30 @@ import {ThemeService} from './core/theme.service';
 .contact-note:hover>i{background:rgba(45,226,192,.15);color:#2de2c0;box-shadow:0 0 24px rgba(45,226,192,.12)}
 @media(prefers-reduced-motion:reduce){.contact-form,.contact-note,.contact-nav a,.contact-footer a,.send-button{transition:none}}
 
+
+/* Contact: match the same full-screen Aurora motion, independently of hover */
+:host{display:block;min-height:100vh;width:100%;background:#070a14}
+.contact-page{width:100%;max-width:none;min-height:100vh;margin:0;padding:0 clamp(22px,5vw,84px);position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(135deg,#070b14 0%,#090d1a 52%,#120d20 100%);color:var(--ink)}
+.contact-page::before{content:"";position:absolute;inset:-18%;z-index:0;pointer-events:none;filter:blur(38px);opacity:.9;background:radial-gradient(42vw 42vw at 8% 15%,rgba(20,205,184,.2),transparent 66%),radial-gradient(40vw 40vw at 86% 22%,rgba(82,112,239,.2),transparent 66%),radial-gradient(37vw 37vw at 65% 90%,rgba(210,78,183,.15),transparent 66%);animation:tf-public-aurora-contact 23s ease-in-out infinite alternate}
+.contact-page::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(520px circle at var(--tf-pointer-x,50%) var(--tf-pointer-y,36%),rgba(45,226,192,.16),transparent 72%);transition:background .12s ease-out}
+@keyframes tf-public-aurora-contact{0%{transform:translate3d(-2%,-1%,0) scale(1)}45%{transform:translate3d(3%,2%,0) scale(1.08)}100%{transform:translate3d(-1%,3%,0) scale(1.03)}}
+.contact-page>*{position:relative;z-index:1}
+.contact-nav,.contact-footer{width:100%;max-width:1440px;margin-left:auto;margin-right:auto;flex:none}
+.contact-page{display:flex;flex-direction:column}
+.contact-layout{flex:1 0 auto;width:100%;max-width:1160px;min-height:calc(100vh - 150px);margin:0 auto;align-content:center}
+.contact-copy h1 span{background:linear-gradient(100deg,#bd6bfa 0%,#ef70b8 48%,#2ddfc2 100%);background-clip:text;-webkit-background-clip:text;color:transparent}
+.contact-copy .eyebrow{color:#2de2c0}
+.contact-copy>p,.contact-note small,.back-home{color:#aeb9cb}
+.contact-form{background:linear-gradient(145deg,rgba(16,25,39,.94),rgba(15,18,34,.9)) padding-box,linear-gradient(135deg,#19d6c0 0%,#547ee4 48%,#a96be7 75%,#e56bb7 100%) border-box;backdrop-filter:blur(18px)}
+.contact-nav,.contact-footer{border-color:rgba(255,255,255,.1)}
+.contact-nav .brand,.contact-nav .nav-links a,.contact-footer a,.contact-footer small{color:#c6d1df}
+.contact-nav .nav-links a:hover,.contact-footer a:hover,.back-home:hover{color:#2de2c0}
+.contact-nav .theme-switch{background:rgba(16,25,39,.76);border-color:rgba(157,181,211,.15)}
+.contact-nav .theme-switch button{color:#aeb9cb}
+.contact-nav .theme-switch button.active{background:rgba(45,226,192,.13);color:#2de2c0}
+@media(max-width:800px){.contact-page{padding:0 5%}.contact-layout{min-height:auto;padding:48px 0 60px;gap:26px}}
+@media(prefers-reduced-motion:reduce){.contact-page::before{animation:none}}
+
 `]
 })
 export class ContactPageComponent{
