@@ -55,6 +55,8 @@ const admin = require("./routers/admin");
 const organizations = require("./routers/organizations");
 const platform = require("./routers/platform");
 const internal = require("./routers/internal");
+const workflows = require("./routers/workflows");
+const planning = require("./routers/planning");
 
 app.use("/api/user", users);
 app.use("/api/todo", todos);
@@ -63,6 +65,8 @@ app.use("/api/admin", admin);
 app.use("/api/organizations", organizations);
 app.use("/api/platform", platform);
 app.use("/api/internal", internal);
+app.use("/api/workflows", workflows);
+app.use("/api/planning", planning);
 
 app.use((req, res, next) => {
   next(new ApiError(404, "Route not found"));

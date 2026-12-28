@@ -44,6 +44,12 @@ module.exports = {
   listWorkspaces: wrap((req) =>
     service.listWorkspaces(req.params.organizationId, req.id),
   ),
+  getWorkspaceWorkload: wrap((req) =>
+    service.getWorkspaceWorkload(req.params.workspaceId, req.id),
+  ),
+  getOrganizationPresence: wrap((req) =>
+    service.getOrganizationPresence(req.params.organizationId, req.id),
+  ),
   createWorkspace: wrap(
     (req) =>
       service.createWorkspace(req.params.organizationId, req.id, req.body),

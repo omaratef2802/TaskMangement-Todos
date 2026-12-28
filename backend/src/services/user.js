@@ -7,6 +7,7 @@ const sendEmail = require("../utils/sendEmail");
 const dbOtp = require("../modules/dbOTP");
 const uploadImage = require("../utils/uploadImage");
 const { emitToAll } = require("../config/socket");
+const { resolvePlatformRole } = require("../utils/platformRole");
 
 const createUser = async (info) => {
   const user = await dbUser.create(info);
@@ -31,9 +32,7 @@ const Login = async (mail, password) => {
   return genToken(process.env.SECRET, "1w", {
     userId: user._id,
     role: user.role,
-    platformRole: user.role === "Admin" && user.platformRole === "user"
-      ? "platformAdmin"
-      : (user.platformRole || (user.role === "Admin" ? "platformAdmin" : "user")),
+    platformRole: resolvePlatformRole(user),
   });
 };
 

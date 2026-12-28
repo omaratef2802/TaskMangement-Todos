@@ -205,3 +205,48 @@ All /api/platform endpoints require an authenticated Platform Super Admin.
 Suspended users cannot log in, make authenticated API requests, or connect to Socket.IO. Suspended organizations are inaccessible to their members until reactivated. Platform status changes and organization membership/workspace changes are recorded in platformActivities.
 
 Platform Admin accounts cannot suspend or create other platform administrators. A Super Admin cannot suspend their own account or another Super Admin through the user-status endpoint. User deletion is restricted to the Super Admin and is rejected while the user still belongs to an organization; suspension is the preferred reversible action.
+
+## Workspace planning, task templates, dependencies and time tracking
+
+All endpoints use the `/api/planning` base path and require authentication.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/workspaces/:workspaceId` | Get planning data, up to 300 workspace tasks, templates and the current user's active timer |
+| PATCH | `/tasks/:taskId/schedule` | Update planned start, deadline and estimated minutes |
+| PATCH | `/tasks/:taskId/dependencies` | Replace prerequisite task IDs |
+| GET | `/workspaces/:workspaceId/templates` | List workspace task templates |
+| POST | `/workspaces/:workspaceId/templates` | Create a template (workspace manager/admin) |
+| DELETE | `/templates/:templateId` | Delete a template (workspace manager/admin) |
+| POST | `/templates/:templateId/apply` | Create a task from a template |
+| PATCH | `/tasks/:taskId/recurrence` | Configure daily, weekly or monthly recurrence |
+| POST | `/workspaces/:workspaceId/recurring/generate` | Generate due recurring tasks |
+| GET | `/timer` | Get the current user's active timer |
+| POST | `/tasks/:taskId/timer/start` | Start a timer for a workspace task |
+| POST | `/timer/stop` | Stop the current timer |
+| GET | `/workspaces/:workspaceId/reports?from=...&to=...` | Time report by teammate and task |
+
+Schedule payload example:
+`{ "plannedStartAt": "2027-01-05T09:00:00.000Z", "deadline": "2027-01-06T17:00:00.000Z", "estimateMinutes": 240 }`.
+
+Dependency payload example:
+`{ "dependencies": ["TASK_ID_1", "TASK_ID_2"] }`. Dependencies must be in the same workspace. Self-links, circular dependency chains, foreign-workspace tasks and more than 20 dependencies are rejected. A task cannot be completed until all non-deleted prerequisite tasks are complete.
+
+Template payload example:
+`{ "name": "Weekly review", "title": "Review weekly metrics", "description": "Check the team's weekly results.", "category": "Operations", "priority": "medium", "estimateMinutes": 60 }`. Only the workspace creator, manager, organization owner/admin or platform super-admin can create/delete templates. Members who can access the workspace can apply templates.
+
+Recurrence payload example:
+`{ "enabled": true, "frequency": "weekly", "interval": 1, "endsAt": "2027-06-30T23:59:59.000Z" }`. Supported frequency values are `daily`, `weekly` and `monthly`. Set `enabled: false` to disable recurrence. The generator creates at most five overdue occurrences for each source task per request, skips archived workspaces and suspended organizations, and preserves the original gap between planned start and deadline. It is invoked on the workspace planning screen, by the explicit generation endpoint and by an hourly Vercel Schedule after deployment. A unique series/occurrence index prevents duplicate occurrences when requests race.
+
+Timer requests are scoped to the authenticated user. Only one running timer is permitted per user. Stop requests accept an optional `{ "taskId": "..." }` body. Reports default to the previous 30 days, accept an optional ISO date range no longer than 180 days, and return up to 5,000 time entries.
+
+The internal `GET /api/internal/recurring-tasks` endpoint is protected by `Authorization: Bearer <CRON_SECRET>`. `backend/vercel.json` registers an hourly Vercel invocation after deployment. Each run processes up to 200 due series and creates up to five catch-up occurrences per series; the endpoint returns aggregate counts only. The endpoint is intended for the scheduler, not normal user requests.
+
+
+## Platform role policy
+
+- Exactly one user can have `platformRole: "superAdmin"`; a unique partial MongoDB index enforces this at the database level.
+- Only this explicit role can access `/api/platform/*` and the Super Admin area.
+- Bootstrap endpoints `POST /api/admin/setup` and `POST /api/admin/setup-super-admin` require the server-side `SUPER_ADMIN_SETUP_KEY` and share one atomic one-time lock.
+- There is no Platform Admin creation endpoint. Legacy `platformAdmin` accounts do not receive platform-wide permissions.
+- Organization `owner/admin/member` roles and workspace `manager/member` roles remain scoped to their own resources.

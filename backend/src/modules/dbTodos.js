@@ -37,6 +37,19 @@ const todoSchema = mongoose.Schema(
     workspaceId: { type: mongoose.Schema.Types.ObjectId, ref: "workspaces", default: null, index: true },
     projectId: { type: mongoose.Schema.Types.ObjectId, ref: "projects", default: null, index: true },
     deadline: { type: Date },
+    plannedStartAt: { type: Date, default: null },
+    estimateMinutes: { type: Number, min: 1, max: 100000, default: null },
+    dependencies: [{ type: mongoose.Schema.Types.ObjectId, ref: "todos" }],
+    recurrence: {
+      enabled: { type: Boolean, default: false },
+      anchorAt: { type: Date, default: null },
+      frequency: { type: String, enum: ["daily", "weekly", "monthly"], default: null },
+      interval: { type: Number, min: 1, max: 12, default: 1 },
+      endsAt: { type: Date, default: null },
+      nextOccurrenceAt: { type: Date, default: null },
+    },
+    recurrenceSeriesId: { type: mongoose.Schema.Types.ObjectId, ref: "todos", default: null },
+    recurrenceOccurrenceAt: { type: Date, default: null },
     completedAt: { type: Date, default: null },
     reviewStatus: { type: String, enum: ["not-submitted", "pending", "changes-requested", "approved"], default: "not-submitted" },
     reviewNote: { type: String, default: "" },
@@ -67,6 +80,10 @@ todoSchema.index({ deletedAt: 1, createdAt: -1 });
 todoSchema.index({ "assignedStatuses.userId": 1, createdAt: -1 });
 todoSchema.index({ projectId: 1, deletedAt: 1, createdAt: -1 });
 todoSchema.index({ workspaceId: 1, deletedAt: 1, createdAt: -1 });
+todoSchema.index(
+  { recurrenceSeriesId: 1, recurrenceOccurrenceAt: 1 },
+  { unique: true, partialFilterExpression: { recurrenceOccurrenceAt: { $type: "date" } } },
+);
 
 const todoModule = mongoose.model("todos", todoSchema);
 

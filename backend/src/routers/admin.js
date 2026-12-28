@@ -1,19 +1,15 @@
 const express = require("express");
 const router = express.Router();
-const { auth, relasedTo, requireSuperAdmin } = require("../middlewares/auth");
+const { auth, requireSuperAdmin } = require("../middlewares/auth");
 const {
-  createAdminAccount,
   setupFirstAdminAccount,
   setupSuperAdminAccount,
   listAdmins,
 } = require("../controllers/admin");
 
-// One-time bootstrap endpoint. It is permanently locked after the first Admin is created.
+// Both bootstrap routes require the private server-side setup key and share one atomic lock.
 router.post("/setup", setupFirstAdminAccount);
 router.post("/setup-super-admin", setupSuperAdminAccount);
-
-router.use(auth, relasedTo("Admin"));
-router.post("/create-admin", requireSuperAdmin, createAdminAccount);
-router.get("/admins", listAdmins);
+router.get("/admins", auth, requireSuperAdmin, listAdmins);
 
 module.exports = router;

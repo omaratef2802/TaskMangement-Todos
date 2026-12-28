@@ -1,6 +1,5 @@
 const ApiError = require("../utils/ApiError");
 const {
-  createAdmin,
   setupFirstAdmin,
   setupSuperAdmin,
   getAdmins,
@@ -18,27 +17,18 @@ const validateAdminInput = ({ fname, lname, username, mail, password }) => {
     throw new ApiError(400, "Password must be at least 8 characters");
 };
 
-const createAdminAccount = async (req, res, next) => {
-  try {
-    validateAdminInput(req.body);
-    const admin = await createAdmin(req.body);
-    res
-      .status(201)
-      .json({ message: "Admin account created successfully", data: admin });
-  } catch (error) {
-    next(error);
-  }
-};
-
 const setupFirstAdminAccount = async (req, res, next) => {
   try {
     validateAdminInput(req.body);
+    if (typeof req.body.setupKey !== "string" || !req.body.setupKey) {
+      throw new ApiError(400, "Super Admin setup key is required");
+    }
     const admin = await setupFirstAdmin(req.body);
     res
       .status(201)
       .json({
         message:
-          "Initial administrator created successfully. You can now sign in.",
+          "Platform Super Admin created successfully. You can now sign in.",
         data: admin,
       });
   } catch (error) {
@@ -66,4 +56,4 @@ const listAdmins = async (req, res, next) => {
   }
 };
 
-module.exports = { createAdminAccount, setupFirstAdminAccount, setupSuperAdminAccount, listAdmins };
+module.exports = { setupFirstAdminAccount, setupSuperAdminAccount, listAdmins };

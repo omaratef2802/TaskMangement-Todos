@@ -4,6 +4,7 @@ const Workspace = require("../modules/dbWorkspace");
 const Project = require("../modules/dbProject");
 const User = require("../modules/dbUser");
 const Todo = require("../modules/dbTodos");
+const Presence = require("../modules/dbOrganizationPresence");
 const ApiError = require("../utils/ApiError");
 const { logActivity } = require("./platform");
 const { notifyUsers } = require("./notifications");
@@ -167,6 +168,7 @@ const removeOrganizationMember = async (id, userId, memberId) => {
     { organizationId: org._id, assignedTo: memberId },
     { $pull: { assignedTo: memberId, assignedStatuses: { userId: memberId } } },
   );
+  await require("../config/socket").removeUserFromOrganization(org._id, memberId);
   await logActivity(userId, "organization_member_removed", "membership", memberId, org._id, { role: target.role });
   return org.populate("members.userId ownerId", "fname lname username mail image");
 };
@@ -297,10 +299,76 @@ const deleteProject = async (id, userId) => {
   return result;
 };
 
+const buildMemberWorkload = (user, todos, now = new Date()) => {
+  const userId = String(user._id || user.id);
+  const assigned = todos.filter((todo) =>
+    (todo.assignedTo || []).some((assignee) => String(assignee?._id || assignee) === userId),
+  );
+  const counts = { notStarted: 0, inProgress: 0, completed: 0, overdue: 0, highPriority: 0 };
+  for (const todo of assigned) {
+    const assignment = (todo.assignedStatuses || []).find(
+      (item) => String(item.userId?._id || item.userId) === userId,
+    );
+    const status = assignment?.status || ((todo.assignedTo || []).length === 1 ? todo.status : "not-started");
+    if (status === "done") counts.completed += 1;
+    else if (status === "in-progress") counts.inProgress += 1;
+    else counts.notStarted += 1;
+    if (todo.priority === "high") counts.highPriority += 1;
+    if (status !== "done" && todo.deadline && new Date(todo.deadline).getTime() < now.getTime()) counts.overdue += 1;
+  }
+  const assignedCount = assigned.length;
+  return {
+    user: { _id: userId, fname: user.fname || "", lname: user.lname || "", username: user.username || "", image: user.image || "" },
+    assignedCount, ...counts, activeCount: assignedCount - counts.completed,
+    completionRate: assignedCount ? Math.round((counts.completed / assignedCount) * 100) : 0,
+  };
+};
+
+const getWorkspaceWorkload = async (workspaceId, userId) => {
+  const { workspace, org, member, superAdmin } = await requireWorkspace(workspaceId, userId);
+  const memberIds = new Set();
+  const canSeeOrganizationRoster = superAdmin || ["owner", "admin"].includes(member?.role);
+  if (workspace.visibility === "restricted" && !canSeeOrganizationRoster) {
+    (org.members || []).filter((item) => ["owner", "admin"].includes(item.role))
+      .forEach((item) => memberIds.add(String(item.userId?._id || item.userId)));
+    (workspace.members || []).forEach((item) => memberIds.add(String(item.userId?._id || item.userId)));
+  } else {
+    (org.members || []).forEach((item) => memberIds.add(String(item.userId?._id || item.userId)));
+  }
+  const [users, todos] = await Promise.all([
+    User.find({ _id: { $in: [...memberIds] }, isActive: { $ne: false } })
+      .select("_id fname lname username image").sort({ fname: 1, lname: 1 }).lean(),
+    Todo.find({ workspaceId: workspace._id, deletedAt: null })
+      .select("status priority deadline assignedTo assignedStatuses").lean(),
+  ]);
+  const members = users.map((user) => buildMemberWorkload(user, todos));
+  return {
+    workspace: { _id: String(workspace._id), name: workspace.name, key: workspace.key },
+    totals: {
+      tasks: todos.length,
+      assignments: members.reduce((sum, item) => sum + item.assignedCount, 0),
+      activeAssignments: members.reduce((sum, item) => sum + item.activeCount, 0),
+      completedAssignments: members.reduce((sum, item) => sum + item.completed, 0),
+      overdueAssignments: members.reduce((sum, item) => sum + item.overdue, 0),
+    },
+    members,
+  };
+};
+
+const assertOrganizationAccess = async (organizationId, userId) => requireOrg(organizationId, userId);
+const getOrganizationPresence = async (organizationId, userId) => {
+  const { org } = await requireOrg(organizationId, userId);
+  const presence = await Presence.find({
+    organizationId: org._id,
+    expiresAt: { $gt: new Date() },
+  }).select("userId").lean();
+  return { organizationId: String(org._id), onlineUserIds: presence.map((item) => String(item.userId)) };
+};
 module.exports = {
   listOrganizations, createOrganization, getOrganization, updateOrganization,
   addOrganizationMember, changeOrganizationMemberRole, transferOrganizationOwnership,
   removeOrganizationMember, listWorkspaces, createWorkspace, updateWorkspace,
   addWorkspaceMember, removeWorkspaceMember, archiveWorkspace, listProjects,
   createProject, updateProject, deleteProject, assertProjectAccess, assertWorkspaceAccess,
+  assertOrganizationAccess, getWorkspaceWorkload, buildMemberWorkload, getOrganizationPresence,
 };
