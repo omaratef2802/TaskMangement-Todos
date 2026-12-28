@@ -10,6 +10,7 @@ const overrides = [
   'src/app/public-page.component.ts',
   'src/app/workspace.component.ts',
   'src/styles.css',
+  'src/theme.css',
 ];
 
 for (const relativePath of overrides) {
