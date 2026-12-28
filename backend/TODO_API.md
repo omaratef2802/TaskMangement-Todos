@@ -241,3 +241,12 @@ Recurrence payload example:
 Timer requests are scoped to the authenticated user. Only one running timer is permitted per user. Stop requests accept an optional `{ "taskId": "..." }` body. Reports default to the previous 30 days, accept an optional ISO date range no longer than 180 days, and return up to 5,000 time entries.
 
 The internal `GET /api/internal/recurring-tasks` endpoint is protected by `Authorization: Bearer <CRON_SECRET>`. `backend/vercel.json` registers an hourly Vercel invocation after deployment. Each run processes up to 200 due series and creates up to five catch-up occurrences per series; the endpoint returns aggregate counts only. The endpoint is intended for the scheduler, not normal user requests.
+
+
+## Platform role policy
+
+- Exactly one user can have `platformRole: "superAdmin"`; a unique partial MongoDB index enforces this at the database level.
+- Only this explicit role can access `/api/platform/*` and the Super Admin area.
+- Bootstrap endpoints `POST /api/admin/setup` and `POST /api/admin/setup-super-admin` require the server-side `SUPER_ADMIN_SETUP_KEY` and share one atomic one-time lock.
+- There is no Platform Admin creation endpoint. Legacy `platformAdmin` accounts do not receive platform-wide permissions.
+- Organization `owner/admin/member` roles and workspace `manager/member` roles remain scoped to their own resources.

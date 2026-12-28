@@ -26,6 +26,7 @@ Create a `.env` file in the `backend` directory. Configure only the integrations
 PORT=3000
 MONGODB_URI=mongodb://127.0.0.1:27017/todos
 SECRET=replace_with_a_long_random_jwt_secret
+SUPER_ADMIN_SETUP_KEY=replace_with_a_private_random_key_at_least_16_characters
 RESET_PASSWORD_SECRET=use_a_different_long_random_secret
 CLIENT_URL=http://localhost:4200
 
@@ -83,11 +84,15 @@ This runs Node.js syntax checks on `server.js` and JavaScript files under `src`.
 
 See [TODO_API.md](TODO_API.md) for endpoint details and payload examples.
 
-## Platform bootstrap
+## Platform Super Admin and organization roles
 
-On a brand-new database, the one-time POST /api/admin/setup endpoint creates the first account as the Platform Super Admin. If the database already contains a legacy Admin account but has no Super Admin, configure SUPER_ADMIN_SETUP_KEY in the backend environment and use POST /api/admin/setup-super-admin with the normal account fields plus setupKey. The key is one-time, must be kept private, and must never be placed in a public frontend environment.
+TaskFlow has exactly one platform-wide Super Admin. The account is provisioned once using a private `SUPER_ADMIN_SETUP_KEY`; a unique MongoDB partial index and a shared atomic bootstrap lock prevent a second Super Admin from being created.
 
-Platform Super Admin accounts use platformRole=superAdmin. Platform Admin accounts use platformRole=platformAdmin. Organization Owner/Admin/Member roles are stored separately on each organization membership. See TODO_API.md for the full permission matrix and platform endpoints.
+On a brand-new database, use the one-time `POST /api/admin/setup` endpoint with the account fields and `setupKey`. If legacy Admin accounts already exist but no Super Admin exists, use `POST /api/admin/setup-super-admin` with the same protected setup key. Configure the key only in the backend environment, never in Angular or a public repository. After setup, remove or rotate the key in the backend environment.
+
+Only the account whose `platformRole` is exactly `superAdmin` can access platform-wide users, organizations, audit activity and platform controls. Legacy `platformAdmin` records are not granted platform access, and no new Platform Admin accounts can be created.
+
+Organization Owner/Admin roles apply only inside their own organization. Workspace Manager/Member roles apply only inside their workspace. None of these roles grants platform-wide access.
 
 ## Organizations, workload, and workflow automation
 

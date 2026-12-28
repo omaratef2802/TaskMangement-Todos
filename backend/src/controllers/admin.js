@@ -28,7 +28,7 @@ const setupFirstAdminAccount = async (req, res, next) => {
       .status(201)
       .json({
         message:
-          "Initial administrator created successfully. You can now sign in.",
+          "Platform Super Admin created successfully. You can now sign in.",
         data: admin,
       });
   } catch (error) {
@@ -56,4 +56,4 @@ const listAdmins = async (req, res, next) => {
   }
 };
 
-module.exports = { createAdminAccount, setupFirstAdminAccount, setupSuperAdminAccount, listAdmins };
+module.exports = { setupFirstAdminAccount, setupSuperAdminAccount, listAdmins };
