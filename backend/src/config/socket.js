@@ -36,10 +36,19 @@ const leaveOrganizationPresence = async (socket, organizationId) => {
 
 
 const initSocket = (httpServer) => {
+  const allowedOrigins = (process.env.CLIENT_URL || "")
+    .split(",").map((origin) => origin.trim()).filter(Boolean);
   io = new Server(httpServer, {
     cors: {
-      origin: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(",") : "*",
+      origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin) ||
+            /^https:\/\/taskflow-frontend-[a-z0-9-]+-e-learmomg\.vercel\.app$/i.test(origin)) {
+          return callback(null, true);
+        }
+        return callback(new Error("Socket origin is not allowed"));
+      },
       methods: ["GET", "POST"],
+      credentials: true,
     },
   });
 
@@ -91,6 +100,36 @@ const initSocket = (httpServer) => {
       if (socket.data.organizations.has(key)) {
         leaveOrganizationPresence(socket, key).catch((error) => console.error("Presence cleanup failed:", error.message));
       }
+    });
+
+    socket.data.conversations = new Set();
+    socket.on("chat:join", async (payload = {}) => {
+      const conversationId = String(payload.conversationId || "");
+      try {
+        const chat = require("../services/chat");
+        if (!await chat.canAccessConversation(conversationId, socket.userId)) {
+          throw new Error("Conversation access denied");
+        }
+        socket.data.conversations.add(conversationId);
+        socket.join(`conversation:${conversationId}`);
+        socket.emit("chat:joined", { conversationId });
+      } catch (error) {
+        socket.emit("chat:error", { conversationId, message: "You do not have access to this conversation." });
+      }
+    });
+    socket.on("chat:leave", (payload = {}) => {
+      const conversationId = String(payload.conversationId || "");
+      if (socket.data.conversations?.has(conversationId)) {
+        socket.data.conversations.delete(conversationId);
+        socket.leave(`conversation:${conversationId}`);
+      }
+    });
+    socket.on("chat:typing", (payload = {}) => {
+      const conversationId = String(payload.conversationId || "");
+      if (!socket.data.conversations?.has(conversationId)) return;
+      socket.to(`conversation:${conversationId}`).emit("chat:typing", {
+        conversationId, userId: socket.userId, typing: payload.typing === true,
+      });
     });
 
     socket.on("presence:heartbeat", async () => {

@@ -26,6 +26,8 @@ const {
 const collaboration = require("../services/todoCollaboration");
 const workflows = require("../services/workflows");
 const { notifyUsers, notifyTodoParticipants, emitTodoChanged } = require("../services/notifications");
+const dbTodo = require("../modules/dbTodos");
+const { resolveMentions } = require("../utils/resolveMentions");
 
 const createTodo = async (req, res, next) => {
   try {
@@ -315,6 +317,16 @@ const addTodoComment = async (req, res, next) => {
       type: "comment_added", title: "New task comment",
       message: "A new comment was added to a task you participate in.",
     });
+    const todoForMentions = await dbTodo.findById(req.params.todoId).select("userId assignedTo");
+    if (todoForMentions) {
+      const participants = [todoForMentions.userId, ...(todoForMentions.assignedTo || [])];
+      const mentioned = await resolveMentions(req.body.text, participants, req.id);
+      await notifyUsers(mentioned.map((user) => user._id), {
+        actorId: req.id, todoId: req.params.todoId, type: "task_mention",
+        title: "You were mentioned in a task comment",
+        message: String(req.body.text).trim().slice(0, 160),
+      });
+    }
     res.status(201).json({ message: "Comment added successfully", data: comment });
   } catch (err) { next(err); }
 };
