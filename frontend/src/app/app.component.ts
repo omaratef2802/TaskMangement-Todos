@@ -1,4 +1,4 @@
-import {AfterViewInit,Component,ElementRef,HostListener,OnDestroy,inject} from '@angular/core';
+import {AfterViewInit,Component,HostListener,OnDestroy} from '@angular/core';
 import {RouterOutlet} from '@angular/router';
 
 @Component({
@@ -8,7 +8,6 @@ import {RouterOutlet} from '@angular/router';
  template:'<div class="tf-pointer-aura" aria-hidden="true"></div><router-outlet />'
 })
 export class AppComponent implements AfterViewInit,OnDestroy {
- private readonly host=inject(ElementRef<HTMLElement>);
  private aura?:HTMLDivElement;
  private targetX=0;
  private targetY=0;
@@ -17,7 +16,7 @@ export class AppComponent implements AfterViewInit,OnDestroy {
  private frame=0;
 
  ngAfterViewInit():void {
-  this.aura=this.host.nativeElement.querySelector<HTMLDivElement>('.tf-pointer-aura')??undefined;
+  this.aura=document.querySelector<HTMLDivElement>('.tf-pointer-aura')??undefined;
  }
 
  @HostListener('document:pointermove',['$event'])

@@ -2,9 +2,9 @@ import {CommonModule} from '@angular/common';
 import {Component,OnInit,inject,signal} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {FormBuilder,ReactiveFormsModule,Validators} from '@angular/forms';
-import {Router,RouterLink} from '@angular/router';
+import {Router} from '@angular/router';
 import {ApiService} from './core/api.service';
-@Component({standalone:true,selector:'app-auth',imports:[CommonModule,ReactiveFormsModule,RouterLink],template:`
+@Component({standalone:true,selector:'app-auth',imports:[CommonModule,ReactiveFormsModule],template:`
 <main class="auth-page"><section class="auth-art"><a class="brand"><span class="brand-mark"><i class="bi bi-check2"></i></span> TaskFlow</a><div><span class="eyebrow light">YOUR WORKSPACE, IN FLOW</span><h1>Make space for<br><em>great work.</em></h1><p>Plan clearly, work together, and move every task forward.</p></div><small>A calmer way to get things done.</small></section><section class="auth-panel"><div class="auth-card"><a class="brand mobile-brand"><span class="brand-mark"><i class="bi bi-check2"></i></span> TaskFlow</a>
 @if(mode()==='login'||mode()==='register'){<span class="eyebrow">{{mode()==='login'?'WELCOME BACK':'GET STARTED'}}</span><h2>{{mode()==='login'?'Sign in to your workspace':'Create your account'}}</h2><p class="muted">{{mode()==='login'?'Enter your details to continue.':'Create your personal workspace account.'}}</p>
 <form [formGroup]="accountForm" (ngSubmit)="submitAccount()">
