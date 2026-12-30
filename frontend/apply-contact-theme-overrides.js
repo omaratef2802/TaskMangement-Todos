@@ -2,6 +2,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const overrides = [
+  'src/app/app.component.ts',
+  'src/app/auth.component.ts',
+  'src/app/contact-page.component.ts',
   'src/app/app.routes.ts',
   'src/app/core/api.service.ts',
   'src/app/core/models.ts',
