@@ -100,7 +100,7 @@ if (workspaceSource.includes('class="brand" routerLink="/app" (click)="closeMenu
   fs.writeFileSync(workspacePath, workspaceSource);
 }
 const unwantedWorkspaceStickyRule = '\n\n/* Keep the authenticated workspace header present across nested app routes. */\n.app-shell .topbar{position:sticky;top:0;z-index:80}';
-if (publicStyles.includes(unwantedWorkspaceStickyRule)) {
-  publicStyles = publicStyles.replace(unwantedWorkspaceStickyRule, '');
-  fs.writeFileSync(publicStylesPath, publicStyles);
+const latestPublicStyles = fs.readFileSync(publicStylesPath, 'utf8');
+if (latestPublicStyles.includes(unwantedWorkspaceStickyRule)) {
+  fs.writeFileSync(publicStylesPath, latestPublicStyles.replace(unwantedWorkspaceStickyRule, ''));
 }
