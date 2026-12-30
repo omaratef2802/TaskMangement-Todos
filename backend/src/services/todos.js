@@ -1019,23 +1019,26 @@ const rescheduleTodoDeadlineService = async (id, userId, deadline, isPlatformSup
 
   const isOwner = String(current.userId) === String(userId);
   const isAssignee = (current.assignedTo || []).some((item) => String(item) === String(userId));
-  let canReschedule = isPlatformSuperAdmin || isOwner || isAssignee;
+  let scopeCanManage = false;
 
-  if (!canReschedule && current.projectId) {
+  // Always validate current organization/workspace membership, even for owners and assignees.
+  if (current.projectId) {
     const access = await assertProjectAccess(current.projectId, userId);
-    canReschedule = access.superAdmin
+    scopeCanManage = access.superAdmin
       || ["owner", "admin"].includes(access.member?.role)
       || access.workspaceMember?.role === "manager"
       || String(access.project?.createdBy) === String(userId);
-  } else if (!canReschedule && current.workspaceId) {
+  } else if (current.workspaceId) {
     const access = await assertWorkspaceAccess(current.workspaceId, userId);
-    canReschedule = access.superAdmin
+    scopeCanManage = access.superAdmin
       || ["owner", "admin"].includes(access.member?.role)
       || access.workspaceMember?.role === "manager";
-  } else if (!canReschedule && current.organizationId) {
+  } else if (current.organizationId) {
     const access = await assertOrganizationAccess(current.organizationId, userId);
-    canReschedule = access.superAdmin || ["owner", "admin"].includes(access.member?.role);
+    scopeCanManage = access.superAdmin || ["owner", "admin"].includes(access.member?.role);
   }
+
+  const canReschedule = isPlatformSuperAdmin || isOwner || isAssignee || scopeCanManage;
 
   if (!canReschedule) {
     throw new ApiError(403, "Only the task owner, an assignee, or an organization/workspace manager can reschedule this task");
