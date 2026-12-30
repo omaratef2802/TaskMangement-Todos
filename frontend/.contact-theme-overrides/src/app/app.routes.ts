@@ -4,7 +4,10 @@ import {AuthComponent} from './auth.component';
 import {WorkspaceComponent} from './workspace.component';
 import {DashboardComponent,TaskListComponent} from './tasks.component';
 import {TaskDetailComponent} from './task-detail.component';
-import {CalendarComponent} from './calendar.component';
+import {AdvancedCalendarComponent} from './calendar-advanced.component';
+import {TaskToolsComponent} from './task-tools.component';
+import {ActivityFeedComponent} from './activity-feed.component';
+import {ChatComponent} from './chat.component';
 import {NotificationsComponent,TrashComponent} from './personal-pages.component';
 import {ProfileComponent} from './account-pages.component';
 import {ReviewQueueComponent} from './review-queue.component';
@@ -30,7 +33,10 @@ export const routes:Routes=[
   {path:'assigned',component:TaskListComponent,data:{mode:'assigned'}},
   {path:'assigned-by',component:TaskListComponent,data:{mode:'assignedBy'}},
   {path:'tasks/:id',component:TaskDetailComponent},
-  {path:'calendar',component:CalendarComponent},
+  {path:'calendar',component:AdvancedCalendarComponent},
+  {path:'chat',component:ChatComponent},
+  {path:'tools',component:TaskToolsComponent},
+  {path:'activity',component:ActivityFeedComponent},
   {path:'notifications',component:NotificationsComponent},
   {path:'trash',component:TrashComponent},
   {path:'profile',component:ProfileComponent},

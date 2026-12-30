@@ -16,6 +16,7 @@ import {UserAvatarComponent} from './core/user-avatar.component';
 <button type="button" class="side-search" data-cmdk><i class="bi bi-search"></i><span class="nav-text">{{i.t('search')}}</span><kbd class="nav-text">{{kbd}}</kbd></button>
 <nav class="side-nav">
 <a class="nav-link" routerLink="/app/notifications" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-bell"></i><span class="nav-text">{{i.t('notifications')}}</span>@if(unread()){<span class="nav-badge">{{unread()}}</span>}</a>
+<a class="nav-link" routerLink="/app/chat" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-chat-dots"></i><span class="nav-text">Chat</span></a>
 <a class="nav-link" routerLink="/app/assigned" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-inbox"></i><span class="nav-text">{{i.t('assignedToMe')}}</span></a>
 <a class="nav-link" routerLink="/app/reviews" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-clipboard-check"></i><span class="nav-text">{{i.t('reviewQueue')}}</span></a>
 <span class="nav-label">{{i.t('workspace')}}</span>
@@ -23,6 +24,8 @@ import {UserAvatarComponent} from './core/user-avatar.component';
 <a class="nav-link" routerLink="/app/tasks" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-list-task"></i><span class="nav-text">{{i.t('todo')}}</span></a>
 <a class="nav-link" routerLink="/app/assigned-by" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-send"></i><span class="nav-text">{{i.t('assignedByMe')}}</span></a>
 <a class="nav-link" routerLink="/app/calendar" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-calendar3"></i><span class="nav-text">{{i.t('calendar')}}</span></a>
+<a class="nav-link" routerLink="/app/tools" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-sliders"></i><span class="nav-text">Task tools</span></a>
+<a class="nav-link" routerLink="/app/activity" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-clock-history"></i><span class="nav-text">Activity log</span></a>
 <a class="nav-link" routerLink="/app/organizations" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-building"></i><span class="nav-text">{{i.t('organizations')}}</span></a>
 <button type="button" class="nav-label nav-fold" (click)="toggleLists()"><span class="nav-text">{{i.t('myLists')}}</span><i class="bi" [class.bi-chevron-down]="listsOpen()" [class.bi-chevron-right]="!listsOpen()"></i></button>
 @if(listsOpen()){
@@ -49,14 +52,14 @@ import {UserAvatarComponent} from './core/user-avatar.component';
 <nav class="tabbar"><a routerLink="/app" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}"><i class="bi bi-grid"></i><span>{{i.t('overview')}}</span></a><a routerLink="/app/tasks" routerLinkActive="active"><i class="bi bi-list-task"></i><span>{{i.t('todo')}}</span></a><a routerLink="/app/notifications" routerLinkActive="active"><i class="bi bi-bell"></i><span>{{i.t('notifications')}}</span>@if(unread()){<em></em>}</a><a routerLink="/app/calendar" routerLinkActive="active"><i class="bi bi-calendar3"></i><span>{{i.t('calendar')}}</span></a><button type="button" (click)="toggleMenu()"><i class="bi bi-three-dots"></i><span>{{i.t('more')}}</span></button></nav>
 <div class="toast-stack" aria-live="polite" aria-relevant="additions">
 @for(toast of toasts();track toast.id){<article class="app-toast">
-<button class="toast-open" (click)="openToast(toast)"><span class="toast-icon"><i class="bi bi-bell"></i></span><span class="toast-copy"><b>{{toast.title}}</b><small>{{toast.message}}</small><em>{{toast.todoId&&!['todo_unassigned','todo_deleted'].includes(toast.type)?i.t('openTask'):i.t('viewNotifications')}}</em></span></button>
+<button class="toast-open" (click)="openToast(toast)"><span class="toast-icon"><i class="bi bi-bell"></i></span><span class="toast-copy"><b>{{toast.title}}</b><small>{{toast.message}}</small><em>{{toast.conversationId?'Open chat':toast.todoId&&!['todo_unassigned','todo_deleted'].includes(toast.type)?i.t('openTask'):i.t('viewNotifications')}}</em></span></button>
 <button class="toast-dismiss" (click)="dismissToast(toast.id)" aria-label="Dismiss notification"><i class="bi bi-x-lg"></i></button>
 </article>}
 </div>
 </main></div>`})
 export class WorkspaceComponent implements OnInit,OnDestroy{
  private readonly api=inject(ApiService);private readonly socket=inject(SocketService);private readonly router=inject(Router);
- readonly theme=inject(ThemeService);readonly i=inject(I18nService);readonly profile=signal<User|null>(null);readonly unread=signal(0);readonly menuOpen=signal(false);readonly collapsed=signal(localStorage.getItem('tf_collapsed')==='1');readonly listsOpen=signal(localStorage.getItem('tf_lists')!=='0');readonly acctOpen=signal(false);readonly section=signal('');readonly kbd=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘K':'Ctrl K';private gPending=false;private routerSub?:Subscription;readonly categories=signal<{name:string;count:number}[]>([]);readonly toasts=signal<{id:number;notificationId:string;title:string;message:string;todoId:string|null;type:string}[]>([]);
+ readonly theme=inject(ThemeService);readonly i=inject(I18nService);readonly profile=signal<User|null>(null);readonly unread=signal(0);readonly menuOpen=signal(false);readonly collapsed=signal(localStorage.getItem('tf_collapsed')==='1');readonly listsOpen=signal(localStorage.getItem('tf_lists')!=='0');readonly acctOpen=signal(false);readonly section=signal('');readonly kbd=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘K':'Ctrl K';private gPending=false;private routerSub?:Subscription;readonly categories=signal<{name:string;count:number}[]>([]);readonly toasts=signal<{id:number;notificationId:string;title:string;message:string;todoId:string|null;conversationId:string|null;conversationOrganizationId:string|null;type:string}[]>([]);
  private categoriesSubscription?:Subscription;private notificationsChangedSubscription?:Subscription;private todoChangesSubscription?:Subscription;private notificationSubscription?:Subscription;private toastTimers=new Map<number,number>();private toastSequence=0;
  ngOnInit():void{const sync=()=>{this.section.set(this.router.url.split(/[?#]/)[0].split('/')[2]||'');this.acctOpen.set(false);};sync();this.routerSub=this.router.events.pipe(filter(e=>e instanceof NavigationEnd)).subscribe(sync);this.api.profile().subscribe({next:r=>this.profile.set(r.data),error:()=>this.logout()});this.refreshUnread();this.notificationsChangedSubscription=this.api.notificationsChanged$.subscribe(()=>this.refreshUnread());this.refreshCategories();this.categoriesSubscription=this.api.categoriesChanged$.subscribe(()=>this.refreshCategories());this.todoChangesSubscription=this.socket.todoChanged$.subscribe(event=>this.api.notifyTodoChanged(event));
  this.notificationSubscription=this.socket.notification$.subscribe(value=>{this.showNotification(value);this.refreshUnread();this.refreshCategories();});
@@ -66,19 +69,23 @@ export class WorkspaceComponent implements OnInit,OnDestroy{
   const notification=value as NotificationItem;
   if(!notification||typeof notification.title!=='string')return;
   const todoId=typeof notification.todoId==='object'&&notification.todoId?notification.todoId._id:typeof notification.todoId==='string'?notification.todoId:null;
+  const rawConversation=(notification as unknown as {conversationId?:string|{_id?:string;organizationId?:string|{_id?:string}}}).conversationId;
+  const conversationId=typeof rawConversation==='object'&&rawConversation?rawConversation._id||null:typeof rawConversation==='string'?rawConversation:null;
+  const rawOrganization=typeof rawConversation==='object'&&rawConversation?rawConversation.organizationId:null;
+  const conversationOrganizationId=typeof rawOrganization==='object'&&rawOrganization?rawOrganization._id||null:typeof rawOrganization==='string'?rawOrganization:null;
   const id=++this.toastSequence;
-  const toast={id,notificationId:notification._id||'',title:notification.title,message:notification.message||'You have a new update.',todoId,type:notification.type||'info'};
+  const toast={id,notificationId:notification._id||'',title:notification.title,message:notification.message||'You have a new update.',todoId,conversationId,conversationOrganizationId,type:notification.type||'info'};
   this.toasts.update(items=>[...items.slice(-3),toast]);
   const timer=window.setTimeout(()=>this.dismissToast(id),6500);
   this.toastTimers.set(id,timer);
  }
  dismissToast(id:number):void{const timer=this.toastTimers.get(id);if(timer)window.clearTimeout(timer);this.toastTimers.delete(id);this.toasts.update(items=>items.filter(item=>item.id!==id));}
- openToast(toast:{id:number;notificationId:string;todoId:string|null;type:string}):void{
+ openToast(toast:{id:number;notificationId:string;todoId:string|null;conversationId:string|null;conversationOrganizationId:string|null;type:string}):void{
   if(toast.notificationId)this.api.markNotificationRead(toast.notificationId).subscribe({next:()=>this.refreshUnread(),error:()=>undefined});
   this.dismissToast(toast.id);
-  if(toast.todoId&&!['todo_unassigned','todo_deleted'].includes(toast.type))this.router.navigate(['/app/tasks',toast.todoId]);else this.router.navigateByUrl('/app/notifications');
+  if(toast.conversationId)this.router.navigate(['/app/chat'],{queryParams:{organizationId:toast.conversationOrganizationId,conversationId:toast.conversationId}});else if(toast.todoId&&!['todo_unassigned','todo_deleted'].includes(toast.type))this.router.navigate(['/app/tasks',toast.todoId]);else this.router.navigateByUrl('/app/notifications');
  }
- sectionKey():string{const m:Record<string,string>={'':'overview',tasks:'todo',assigned:'assignedToMe','assigned-by':'assignedByMe',calendar:'calendar',notifications:'notifications',trash:'trash',reviews:'reviewQueue',organizations:'organizations',admin:'adminPanel',profile:'profile'};return m[this.section()]??'overview';}
+ sectionKey():string{const m:Record<string,string>={'':'overview',tasks:'todo',assigned:'assignedToMe','assigned-by':'assignedByMe',calendar:'calendar',chat:'chat',tools:'tools',activity:'activity',notifications:'notifications',trash:'trash',reviews:'reviewQueue',organizations:'organizations',admin:'adminPanel',profile:'profile'};return m[this.section()]??'overview';}
  toggleCollapse():void{const v=!this.collapsed();this.collapsed.set(v);try{localStorage.setItem('tf_collapsed',v?'1':'0');}catch{}}
  toggleLists():void{const v=!this.listsOpen();this.listsOpen.set(v);try{localStorage.setItem('tf_lists',v?'1':'0');}catch{}}
  @HostListener('document:keydown',['$event']) onKey(e:KeyboardEvent):void{const t=e.target as HTMLElement;if(e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable)return;

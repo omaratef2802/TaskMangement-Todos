@@ -19,7 +19,7 @@ export interface Todo{_id:string;type:TodoType;title:string;description:string;s
 export interface TodoStats{total:number;notStarted:number;inProgress:number;completed:number;overdue:number;priorities:{low:number;medium:number;high:number};assignments:{assignedToMe:number;assignedByMe:number;unassigned:number}}
 export interface TodoComment{_id:string;todoId:string;userId:User;text:string;createdAt:string;updatedAt:string}
 export interface TodoActivity{_id:string;todoId:string;actorId:User;action:string;details:Record<string,unknown>;createdAt:string}
-export interface NotificationItem{_id:string;title:string;message:string;type:string;isRead:boolean;createdAt:string;actorId?:User|null;todoId?:{_id:string;title:string}|null}
+export interface NotificationItem{_id:string;title:string;message:string;type:string;isRead:boolean;createdAt:string;actorId?:User|null;todoId?:{_id:string;title:string}|null;conversationId?:{_id:string;name?:string;type?:string;organizationId?:string|{_id:string}}|string|null;messageId?:{_id:string;text?:string}|string|null}
 export interface ListQuery{page?:number;limit?:number;sortBy?:'createdAt'|'updatedAt'|'deadline'|'title'|'status'|'priority';order?:'asc'|'desc';status?:TodoStatus;priority?:TodoPriority;type?:TodoType;category?:string;search?:string;overdue?:boolean;reviewStatus?:ReviewStatus;includeAssigned?:boolean;projectId?:string;workspaceId?:string}
 
 export interface ContactSubmission{name:string;email:string;subject:string;message:string;website?:string}
