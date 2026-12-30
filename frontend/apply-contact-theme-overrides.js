@@ -28,6 +28,21 @@ for (const relativePath of overrides) {
 console.log('Re-applied ' + overrides.length + ' preserved TaskFlow frontend files after source restoration.');
 
 
+// Keep preview deployments connected to their matching preview backend.
+if (process.env.VERCEL_ENV === 'preview') {
+  const environmentPath = path.join(__dirname, 'src', 'environments', 'environment.ts');
+  let environmentSource = fs.readFileSync(environmentPath, 'utf8');
+  const productionApiUrl = 'https://taskflow-backend-e-learmomg.vercel.app';
+  const previewApiUrl = 'https://taskflow-backend-git-fix-restore-production-a-0c65ff-e-learmomg.vercel.app';
+
+  if (environmentSource.includes(productionApiUrl)) {
+    environmentSource = environmentSource.split(productionApiUrl).join(previewApiUrl);
+    fs.writeFileSync(environmentPath, environmentSource);
+  } else if (!environmentSource.includes(previewApiUrl)) {
+    throw new Error('Could not point the TaskFlow preview frontend to its matching preview API.');
+  }
+}
+
 // Align public-page visuals with the Production theme after restoring the source archive.
 const publicNavbarPath = path.join(__dirname, 'src', 'app', 'public-navbar.component.ts');
 let publicNavbarSource = fs.readFileSync(publicNavbarPath, 'utf8');
