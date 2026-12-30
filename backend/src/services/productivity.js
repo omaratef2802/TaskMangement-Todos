@@ -83,7 +83,8 @@ const searchTasks = async (userId, query = {}) => {
     if (query.dueTo) {
       const to = new Date(query.dueTo);
       if (Number.isNaN(to.getTime())) throw new ApiError(400, "Invalid end date");
-      to.setHours(23, 59, 59, 999);
+      // Date-only filters include the full local calendar day; ISO timestamps stay exact.
+      if (!query.dueTo.includes("T")) to.setHours(23, 59, 59, 999);
       due.$lte = to;
     }
     filter.deadline = due;

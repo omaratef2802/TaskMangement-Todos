@@ -22,6 +22,7 @@ const {
   deleteTodo,
   clearTodo,
   updateTodo,
+  updateTodoDeadline,
   getDeletedTodos,
   restoreTodo,
   permanentlyDeleteTodo,
@@ -77,6 +78,7 @@ router.get("/AllTodoByTitle", auth, getTodoByTitle);
 router.get("/AllTodoByStatus", auth, getTodoByStatus);
 router.get("/todo/:id", auth, getTodoById);
 router.post("/addTodo", auth, createTodo);
+router.patch("/calendar/:id/deadline", auth, updateTodoDeadline);
 router.patch("/updateTodo/:id", auth, updateTodo);
 router.delete("/deleteTodo/:id", auth, deleteTodo);
 router.delete("/clearTodo", auth, clearTodo);

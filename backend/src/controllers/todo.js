@@ -19,6 +19,7 @@ const {
   deleteTodoService,
   clearTodosService,
   updateTodoService,
+  rescheduleTodoDeadlineService,
   getDeletedTodosService,
   restoreTodoService,
   permanentlyDeleteTodoService,
@@ -365,6 +366,26 @@ const clearTodo = async (req, res, next) => {
   }
 };
 
+const updateTodoDeadline = async (req, res, next) => {
+  try {
+    const todo = await rescheduleTodoDeadlineService(
+      req.params.id,
+      req.id,
+      req.body.deadline,
+      req.platformRole === "superAdmin",
+    );
+    await emitTodoChanged(todo._id, req.id, "deadline_rescheduled");
+    await notifyTodoParticipants(todo._id, req.id, {
+      type: "todo_updated",
+      title: "Task deadline updated",
+      message: `The deadline for "${todo.title}" was rescheduled.`,
+    });
+    res.status(200).json({ message: "Task deadline updated successfully", data: todo });
+  } catch (err) {
+    next(err);
+  }
+};
+
 const updateTodo = async (req, res, next) => {
   try {
     let previousStatus;
@@ -412,6 +433,7 @@ module.exports = {
   deleteTodo,
   clearTodo,
   updateTodo,
+  updateTodoDeadline,
   getDeletedTodos,
   restoreTodo,
   permanentlyDeleteTodo,
