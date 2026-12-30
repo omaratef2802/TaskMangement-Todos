@@ -4,15 +4,17 @@ const dbUser = require("../modules/dbUser");
 const ApiError = require("../utils/ApiError");
 const sendEmail = require("../utils/sendEmail");
 const { logTodoActivity } = require("./todoActivity");
-const { assertProjectAccess, assertWorkspaceAccess } = require("./organizations");
+const { assertProjectAccess, assertWorkspaceAccess, assertOrganizationAccess } = require("./organizations");
 
 const getProjectVisibilityFilter = async () => ({ organizationId: null });
 
 const ensureProjectMembership = async (todo, userId) => {
   const projectId = todo?.projectId?._id || todo?.projectId;
   const workspaceId = todo?.workspaceId?._id || todo?.workspaceId;
+  const organizationId = todo?.organizationId?._id || todo?.organizationId;
   if (projectId) await assertProjectAccess(projectId, userId);
   else if (workspaceId) await assertWorkspaceAccess(workspaceId, userId);
+  else if (organizationId) await assertOrganizationAccess(organizationId, userId);
 };
 
 
@@ -199,6 +201,9 @@ const createTodos = async (todo = {}, userId) => {
   if (todo.projectId !== undefined && todo.workspaceId !== undefined) {
     throw new ApiError(400, "Choose either a workspace or a project for this task");
   }
+  if (todo.organizationId !== undefined && (todo.projectId !== undefined || todo.workspaceId !== undefined)) {
+    throw new ApiError(400, "Choose an organization, workspace, or project scope for this task");
+  }
   if (todo.projectId !== undefined) {
     const { project, org, workspace } = await assertProjectAccess(todo.projectId, userId);
     todoData.projectId = project._id;
@@ -207,6 +212,9 @@ const createTodos = async (todo = {}, userId) => {
   } else if (todo.workspaceId !== undefined) {
     const { workspace, org } = await assertWorkspaceAccess(todo.workspaceId, userId);
     todoData.workspaceId = workspace._id;
+    todoData.organizationId = org._id;
+  } else if (todo.organizationId !== undefined) {
+    const { org } = await assertOrganizationAccess(todo.organizationId, userId);
     todoData.organizationId = org._id;
   }
 
@@ -298,7 +306,7 @@ const getTodoByIdService = async (id, userId, isAdmin = false) => {
   const isParticipant = String(todo.userId?._id || todo.userId) === String(userId)
     || (todo.assignedTo || []).some((item) => String(item?._id || item) === String(userId));
   if (!isAdmin) {
-    if (todo.projectId?._id || todo.workspaceId) await ensureProjectMembership(todo, userId);
+    if (todo.projectId?._id || todo.workspaceId || todo.organizationId) await ensureProjectMembership(todo, userId);
     else if (!isParticipant) throw new ApiError(404, "Todo not found");
   }
 
@@ -999,6 +1007,59 @@ const permanentlyDeleteTodoService = async (id, userId) => {
   return { message: "Todo permanently deleted" };
 };
 
+const rescheduleTodoDeadlineService = async (id, userId, deadline, isPlatformSuperAdmin = false) => {
+  if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid todo ID");
+  if (deadline === undefined || deadline === null || Number.isNaN(new Date(deadline).getTime())) {
+    throw new ApiError(400, "A valid task deadline is required");
+  }
+
+  const current = await dbTodo.findOne({ _id: id, deletedAt: null })
+    .select("userId assignedTo organizationId workspaceId projectId deadline");
+  if (!current) throw new ApiError(404, "Task not found");
+
+  const isOwner = String(current.userId) === String(userId);
+  const isAssignee = (current.assignedTo || []).some((item) => String(item) === String(userId));
+  let canReschedule = isPlatformSuperAdmin || isOwner || isAssignee;
+
+  if (!canReschedule && current.projectId) {
+    const access = await assertProjectAccess(current.projectId, userId);
+    canReschedule = access.superAdmin
+      || ["owner", "admin"].includes(access.member?.role)
+      || access.workspaceMember?.role === "manager"
+      || String(access.project?.createdBy) === String(userId);
+  } else if (!canReschedule && current.workspaceId) {
+    const access = await assertWorkspaceAccess(current.workspaceId, userId);
+    canReschedule = access.superAdmin
+      || ["owner", "admin"].includes(access.member?.role)
+      || access.workspaceMember?.role === "manager";
+  } else if (!canReschedule && current.organizationId) {
+    const access = await assertOrganizationAccess(current.organizationId, userId);
+    canReschedule = access.superAdmin || ["owner", "admin"].includes(access.member?.role);
+  }
+
+  if (!canReschedule) {
+    throw new ApiError(403, "Only the task owner, an assignee, or an organization/workspace manager can reschedule this task");
+  }
+
+  const nextDeadline = new Date(deadline);
+  const todo = await dbTodo.findOneAndUpdate(
+    { _id: id, deletedAt: null },
+    { $set: { deadline: nextDeadline } },
+    { new: true, runValidators: true },
+  ).populate("userId", "fname lname username image")
+    .populate("assignedTo", "fname lname username image")
+    .populate("workspaceId", "name key organizationId")
+    .populate("projectId", "name");
+
+  if (!todo) throw new ApiError(404, "Task not found");
+  await require("../modules/dbTodoReminder").deleteMany({ todoId: id });
+  await logTodoActivity(id, userId, "deadline_rescheduled", {
+    previousDeadline: current.deadline || null,
+    deadline: nextDeadline,
+  });
+  return todo;
+};
+
 const updateTodoService = async (id, userId, data = {}, isAdmin = false) => {
   if (!mongoose.isValidObjectId(id)) {
     throw new ApiError(400, "Invalid todo ID");
@@ -1078,5 +1139,6 @@ module.exports = {
   getDeletedTodosService,
   restoreTodoService,
   permanentlyDeleteTodoService,
+  rescheduleTodoDeadlineService,
   updateTodoService,
 };
