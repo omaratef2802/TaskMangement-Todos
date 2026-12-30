@@ -137,6 +137,6 @@ if (previousStart !== -1) {
   if (previousEnd === -1) throw new Error('TaskFlow theme override block is incomplete.');
   themeTargetCss = themeTargetCss.slice(0, previousStart) + themeTargetCss.slice(previousEnd + themeEndMarker.length);
 }
-themeTargetCss = themeTargetCss.trimEnd() + '\\n\\n' + themePolishCss + '\\n';
+themeTargetCss = themeTargetCss.trimEnd() + '\n\n' + themePolishCss + '\n';
 fs.writeFileSync(themeTargetPath, themeTargetCss);
 console.log('Applied TaskFlow live theme contrast and animation overrides to src/theme.css.');
