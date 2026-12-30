@@ -12,6 +12,7 @@ const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:4200")
 const productionFrontendOrigins = new Set([
   "https://taskflow-frontend-seven-lime.vercel.app",
   "https://taskflow-frontend-e-learmomg.vercel.app",
+  "https://taskflow-hub-app.vercel.app",
 ]);
 const isTaskFlowPreviewOrigin = (origin) =>
   /^https:\/\/taskflow-frontend-[a-z0-9-]+-e-learmomg\.vercel\.app$/i.test(origin || "");
