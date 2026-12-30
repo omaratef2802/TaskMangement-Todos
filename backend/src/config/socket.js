@@ -29,6 +29,11 @@ const leaveOrganizationPresence = async (socket, organizationId) => {
     { new: true },
   );
   if (updated && updated.connections.length === 0) {
+    const Organization = require("../modules/dbOrganization");
+    await Organization.updateOne(
+      { _id: key, "members.userId": socket.userId },
+      { $set: { "members.$.lastSeenAt": updated.lastSeenAt || new Date() } },
+    );
     await Presence.deleteOne({ ...filter, connections: { $size: 0 } });
   }
   await publishOrganizationPresence(key);
@@ -138,6 +143,11 @@ const initSocket = (httpServer) => {
         await Presence.updateOne(
           { organizationId, userId: socket.userId, connections: socket.id },
           { $set: { lastSeenAt: now, expiresAt: new Date(now.getTime() + PRESENCE_TTL_MS) } },
+        );
+        const Organization = require("../modules/dbOrganization");
+        await Organization.updateOne(
+          { _id: organizationId, "members.userId": socket.userId },
+          { $set: { "members.$.lastSeenAt": now } },
         );
       }
     });

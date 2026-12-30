@@ -8,7 +8,7 @@ const createNotification = async ({ userId, actorId = null, todoId = null, conve
   const populated = await notification.populate([
     { path: "actorId", select: "fname lname username image" },
     { path: "todoId", select: "title" },
-    { path: "conversationId", select: "name type" },
+    { path: "conversationId", select: "name type organizationId" },
     { path: "messageId", select: "text senderId" },
   ]);
   emitToUser(userId, "notification:new", populated);

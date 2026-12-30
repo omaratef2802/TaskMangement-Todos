@@ -10,6 +10,7 @@ const organizationSchema = new mongoose.Schema({
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "users", required: true },
     role: { type: String, enum: ["owner", "admin", "member"], default: "member" },
     joinedAt: { type: Date, default: Date.now },
+    lastSeenAt: { type: Date, default: null },
   }],
 }, { timestamps: true });
 

@@ -26,8 +26,23 @@ const scopeFilter = async (userId, query, includeAllInScope = true) => {
     const { workspace } = await assertWorkspaceAccess(query.workspaceId, userId);
     filter.workspaceId = workspace._id;
   } else if (query.organizationId) {
-    const { org } = await assertOrganizationAccess(query.organizationId, userId);
+    const { org, member, superAdmin } = await assertOrganizationAccess(query.organizationId, userId);
     filter.organizationId = org._id;
+    if (!superAdmin && !["owner", "admin"].includes(member?.role)) {
+      const Workspace = require("../modules/dbWorkspace");
+      const visibleWorkspaces = await Workspace.find({
+        organizationId: org._id,
+        archivedAt: null,
+        $or: [
+          { visibility: { $ne: "restricted" } },
+          { "members.userId": userId },
+        ],
+      }).select("_id");
+      filter.$or = [
+        { workspaceId: null },
+        { workspaceId: { $in: visibleWorkspaces.map((workspace) => workspace._id) } },
+      ];
+    }
   } else {
     filter.$or = [{ userId }, { assignedTo: userId }];
   }
@@ -68,6 +83,7 @@ const searchTasks = async (userId, query = {}) => {
     if (query.dueTo) {
       const to = new Date(query.dueTo);
       if (Number.isNaN(to.getTime())) throw new ApiError(400, "Invalid end date");
+      to.setHours(23, 59, 59, 999);
       due.$lte = to;
     }
     filter.deadline = due;

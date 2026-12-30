@@ -60,7 +60,7 @@ const listPeople = async (organizationId, userId) => {
         _id: String(user._id), fname: user.fname, lname: user.lname,
         username: user.username, image: user.image || "",
         isOnline: online.has(String(user._id)),
-        lastSeenAt: online.get(String(user._id)) || null,
+        lastSeenAt: online.get(String(user._id)) || member.lastSeenAt || null,
       };
     })
     .filter(Boolean)
@@ -188,7 +188,7 @@ const sendMessage = async (conversationId, userId, { text = "", replyTo = null }
   const otherParticipants = conversation.participantIds.map(String).filter((id) => id !== String(userId));
   const ordinaryRecipients = otherParticipants.filter((id) => !mentionIds.has(id));
   const { notifyUsers } = require("./notifications");
-  await Promise.all([
+  await Promise.allSettled([
     notifyUsers(ordinaryRecipients, {
       actorId: userId, type: "chat_message", title: "New chat message",
       message: cleanText.slice(0, 160) || "You received a file.",
@@ -224,7 +224,7 @@ const deleteMessage = async (conversationId, messageId, userId) => {
   if (!mongoose.isValidObjectId(messageId)) throw new ApiError(400, "Invalid message ID");
   const message = await Message.findOneAndUpdate(
     { _id: messageId, conversationId, senderId: userId, deletedAt: null },
-    { $set: { deletedAt: new Date(), text: "This message was deleted.", attachments: [] } },
+    { $set: { deletedAt: new Date(), text: "This message was deleted." } },
     { new: true },
   );
   if (!message) throw new ApiError(404, "Message not found or you cannot delete it");

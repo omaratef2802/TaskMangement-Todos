@@ -58,6 +58,7 @@ const planning = require("./routers/planning");
 const contact = require("./routers/contact");
 const chat = require("./routers/chat");
 const productivity = require("./routers/productivity");
+const savedViews = require("./routers/savedViews");
 
 app.use("/api/user", users);
 app.use("/api/todo", todos);
@@ -71,6 +72,7 @@ app.use("/api/planning", planning);
 app.use("/api/contact", contact);
 app.use("/api/chat", chat);
 app.use("/api/productivity", productivity);
+app.use("/api/productivity/views", savedViews);
 
 app.use((req, res, next) => {
   next(new ApiError(404, "Route not found"));
