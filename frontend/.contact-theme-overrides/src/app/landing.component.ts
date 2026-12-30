@@ -3,18 +3,19 @@ import {Component,OnInit,inject,signal} from '@angular/core';
 import {HttpErrorResponse} from '@angular/common/http';
 import {ApiService} from './core/api.service';
 import {User} from './core/models';
-import {ThemeService} from './core/theme.service';
 import {RouterLink} from '@angular/router';
+import {PublicNavbarComponent} from './public-navbar.component';
 
 type LandingSessionState='checking'|'authenticated'|'guest'|'unavailable';
 
 @Component({
  standalone:true,
  selector:'app-landing',
- imports:[CommonModule,RouterLink],
+ imports:[CommonModule,RouterLink,PublicNavbarComponent],
  template:`
 <main class="landing" (pointermove)="onPointerMove($event)">
- <nav class="public-nav"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>TaskFlow</span></a><div class="nav-links"><a routerLink="/">Home</a><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a></div><div class="nav-actions"><div class="theme-switch"><button type="button" aria-label="Light theme" [class.active]="theme.preference()==='light'" (click)="theme.set('light')"><i class="bi bi-sun"></i></button><button type="button" aria-label="Dark theme" [class.active]="theme.preference()==='dark'" (click)="theme.set('dark')"><i class="bi bi-moon-stars"></i></button><button type="button" aria-label="System theme" [class.active]="theme.preference()==='system'" (click)="theme.set('system')"><i class="bi bi-display"></i></button></div>@if(sessionState()==='checking'){<span class="session-status" aria-live="polite">Checking session...</span>}@else if(sessionState()==='authenticated'){<span class="welcome-back">Welcome back, {{currentUser()?.fname}}</span><a class="btn-primary" routerLink="/app">Open workspace <i class="bi bi-arrow-up-right"></i></a>}@else if(sessionState()==='guest'){<a class="login-link" routerLink="/login">Log in</a><a class="btn-primary" routerLink="/register">Get started <i class="bi bi-arrow-up-right"></i></a>}@else{<button type="button" class="session-retry" (click)="checkSession()">Retry session</button>}</div></nav>
+ <app-public-navbar activePage="home" [sessionState]="sessionState()" [firstName]="currentUser()?.fname || ''" (retry)="checkSession()"></app-public-navbar>
+
  <section class="hero">
   <div class="hero-copy"><span class="eyebrow"><i></i> PROJECTS, TEAMS & WORKFLOWS</span><h1>Make teamwork<br><span>flow naturally.</span></h1><p>Bring tasks, projects and people into one clear workspace. Keep everyone aligned, automate the routine and move work forward together.</p><div class="hero-actions">@if(sessionState()==='checking'){<span class="session-status" aria-live="polite">Checking your workspace...</span>}@else if(sessionState()==='authenticated'){<a class="btn-primary large" routerLink="/app">Continue to workspace <i class="bi bi-arrow-up-right"></i></a>}@else if(sessionState()==='guest'){<a class="btn-primary large" routerLink="/register">Start organizing <i class="bi bi-arrow-up-right"></i></a>}@else{<button type="button" class="session-retry" (click)="checkSession()">Retry session check</button>}<a class="secondary-link" routerLink="/about">Explore TaskFlow <i class="bi bi-arrow-right"></i></a></div><div class="hero-proof"><span><i class="bi bi-check-circle-fill"></i> Simple task management</span><span><i class="bi bi-check-circle-fill"></i> Team collaboration</span></div></div>
   <div class="hero-visual"><div class="glow"></div><div class="dashboard-card"><div class="dash-top"><div class="dash-brand"><span><i class="bi bi-check2"></i></span> TaskFlow</div><div class="dash-avatars"><i></i><i></i><i></i><b>+2</b></div></div><div class="dash-title"><div><small>WORKSPACE OVERVIEW</small><h3>Product launch</h3></div><span class="dash-menu"><i class="bi bi-three-dots"></i></span></div><div class="dash-stats"><div><small>Tasks completed</small><b>24 <em>+12%</em></b></div><div><small>Team progress</small><b>78%</b></div></div><div class="progress-line"><span></span></div><div class="board-columns"><div><label><i class="todo-dot"></i> To do <b>3</b></label><article><small>DESIGN</small><strong>Review onboarding flow</strong><footer><span>AM</span><time>Today</time></footer></article><article><small>PLANNING</small><strong>Prepare launch checklist</strong><footer><span>SA</span><time>Tomorrow</time></footer></article></div><div><label><i class="doing-dot"></i> In progress <b>2</b></label><article><small>DEVELOPMENT</small><strong>Build workspace overview</strong><footer><span>OA</span><time>Today</time></footer></article><article><small>CONTENT</small><strong>Update product copy</strong><footer><span>MK</span><time>Fri</time></footer></article></div><div><label><i class="done-dot"></i> Done <b>4</b></label><article><small>RESEARCH</small><strong>Collect user feedback</strong><footer><span>SA</span><time>Done</time></footer></article><article><small>DESIGN</small><strong>Approve color system</strong><footer><span>OA</span><time>Done</time></footer></article></div></div></div><div class="floating-workload"><span class="float-icon"><i class="bi bi-people"></i></span><div><small>TEAM WORKLOAD</small><b>Balanced this week</b></div><span class="float-check"><i class="bi bi-check-lg"></i></span></div><div class="floating-live"><i></i> 4 teammates online</div></div>
@@ -153,7 +154,6 @@ type LandingSessionState='checking'|'authenticated'|'guest'|'unavailable';
 })
 export class LandingComponent implements OnInit {
  readonly year=new Date().getFullYear();
- readonly theme=inject(ThemeService);
  private readonly api=inject(ApiService);
  readonly sessionState=signal<LandingSessionState>('checking');
  readonly currentUser=signal<User|null>(null);
