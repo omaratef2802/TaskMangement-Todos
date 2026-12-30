@@ -449,7 +449,7 @@ try {
   };
 
   setMetadataTag(
-    /<title>[\\s\\S]*?<\\/title>/,
+    /<title>[\s\S]*?<\/title>/,
     '<title>TaskFlow Hub — Organize work. Stay in flow.</title>',
     'document title',
   );
