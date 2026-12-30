@@ -12,6 +12,8 @@ const overrides = [
   'src/app/platform-admin.component.ts',
   'src/app/public-page.component.ts',
   'src/app/workspace.component.ts',
+  'src/app/personal-pages.component.ts',
+  'src/app/task-detail.component.ts',
 ];
 
 for (const relativePath of overrides) {
