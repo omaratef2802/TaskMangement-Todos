@@ -7,6 +7,7 @@ const overrides = [
   'src/app/contact-page.component.ts',
   'src/app/app.routes.ts',
   'src/app/core/api.service.ts',
+  'src/app/core/socket.service.ts',
   'src/app/core/models.ts',
   'src/app/landing.component.ts',
   'src/app/platform-admin.component.ts',
@@ -35,7 +36,7 @@ if (process.env.VERCEL_ENV === 'preview') {
   const environmentPath = path.join(__dirname, 'src', 'environments', 'environment.ts');
   let environmentSource = fs.readFileSync(environmentPath, 'utf8');
   const productionApiUrl = 'https://taskflow-backend-e-learmomg.vercel.app';
-  const previewApiUrl = 'https://taskflow-backend-git-fix-restore-production-a-0c65ff-e-learmomg.vercel.app';
+  const previewApiUrl = 'https://taskflow-backend-git-feature-taskflow-nine-fe-117a24-e-learmomg.vercel.app';
 
   if (environmentSource.includes(productionApiUrl)) {
     environmentSource = environmentSource.split(productionApiUrl).join(previewApiUrl);
