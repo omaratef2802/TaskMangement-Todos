@@ -14,6 +14,7 @@ const overrides = [
   'src/app/public-page.component.ts',
   'src/app/workspace.component.ts',
   'src/app/personal-pages.component.ts',
+  'src/app/calendar-advanced.component.ts',
   'src/app/task-detail.component.ts',
 ];
 
@@ -36,7 +37,7 @@ if (process.env.VERCEL_ENV === 'preview') {
   const environmentPath = path.join(__dirname, 'src', 'environments', 'environment.ts');
   let environmentSource = fs.readFileSync(environmentPath, 'utf8');
   const productionApiUrl = 'https://taskflow-backend-e-learmomg.vercel.app';
-  const previewApiUrl = 'https://taskflow-backend-git-feature-taskflow-nine-fe-117a24-e-learmomg.vercel.app';
+  const previewApiUrl = 'https://taskflow-backend-3a78avx13-e-learmomg.vercel.app';
 
   if (environmentSource.includes(productionApiUrl)) {
     environmentSource = environmentSource.split(productionApiUrl).join(previewApiUrl);
@@ -122,3 +123,20 @@ const latestPublicStyles = fs.readFileSync(publicStylesPath, 'utf8');
 if (latestPublicStyles.includes(unwantedWorkspaceStickyRule)) {
   fs.writeFileSync(publicStylesPath, latestPublicStyles.replace(unwantedWorkspaceStickyRule, ''));
 }
+
+// Append final theme overrides after restoring the source archive so Angular actually compiles them.
+const themePolishPath = path.join(__dirname, '.contact-theme-overrides', 'theme-polish.css');
+const themeTargetPath = path.join(__dirname, 'src', 'theme.css');
+const themeStartMarker = '/* TASKFLOW_THEME_POLISH_START */';
+const themeEndMarker = '/* TASKFLOW_THEME_POLISH_END */';
+const themePolishCss = fs.readFileSync(themePolishPath, 'utf8').trim();
+let themeTargetCss = fs.readFileSync(themeTargetPath, 'utf8');
+const previousStart = themeTargetCss.indexOf(themeStartMarker);
+if (previousStart !== -1) {
+  const previousEnd = themeTargetCss.indexOf(themeEndMarker, previousStart);
+  if (previousEnd === -1) throw new Error('TaskFlow theme override block is incomplete.');
+  themeTargetCss = themeTargetCss.slice(0, previousStart) + themeTargetCss.slice(previousEnd + themeEndMarker.length);
+}
+themeTargetCss = themeTargetCss.trimEnd() + '\n\n' + themePolishCss + '\n';
+fs.writeFileSync(themeTargetPath, themeTargetCss);
+console.log('Applied TaskFlow live theme contrast and animation overrides to src/theme.css.');
