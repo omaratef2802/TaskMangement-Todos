@@ -142,7 +142,7 @@ export class TaskToolsComponent{
    error:e=>{this.loading.set(false);this.error.set(e.error?.message||'Could not export tasks.');}
   });
  }
- private csvCell(value:string):string{const safe=/^\s*[=\-@]/.test(value)?"'"+value:value;return '"'+safe.replace(/"/g,'""')+'"';}
+ private csvCell(value:string):string{const safe=/^[\s\t\r]*[=+\-@]/.test(value)?"'"+value:value;return '"'+safe.replace(/"/g,'""')+'"';}
  private download(blob:Blob,name:string):void{const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=name;link.click();URL.revokeObjectURL(url);}
  importCsv(event:Event):void{
   const input=event.target as HTMLInputElement;const file=input.files?.[0];input.value='';if(!file)return;
