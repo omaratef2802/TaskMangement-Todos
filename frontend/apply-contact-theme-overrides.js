@@ -37,7 +37,7 @@ if (process.env.VERCEL_ENV === 'preview') {
   const environmentPath = path.join(__dirname, 'src', 'environments', 'environment.ts');
   let environmentSource = fs.readFileSync(environmentPath, 'utf8');
   const productionApiUrl = 'https://taskflow-backend-e-learmomg.vercel.app';
-  const previewApiUrl = 'https://taskflow-backend-git-feature-taskflow-nine-fe-117a24-e-learmomg.vercel.app';
+  const previewApiUrl = 'https://taskflow-backend-3a78avx13-e-learmomg.vercel.app';
 
   if (environmentSource.includes(productionApiUrl)) {
     environmentSource = environmentSource.split(productionApiUrl).join(previewApiUrl);
