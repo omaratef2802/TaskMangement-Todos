@@ -474,3 +474,21 @@ input:focus,select:focus,textarea:focus{border-color:var(--purple)!important;box
 
 /* Keep the authenticated workspace header present across nested app routes. */
 .app-shell .topbar{position:sticky;top:0;z-index:80}
+
+/* Make theme toolbar hover feedback clearer without changing the selected state. */
+.theme-toolbar button{
+  transition:background-color .16s ease,color .16s ease,box-shadow .16s ease;
+}
+.theme-toolbar button:not(.active):hover{
+  background:color-mix(in srgb,var(--purple) 13%,var(--surface));
+  color:var(--purple);
+}
+.theme-toolbar button.active:hover{
+  background:var(--surface);
+  color:var(--purple-dark);
+  box-shadow:0 1px 6px color-mix(in srgb,var(--purple) 22%,transparent),0 0 0 1px color-mix(in srgb,var(--purple) 18%,transparent);
+}
+.theme-toolbar button:focus-visible{
+  outline:2px solid color-mix(in srgb,var(--purple) 68%,transparent);
+  outline-offset:2px;
+}
