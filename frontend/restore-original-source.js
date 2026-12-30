@@ -441,103 +441,62 @@ try {
   const metadataPath = path.join(__dirname, 'src', 'index.html');
   let metadata = fs.readFileSync(metadataPath, 'utf8');
 
-  const setMetadataTag = (pattern, replacement, label) => {
-    if (!pattern.test(metadata)) {
-      throw new Error('Could not update TaskFlow Hub social metadata: missing ' + label);
+  const upsertMetadataTag = (pattern, replacement) => {
+    if (pattern.test(metadata)) {
+      metadata = metadata.replace(pattern, replacement);
+    } else {
+      metadata = metadata.replace('</head>', '  ' + replacement + '\\n</head>');
     }
-    metadata = metadata.replace(pattern, replacement);
   };
 
-  setMetadataTag(
-    /<title>[\s\S]*?<\/title>/,
+  upsertMetadataTag(
+    /<title>[\\s\\S]*?<\\/title>/,
     '<title>TaskFlow Hub — Organize work. Stay in flow.</title>',
-    'document title',
   );
-  setMetadataTag(
+  upsertMetadataTag(
     /<meta name="description"[^>]*>/,
     '<meta name="description" content="TaskFlow Hub brings your tasks, projects, calendar, and team collaboration together in one organized workspace.">',
-    'description',
   );
-  setMetadataTag(
+  upsertMetadataTag(
+    /<meta name="application-name"[^>]*>/,
+    '<meta name="application-name" content="TaskFlow Hub">',
+  );
+  upsertMetadataTag(
+    /<meta name="theme-color"[^>]*>/,
+    '<meta name="theme-color" content="#15102f">',
+  );
+  upsertMetadataTag(
+    /<meta name="robots"[^>]*>/,
+    '<meta name="robots" content="index, follow">',
+  );
+  upsertMetadataTag(
     /<link rel="canonical"[^>]*>/,
     '<link rel="canonical" href="https://taskflow-hub-app.vercel.app/">',
-    'canonical URL',
   );
-  setMetadataTag(
-    /<meta property="og:site_name"[^>]*>/,
-    '<meta property="og:site_name" content="TaskFlow Hub">',
-    'Open Graph site name',
-  );
-  setMetadataTag(
-    /<meta property="og:title"[^>]*>/,
-    '<meta property="og:title" content="TaskFlow Hub — Organize work. Stay in flow.">',
-    'Open Graph title',
-  );
-  setMetadataTag(
-    /<meta property="og:description"[^>]*>/,
-    '<meta property="og:description" content="Plan projects, manage tasks, coordinate with your team, and keep work moving with TaskFlow Hub.">',
-    'Open Graph description',
-  );
-  setMetadataTag(
-    /<meta property="og:url"[^>]*>/,
-    '<meta property="og:url" content="https://taskflow-hub-app.vercel.app/">',
-    'Open Graph URL',
-  );
-  setMetadataTag(
-    /<meta property="og:image"[^>]*>/,
-    '<meta property="og:image" content="https://taskflow-hub-app.vercel.app/og-image.jpg?v=3">',
-    'Open Graph image',
-  );
-  setMetadataTag(
-    /<meta property="og:image:secure_url"[^>]*>/,
-    '<meta property="og:image:secure_url" content="https://taskflow-hub-app.vercel.app/og-image.jpg?v=3">',
-    'secure Open Graph image URL',
-  );
-  setMetadataTag(
-    /<meta property="og:image:type"[^>]*>/,
-    '<meta property="og:image:type" content="image/jpeg">',
-    'Open Graph image type',
-  );
-  setMetadataTag(
-    /<meta property="og:image:width"[^>]*>/,
-    '<meta property="og:image:width" content="320">',
-    'Open Graph image width',
-  );
-  setMetadataTag(
-    /<meta property="og:image:height"[^>]*>/,
-    '<meta property="og:image:height" content="180">',
-    'Open Graph image height',
-  );
-  setMetadataTag(
-    /<meta property="og:image:alt"[^>]*>/,
-    '<meta property="og:image:alt" content="TaskFlow Hub — Organize work. Stay in flow. A modern workspace for tasks, projects, calendars, and team collaboration.">',
-    'Open Graph image alt text',
-  );
-  setMetadataTag(
-    /<meta name="twitter:card"[^>]*>/,
-    '<meta name="twitter:card" content="summary_large_image">',
-    'Twitter card type',
-  );
-  setMetadataTag(
-    /<meta name="twitter:title"[^>]*>/,
-    '<meta name="twitter:title" content="TaskFlow Hub — Organize work. Stay in flow.">',
-    'Twitter title',
-  );
-  setMetadataTag(
-    /<meta name="twitter:description"[^>]*>/,
-    '<meta name="twitter:description" content="Plan projects, manage tasks, coordinate with your team, and keep work moving with TaskFlow Hub.">',
-    'Twitter description',
-  );
-  setMetadataTag(
-    /<meta name="twitter:image"[^>]*>/,
-    '<meta name="twitter:image" content="https://taskflow-hub-app.vercel.app/og-image.jpg?v=3">',
-    'Twitter image',
-  );
-  setMetadataTag(
-    /<meta name="twitter:image:alt"[^>]*>/,
-    '<meta name="twitter:image:alt" content="TaskFlow Hub productivity workspace preview">',
-    'Twitter image alt text',
-  );
+
+  const socialMetadata = [
+    [/\<meta property="og:type"[^>]*\>/, '<meta property="og:type" content="website">'],
+    [/\<meta property="og:site_name"[^>]*\>/, '<meta property="og:site_name" content="TaskFlow Hub">'],
+    [/\<meta property="og:title"[^>]*\>/, '<meta property="og:title" content="TaskFlow Hub — Organize work. Stay in flow.">'],
+    [/\<meta property="og:description"[^>]*\>/, '<meta property="og:description" content="Plan projects, manage tasks, coordinate with your team, and keep work moving with TaskFlow Hub.">'],
+    [/\<meta property="og:url"[^>]*\>/, '<meta property="og:url" content="https://taskflow-hub-app.vercel.app/">'],
+    [/\<meta property="og:image"[^>]*\>/, '<meta property="og:image" content="https://taskflow-hub-app.vercel.app/og-image.jpg?v=3">'],
+    [/\<meta property="og:image:secure_url"[^>]*\>/, '<meta property="og:image:secure_url" content="https://taskflow-hub-app.vercel.app/og-image.jpg?v=3">'],
+    [/\<meta property="og:image:type"[^>]*\>/, '<meta property="og:image:type" content="image/jpeg">'],
+    [/\<meta property="og:image:width"[^>]*\>/, '<meta property="og:image:width" content="320">'],
+    [/\<meta property="og:image:height"[^>]*\>/, '<meta property="og:image:height" content="180">'],
+    [/\<meta property="og:image:alt"[^>]*\>/, '<meta property="og:image:alt" content="TaskFlow Hub — Organize work. Stay in flow. A modern workspace for tasks, projects, calendars, and team collaboration.">'],
+    [/\<meta property="og:locale"[^>]*\>/, '<meta property="og:locale" content="en_US">'],
+    [/\<meta name="twitter:card"[^>]*\>/, '<meta name="twitter:card" content="summary_large_image">'],
+    [/\<meta name="twitter:title"[^>]*\>/, '<meta name="twitter:title" content="TaskFlow Hub — Organize work. Stay in flow.">'],
+    [/\<meta name="twitter:description"[^>]*\>/, '<meta name="twitter:description" content="Plan projects, manage tasks, coordinate with your team, and keep work moving with TaskFlow Hub.">'],
+    [/\<meta name="twitter:image"[^>]*\>/, '<meta name="twitter:image" content="https://taskflow-hub-app.vercel.app/og-image.jpg?v=3">'],
+    [/\<meta name="twitter:image:alt"[^>]*\>/, '<meta name="twitter:image:alt" content="TaskFlow Hub productivity workspace preview">'],
+  ];
+
+  for (const [pattern, replacement] of socialMetadata) {
+    upsertMetadataTag(pattern, replacement);
+  }
 
   fs.writeFileSync(metadataPath, metadata);
 
