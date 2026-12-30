@@ -134,7 +134,7 @@ export class AdvancedCalendarComponent{
   const range=this.visibleDates();const from=new Date(range[0]);from.setHours(0,0,0,0);
   const to=new Date(range[range.length-1]);to.setHours(23,59,59,999);
   const query:Record<string,string|number|undefined|null>={page:1,limit:100,sortBy:'deadline',order:'asc',dueFrom:from.toISOString(),dueTo:to.toISOString()};
-  if(this.organizationId())query.organizationId=this.organizationId();
+  if(this.organizationId())query['organizationId']=this.organizationId();
   this.features.searchTasks(query).subscribe({
    next:first=>{
     const totalPages=first.data.pagination?.totalPages||1;const pages=Math.min(totalPages,10);
@@ -186,4 +186,5 @@ export class AdvancedCalendarComponent{
   });
  }
  openTask(task:CalendarTask,event:Event):void{event.stopPropagation();this.router.navigate(['/app/tasks',task._id]);}
+ statusLabel(status:string):string{return status==='done'?'Completed':status==='in-progress'?'In progress':'Not started';}
 }
