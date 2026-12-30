@@ -33,6 +33,8 @@ const getNotifications = async (req, res, next) => {
         .find(filter)
         .populate("actorId", "fname lname username image")
         .populate("todoId", "title")
+        .populate("conversationId", "name type organizationId")
+        .populate("messageId", "text senderId")
         .sort({ createdAt: -1 })
         .skip(p.skip)
         .limit(p.limit),

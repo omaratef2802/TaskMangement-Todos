@@ -2,12 +2,14 @@ const dbNotification = require("../modules/dbNotification");
 const dbTodo = require("../modules/dbTodos");
 const { emitToUser } = require("../config/socket");
 
-const createNotification = async ({ userId, actorId = null, todoId = null, type, title, message }) => {
+const createNotification = async ({ userId, actorId = null, todoId = null, conversationId = null, messageId = null, type, title, message }) => {
   if (!userId || (actorId && String(userId) === String(actorId))) return null;
-  const notification = await dbNotification.create({ userId, actorId, todoId, type, title, message });
+  const notification = await dbNotification.create({ userId, actorId, todoId, conversationId, messageId, type, title, message });
   const populated = await notification.populate([
     { path: "actorId", select: "fname lname username image" },
     { path: "todoId", select: "title" },
+    { path: "conversationId", select: "name type organizationId" },
+    { path: "messageId", select: "text senderId" },
   ]);
   emitToUser(userId, "notification:new", populated);
   return populated;
