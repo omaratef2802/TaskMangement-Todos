@@ -6,6 +6,8 @@ import {User} from './core/models';
 import {ThemeService} from './core/theme.service';
 import {RouterLink} from '@angular/router';
 
+type LandingSessionState='checking'|'authenticated'|'guest'|'unavailable';
+
 @Component({
  standalone:true,
  selector:'app-landing',
@@ -149,7 +151,6 @@ import {RouterLink} from '@angular/router';
 
 `]
 })
-type LandingSessionState='checking'|'authenticated'|'guest'|'unavailable';
 export class LandingComponent implements OnInit {
  readonly year=new Date().getFullYear();
  readonly theme=inject(ThemeService);

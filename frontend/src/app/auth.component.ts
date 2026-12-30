@@ -2,11 +2,9 @@ import {CommonModule} from '@angular/common';
 import {Component,OnInit,inject,signal} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {FormBuilder,ReactiveFormsModule,Validators} from '@angular/forms';
-import {Router,RouterLink} from '@angular/router';
+import {Router} from '@angular/router';
 import {ApiService} from './core/api.service';
-import {Observable} from 'rxjs';
-import {ApiResponse,User} from './core/models';
-@Component({standalone:true,selector:'app-auth',imports:[CommonModule,ReactiveFormsModule,RouterLink],template:`
+@Component({standalone:true,selector:'app-auth',imports:[CommonModule,ReactiveFormsModule],template:`
 <main class="auth-page"><section class="auth-art"><a class="brand"><span class="brand-mark"><i class="bi bi-check2"></i></span> TaskFlow</a><div><span class="eyebrow light">YOUR WORKSPACE, IN FLOW</span><h1>Make space for<br><em>great work.</em></h1><p>Plan clearly, work together, and move every task forward.</p></div><small>A calmer way to get things done.</small></section><section class="auth-panel"><div class="auth-card"><a class="brand mobile-brand"><span class="brand-mark"><i class="bi bi-check2"></i></span> TaskFlow</a>
 @if(mode()==='login'||mode()==='register'){<span class="eyebrow">{{mode()==='login'?'WELCOME BACK':'GET STARTED'}}</span><h2>{{mode()==='login'?'Sign in to your workspace':'Create your account'}}</h2><p class="muted">{{mode()==='login'?'Enter your details to continue.':'Create your personal workspace account.'}}</p>
 <form [formGroup]="accountForm" (ngSubmit)="submitAccount()">
@@ -31,7 +29,47 @@ export class AuthComponent implements OnInit{
  ngOnInit():void{const mode=this.route.snapshot.data['mode'];if(mode==='register'||mode==='forgot')this.mode.set(mode);this.updateAccountValidators();}
  switchMode():void{this.mode.update(v=>v==='login'?'register':'login');this.updateAccountValidators();this.error.set('');this.success.set('');}
  private updateAccountValidators():void{for(const key of ['fname','lname','username'] as const){const control=this.accountForm.controls[key];if(this.mode()==='register')control.setValidators([Validators.required,key==='username'?Validators.minLength(5):Validators.minLength(3)]);else control.clearValidators();control.updateValueAndValidity();}}
- submitAccount():void{if(this.accountForm.invalid)return;this.busy.set(true);this.error.set('');const v=this.accountForm.getRawValue();const req:Observable<ApiResponse<string|User>>=this.mode()==='login'?this.api.login(v.mail,v.password):this.api.register(v);req.subscribe({next:r=>{this.busy.set(false);if(this.mode()==='register'){this.mode.set('login');this.updateAccountValidators();this.success.set('Account created successfully. Sign in to continue.');return;}sessionStorage.setItem('todos_access_token',r.data as string);this.router.navigateByUrl('/app');},error:e=>{this.busy.set(false);this.error.set(e.error?.message||'Unable to continue. Please try again.');}});}
+ submitAccount():void{
+  if(this.accountForm.invalid||this.busy())return;
+  this.busy.set(true);
+  this.error.set('');
+  this.success.set('');
+  const v=this.accountForm.getRawValue();
+
+  if(this.mode()==='register'){
+   this.api.register(v).subscribe({
+    next:()=>{
+     this.api.login(v.mail,v.password).subscribe({
+      next:response=>this.completeSignIn(response.data),
+      error:()=>{
+       this.busy.set(false);
+       this.mode.set('login');
+       this.updateAccountValidators();
+       this.success.set('Account created successfully. Please sign in to continue.');
+      }
+     });
+    },
+    error:e=>{
+     this.busy.set(false);
+     this.error.set(e.error?.message||'Unable to create your account. Please try again.');
+    }
+   });
+   return;
+  }
+
+  this.api.login(v.mail,v.password).subscribe({
+   next:response=>this.completeSignIn(response.data),
+   error:e=>{
+    this.busy.set(false);
+    this.error.set(e.error?.message||'Unable to sign in. Please try again.');
+   }
+  });
+ }
+ private completeSignIn(token:string):void{
+  sessionStorage.setItem('todos_access_token',token);
+  this.busy.set(false);
+  this.router.navigateByUrl('/app');
+ }
  sendOtp():void{if(this.emailForm.invalid)return;this.busy.set(true);this.error.set('');this.api.forgotPassword(this.emailForm.controls.mail.value).subscribe({next:r=>{this.resetToken=r.data as string;this.busy.set(false);this.mode.set('otp');},error:e=>{this.busy.set(false);this.error.set(e.error?.message||'Could not send verification code.');}});}
  verifyOtp():void{if(this.otpForm.invalid)return;this.busy.set(true);this.error.set('');this.api.verifyOtp(this.otpForm.controls.otp.value,this.resetToken).subscribe({next:r=>{this.resetToken=r.data as string;this.busy.set(false);this.mode.set('reset');},error:e=>{this.busy.set(false);this.error.set(e.error?.message||'Invalid verification code.');}});}
  resetPassword():void{const v=this.resetForm.getRawValue();if(this.resetForm.invalid)return;if(v.password!==v.confirm){this.error.set('Passwords do not match.');return;}this.busy.set(true);this.error.set('');this.api.resetPassword(v.password,this.resetToken).subscribe({next:()=>{this.busy.set(false);this.mode.set('login');this.success.set('Password changed. You can sign in now.');},error:e=>{this.busy.set(false);this.error.set(e.error?.message||'Could not reset password.');}});}
