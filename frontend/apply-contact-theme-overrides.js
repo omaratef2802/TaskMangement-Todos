@@ -4,7 +4,6 @@ const path = require('node:path');
 const overrides = [
   'src/app/app.component.ts',
   'src/app/public-navbar.component.ts',
-  'src/app/auth.component.ts',
   'src/app/contact-page.component.ts',
   'src/app/app.routes.ts',
   'src/app/core/api.service.ts',
@@ -13,8 +12,6 @@ const overrides = [
   'src/app/platform-admin.component.ts',
   'src/app/public-page.component.ts',
   'src/app/workspace.component.ts',
-  'src/styles.css',
-  'src/theme.css',
 ];
 
 for (const relativePath of overrides) {
@@ -30,6 +27,21 @@ for (const relativePath of overrides) {
 
 console.log('Re-applied ' + overrides.length + ' preserved TaskFlow frontend files after source restoration.');
 
+
+// Keep preview deployments connected to their matching preview backend.
+if (process.env.VERCEL_ENV === 'preview') {
+  const environmentPath = path.join(__dirname, 'src', 'environments', 'environment.ts');
+  let environmentSource = fs.readFileSync(environmentPath, 'utf8');
+  const productionApiUrl = 'https://taskflow-backend-e-learmomg.vercel.app';
+  const previewApiUrl = 'https://taskflow-backend-git-fix-restore-production-a-0c65ff-e-learmomg.vercel.app';
+
+  if (environmentSource.includes(productionApiUrl)) {
+    environmentSource = environmentSource.split(productionApiUrl).join(previewApiUrl);
+    fs.writeFileSync(environmentPath, environmentSource);
+  } else if (!environmentSource.includes(previewApiUrl)) {
+    throw new Error('Could not point the TaskFlow preview frontend to its matching preview API.');
+  }
+}
 
 // Align public-page visuals with the Production theme after restoring the source archive.
 const publicNavbarPath = path.join(__dirname, 'src', 'app', 'public-navbar.component.ts');
@@ -50,12 +62,15 @@ let publicStyles = fs.readFileSync(publicStylesPath, 'utf8');
 if (!publicStyles.includes(publicThemeMarker)) {
   const publicThemeCss = [
     publicThemeMarker,
+    '.tf-pointer-aura{position:fixed;left:0;top:0;width:clamp(300px,34vw,520px);aspect-ratio:1;border-radius:50%;pointer-events:none;z-index:9999;opacity:0;transform:translate3d(-1200px,-1200px,0) translate(-50%,-50%);background:radial-gradient(circle,rgba(45,226,192,.19) 0%,rgba(45,226,192,.105) 26%,rgba(91,140,255,.055) 47%,transparent 72%);filter:blur(14px);mix-blend-mode:screen;will-change:transform;transition:opacity .16s ease}',
+    '.tf-pointer-aura.is-visible{opacity:.9}',
+    '@media(pointer:coarse){.tf-pointer-aura{display:none}}',
+    '@media(prefers-reduced-motion:reduce){.tf-pointer-aura{display:none}}',
     'app-root main.landing,app-root main.public-page,app-root main.contact-page{width:100%;max-width:1440px;margin-inline:auto}',
     'app-root main.landing{position:relative;isolation:isolate;min-height:100vh;padding:0 5.2%;overflow:clip;background:var(--page);color:var(--ink)}',
     'app-root main.public-page{overflow:clip}',
     'app-root main.contact-page{position:relative;isolation:isolate;min-height:100vh;padding:0 5.2%;overflow:clip;background:var(--page);color:var(--ink)}',
     'app-root main.landing::before,app-root main.contact-page::before{content:\"\";position:absolute;inset:-14%;z-index:0;pointer-events:none;filter:blur(38px);opacity:.82;background:radial-gradient(42vw 42vw at 8% 9%,color-mix(in srgb,var(--a1) 24%,transparent),transparent 65%),radial-gradient(40vw 40vw at 82% 18%,color-mix(in srgb,var(--a2) 24%,transparent),transparent 66%),radial-gradient(38vw 38vw at 67% 90%,color-mix(in srgb,var(--a4) 17%,transparent),transparent 68%);animation:tf-public-ambient 22s ease-in-out infinite alternate}',
-    'app-root main.landing::after,app-root main.contact-page::after{content:\"\";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(520px circle at var(--tf-pointer-x,50%) var(--tf-pointer-y,32%),color-mix(in srgb,var(--a1) 17%,transparent),transparent 72%)}',
     '@keyframes tf-public-ambient{0%{transform:translate3d(-2%,-1%,0) scale(1)}50%{transform:translate3d(2%,2%,0) scale(1.07)}100%{transform:translate3d(-1%,3%,0) scale(1.02)}}',
     'app-root main.landing>section,app-root main.landing>footer,app-root main.contact-page>section,app-root main.contact-page>footer{position:relative;z-index:1}',
     'app-root main.landing>app-public-navbar,app-root main.public-page>app-public-navbar,app-root main.contact-page>app-public-navbar{position:sticky;top:0;z-index:100}',

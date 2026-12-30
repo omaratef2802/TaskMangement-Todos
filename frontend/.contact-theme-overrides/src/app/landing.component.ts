@@ -13,7 +13,7 @@ type LandingSessionState='checking'|'authenticated'|'guest'|'unavailable';
  selector:'app-landing',
  imports:[CommonModule,RouterLink,PublicNavbarComponent],
  template:`
-<main class="landing" (pointermove)="onPointerMove($event)">
+<main class="landing">
  <app-public-navbar activePage="home" [sessionState]="sessionState()" [firstName]="currentUser()?.fname || ''" (retry)="checkSession()"></app-public-navbar>
 
  <section class="hero">
@@ -75,7 +75,6 @@ type LandingSessionState='checking'|'authenticated'|'guest'|'unavailable';
 
 /* Public Home only: Aurora layers, pointer-follow glow and floating motion */
 .landing{position:relative;isolation:isolate;background:radial-gradient(ellipse at 5% 8%,color-mix(in srgb,#2de2c0 18%,transparent),transparent 34%),radial-gradient(ellipse at 78% 18%,color-mix(in srgb,#5b8cff 18%,transparent),transparent 38%),radial-gradient(ellipse at 68% 94%,color-mix(in srgb,#ff5fa8 12%,transparent),transparent 38%),var(--page);color:var(--ink)}
-.landing::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(520px circle at var(--tf-pointer-x,50%) var(--tf-pointer-y,30%),rgba(45,226,192,.17),transparent 70%);transition:background .12s ease-out}
 .landing>*{position:relative;z-index:1}
 .hero-visual{isolation:isolate}
 .hero-visual::before,.hero-visual::after{content:"";position:absolute;z-index:0;left:50%;top:50%;width:min(82%,520px);aspect-ratio:1;border:1px solid rgba(45,226,192,.13);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 34px rgba(45,226,192,.025),0 0 0 82px rgba(108,105,235,.035);animation:tf-orbit 28s linear infinite}
@@ -171,5 +170,4 @@ export class LandingComponent implements OnInit {
    }
   });
  }
- onPointerMove(event:PointerEvent):void{const el=event.currentTarget as HTMLElement;const rect=el.getBoundingClientRect();if(!rect.width||!rect.height)return;const x=Math.max(0,Math.min(100,((event.clientX-rect.left)/rect.width)*100));const y=Math.max(0,Math.min(100,((event.clientY-rect.top)/rect.height)*100));el.style.setProperty('--tf-pointer-x',x+'%');el.style.setProperty('--tf-pointer-y',y+'%');}
 }
