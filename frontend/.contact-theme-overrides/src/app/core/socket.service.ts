@@ -1,7 +1,7 @@
 import {Injectable,signal} from '@angular/core';
 import {Subject} from 'rxjs';
 import {io,Socket} from 'socket.io-client';
-import {environment} from '../../../environments/environment';
+import {environment} from '../../environments/environment';
 
 @Injectable({providedIn:'root'})
 export class SocketService{

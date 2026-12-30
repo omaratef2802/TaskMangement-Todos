@@ -31,7 +31,7 @@ export class NotificationsComponent implements OnInit,OnDestroy{
  remove(n:NotificationItem):void{this.api.deleteNotification(n._id).subscribe({next:()=>{this.load();this.api.notifyNotificationsChanged();}});}
  clear():void{if(!confirm('Delete all your notifications?'))return;this.api.clearNotifications().subscribe({next:()=>{this.load();this.api.notifyNotificationsChanged();}});}
 }
-@Component({standalone:true,selector:'app-trash',imports:[CommonModule,DatePipe,RouterLink],template:`
+@Component({standalone:true,selector:'app-trash',imports:[CommonModule,DatePipe],template:`
 <div class="page-heading"><div><span class="eyebrow">RECOVER YOUR WORK</span><h1>Trash</h1><p class="muted">Deleted tasks stay here until you restore or permanently remove them.</p></div></div>
 <section class="surface"><div class="surface-head"><div><h3>Recently deleted</h3><p class="muted">{{tasks().length}} tasks in trash</p></div></div>@if(loading()){<div class="empty-state">Loading trash…</div>}@else{@for(t of tasks();track t._id){<article class="task-row"><div class="task-copy"><b>{{t.title}}</b><p>{{t.description||'No description'}}</p><small>Deleted task · Created {{t.createdAt|date:'mediumDate'}}</small></div><button class="btn-secondary small" (click)="restore(t)">Restore</button><button class="text-button danger" (click)="remove(t)">Delete forever</button></article>}@if(!tasks().length){<div class="empty-state"><i class="bi bi-trash3"></i><h3>Trash is empty</h3><p>Tasks you delete will appear here.</p></div>}}</section>`})
 export class TrashComponent implements OnInit{

@@ -1,5 +1,5 @@
 import {CommonModule,DatePipe} from '@angular/common';
-import {Component,OnDestroy,OnInit,inject,signal} from '@angular/core';
+import {Component,OnDestroy,OnInit,computed,inject,signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute} from '@angular/router';
 import {Subscription} from 'rxjs';
@@ -62,7 +62,7 @@ import {ChatConversation,ChatMessage,ChatPerson,TaskFlowFeaturesService} from '.
       <form class="composer" (ngSubmit)="sendMessage()">
        <div class="mention-suggestions">@for(person of mentionSuggestions();track person._id){<button type="button" (click)="insertMention(person)">@{{person.username}} <small>{{person.fname}} {{person.lname}}</small></button>}</div>
        <textarea [(ngModel)]="draftText" name="draft" rows="2" maxlength="4000" placeholder="Write a message… Use @ to mention a teammate." (input)="onDraftInput()" (keydown)="onComposerKey($event)"></textarea>
-       <div class="composer-bottom"><label class="attach-btn"><i class="bi bi-paperclip"></i><span>Attach</span><input type="file" multiple (change)="selectFiles($event)" hidden></label><small>{{files().length}}/5 files selected</small><button class="send-btn" type="submit" [disabled]="sending()||(!draft.trim()&&!files().length)">{{sending()?'Sending…':'Send'}} <i class="bi bi-send"></i></button></div>
+       <div class="composer-bottom"><label class="attach-btn"><i class="bi bi-paperclip"></i><span>Attach</span><input type="file" multiple (change)="selectFiles($event)" hidden></label><small>{{files().length}}/5 files selected</small><button class="send-btn" type="submit" [disabled]="sending()||(!draftText.trim()&&!files().length)">{{sending()?'Sending…':'Send'}} <i class="bi bi-send"></i></button></div>
        @if(files().length){<div class="file-list">@for(file of files();track file.name){<span>{{file.name}} <button type="button" (click)="removeFile(file)">×</button></span>}</div>}
       </form>
      }@else{<div class="empty-state"><i class="bi bi-chat-square-text"></i><b>Select a conversation</b><span>Pick a teammate or create a group to start chatting.</span></div>}
@@ -82,6 +82,7 @@ export class ChatComponent implements OnInit,OnDestroy{
  readonly organizations=signal<Organization[]>([]);
  readonly people=signal<ChatPerson[]>([]);
  readonly conversations=signal<ChatConversation[]>([]);
+ readonly selectedConversation=computed(()=>this.conversations().find(item=>item._id===this.selectedConversationId())||null);
  readonly messages=signal<ChatMessage[]>([]);
  readonly organizationId=signal('');
  readonly selectedConversationId=signal('');
