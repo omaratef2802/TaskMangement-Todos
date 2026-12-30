@@ -445,12 +445,12 @@ try {
     if (pattern.test(metadata)) {
       metadata = metadata.replace(pattern, replacement);
     } else {
-      metadata = metadata.replace('</head>', '  ' + replacement + '\\n</head>');
+      metadata = metadata.replace('</head>', '  ' + replacement + '\n</head>');
     }
   };
 
   upsertMetadataTag(
-    /<title>[\\s\\S]*?<\\/title>/,
+    /<title>[\s\S]*?<\/title>/,
     '<title>TaskFlow Hub — Organize work. Stay in flow.</title>',
   );
   upsertMetadataTag(
