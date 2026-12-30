@@ -4,7 +4,6 @@ const path = require('node:path');
 const overrides = [
   'src/app/app.component.ts',
   'src/app/public-navbar.component.ts',
-  'src/app/auth.component.ts',
   'src/app/contact-page.component.ts',
   'src/app/app.routes.ts',
   'src/app/core/api.service.ts',
@@ -13,8 +12,6 @@ const overrides = [
   'src/app/platform-admin.component.ts',
   'src/app/public-page.component.ts',
   'src/app/workspace.component.ts',
-  'src/styles.css',
-  'src/theme.css',
 ];
 
 for (const relativePath of overrides) {
@@ -55,7 +52,6 @@ if (!publicStyles.includes(publicThemeMarker)) {
     'app-root main.public-page{overflow:clip}',
     'app-root main.contact-page{position:relative;isolation:isolate;min-height:100vh;padding:0 5.2%;overflow:clip;background:var(--page);color:var(--ink)}',
     'app-root main.landing::before,app-root main.contact-page::before{content:\"\";position:absolute;inset:-14%;z-index:0;pointer-events:none;filter:blur(38px);opacity:.82;background:radial-gradient(42vw 42vw at 8% 9%,color-mix(in srgb,var(--a1) 24%,transparent),transparent 65%),radial-gradient(40vw 40vw at 82% 18%,color-mix(in srgb,var(--a2) 24%,transparent),transparent 66%),radial-gradient(38vw 38vw at 67% 90%,color-mix(in srgb,var(--a4) 17%,transparent),transparent 68%);animation:tf-public-ambient 22s ease-in-out infinite alternate}',
-    'app-root main.landing::after,app-root main.contact-page::after{content:\"\";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(520px circle at var(--tf-pointer-x,50%) var(--tf-pointer-y,32%),color-mix(in srgb,var(--a1) 17%,transparent),transparent 72%)}',
     '@keyframes tf-public-ambient{0%{transform:translate3d(-2%,-1%,0) scale(1)}50%{transform:translate3d(2%,2%,0) scale(1.07)}100%{transform:translate3d(-1%,3%,0) scale(1.02)}}',
     'app-root main.landing>section,app-root main.landing>footer,app-root main.contact-page>section,app-root main.contact-page>footer{position:relative;z-index:1}',
     'app-root main.landing>app-public-navbar,app-root main.public-page>app-public-navbar,app-root main.contact-page>app-public-navbar{position:sticky;top:0;z-index:100}',
