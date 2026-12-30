@@ -6,24 +6,19 @@ const connectDB = require("./config/connectDb");
 
 const app = express();
 
-app.use(async (req, res, next) => {
-  try {
-    await connectDB();
-    next();
-  } catch (error) {
-    console.error("MongoDB connection failed:", error.message);
-    res.status(503).json({ message: "Database connection unavailable" });
-  }
-});
-
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:4200")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
+// Allow only TaskFlow's own Vercel frontend preview hostnames in addition
+// to the explicitly configured production and local origins.
+const isTaskFlowPreviewOrigin = (origin) =>
+  /^https:\/\/taskflow-frontend-[a-z0-9-]+-e-learmomg\.vercel\.app$/i.test(origin || "");
+
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && allowedOrigins.includes(origin)) {
+  if (origin && (allowedOrigins.includes(origin) || isTaskFlowPreviewOrigin(origin))) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Credentials", "true");
@@ -35,6 +30,16 @@ app.use((req, res, next) => {
   }
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
+});
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error("MongoDB connection failed:", error.message);
+    res.status(503).json({ message: "Database connection unavailable" });
+  }
 });
 
 app.use(express.json());
