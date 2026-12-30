@@ -47,6 +47,10 @@ let publicStyles = fs.readFileSync(publicStylesPath, 'utf8');
 if (!publicStyles.includes(publicThemeMarker)) {
   const publicThemeCss = [
     publicThemeMarker,
+    '.tf-pointer-aura{position:fixed;left:0;top:0;width:clamp(300px,34vw,520px);aspect-ratio:1;border-radius:50%;pointer-events:none;z-index:9999;opacity:0;transform:translate3d(-1200px,-1200px,0) translate(-50%,-50%);background:radial-gradient(circle,rgba(45,226,192,.19) 0%,rgba(45,226,192,.105) 26%,rgba(91,140,255,.055) 47%,transparent 72%);filter:blur(14px);mix-blend-mode:screen;will-change:transform;transition:opacity .16s ease}',
+    '.tf-pointer-aura.is-visible{opacity:.9}',
+    '@media(pointer:coarse){.tf-pointer-aura{display:none}}',
+    '@media(prefers-reduced-motion:reduce){.tf-pointer-aura{display:none}}',
     'app-root main.landing,app-root main.public-page,app-root main.contact-page{width:100%;max-width:1440px;margin-inline:auto}',
     'app-root main.landing{position:relative;isolation:isolate;min-height:100vh;padding:0 5.2%;overflow:clip;background:var(--page);color:var(--ink)}',
     'app-root main.public-page{overflow:clip}',
