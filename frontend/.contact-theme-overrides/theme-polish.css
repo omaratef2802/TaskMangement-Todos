@@ -1,0 +1,49 @@
+/* TASKFLOW_THEME_POLISH_START */
+/* High-contrast theme controls, visible selected state, and restrained motion in both themes. */
+:root:not([data-theme="dark"]){--muted:#4d5d70;--line:#d9e2ec}
+:root[data-theme="dark"]{--muted:#c2cede;--line:#35445a;--surface-alt:#18243a;--ink:#eef3fb}
+.app-shell .topbar .theme-toolbar{
+ display:inline-flex!important;align-items:center;gap:5px;padding:5px;
+ background:color-mix(in srgb,var(--surface) 88%,var(--page))!important;
+ border:1px solid var(--line)!important;border-radius:13px!important;
+ box-shadow:0 5px 18px color-mix(in srgb,var(--ink) 10%,transparent);
+}
+.app-shell .topbar .theme-toolbar>button{
+ width:38px!important;height:38px!important;min-width:38px;display:grid;place-items:center;
+ border:1px solid transparent!important;border-radius:9px!important;
+ background:color-mix(in srgb,var(--surface-alt) 70%,var(--surface))!important;
+ color:var(--ink)!important;font-size:17px;
+ transition:background .2s ease,color .2s ease,box-shadow .2s ease,transform .2s ease,filter .2s ease;
+}
+.app-shell .topbar .theme-toolbar>button.active,
+.app-shell .topbar .theme-toolbar>button:hover,
+.app-shell .topbar .theme-toolbar>button:focus-visible{
+ background:var(--grad,linear-gradient(120deg,#08b5a0,#4f6bff 55%,#a855f7))!important;
+ color:#fff!important;border-color:transparent!important;
+ box-shadow:0 5px 16px color-mix(in srgb,var(--a1,#08b5a0) 34%,transparent),inset 0 1px 0 #ffffff55;
+}
+.app-shell .topbar .theme-toolbar>button:hover{transform:translateY(-2px);filter:saturate(1.12)}
+.app-shell .topbar .theme-toolbar>button:focus-visible{outline:3px solid color-mix(in srgb,var(--a1,#08b5a0) 72%,transparent)!important;outline-offset:3px}
+.app-shell .topbar .theme-toolbar>button[aria-label="Light theme"]:hover i{animation:tf-sun-spin .72s ease}
+.app-shell .topbar .theme-toolbar>button[aria-label="Dark theme"]:hover i{animation:tf-moon-float .55s ease}
+.app-shell .topbar .theme-toolbar>button[aria-label="System theme"]:hover i{animation:tf-monitor-pulse .5s ease}
+@keyframes tf-sun-spin{to{transform:rotate(45deg) scale(1.12)}}
+@keyframes tf-moon-float{50%{transform:translateY(-2px) rotate(-13deg) scale(1.12)}}
+@keyframes tf-monitor-pulse{50%{transform:scale(1.14)}}
+body,.app-shell,.app-shell .topbar,.app-shell .sidebar,.app-shell .surface,.app-shell .stat-card,.app-shell .page-content,.calendar-card{
+ transition:background-color .26s ease,color .26s ease,border-color .26s ease,box-shadow .26s ease;
+}
+:root[data-theme="dark"] .stat-card>span,
+:root[data-theme="dark"] .stat-card small,
+:root[data-theme="dark"] .mini-stat span,
+:root[data-theme="dark"] .muted{color:#c2cede}
+:root:not([data-theme="dark"]) .stat-card>span,
+:root:not([data-theme="dark"]) .stat-card small,
+:root:not([data-theme="dark"]) .mini-stat span{color:#536276}
+@media(prefers-reduced-motion:reduce){
+ .app-shell .topbar .theme-toolbar>button{transition:none}
+ .app-shell .topbar .theme-toolbar>button:hover{transform:none}
+ .app-shell .topbar .theme-toolbar>button i{animation:none!important}
+ body,.app-shell,.app-shell .topbar,.app-shell .sidebar,.app-shell .surface,.app-shell .stat-card,.app-shell .page-content,.calendar-card{transition:none}
+}
+/* TASKFLOW_THEME_POLISH_END */
