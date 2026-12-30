@@ -475,20 +475,27 @@ input:focus,select:focus,textarea:focus{border-color:var(--purple)!important;box
 /* Keep the authenticated workspace header present across nested app routes. */
 .app-shell .topbar{position:sticky;top:0;z-index:80}
 
-/* Make theme toolbar hover feedback clearer without changing the selected state. */
-.theme-toolbar button{
-  transition:background-color .16s ease,color .16s ease,box-shadow .16s ease;
+/* Strong, accessible theme-switcher contrast and unmistakable hover feedback. */
+.app-shell .topbar .theme-toolbar > button{
+  color:var(--muted);
+  transition:background .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease;
 }
-.theme-toolbar button:not(.active):hover{
-  background:color-mix(in srgb,var(--purple) 13%,var(--surface));
-  color:var(--purple);
+.app-shell .topbar .theme-toolbar > button.active{
+  background:color-mix(in srgb,var(--a1,var(--purple)) 24%,var(--surface));
+  color:var(--a1,var(--purple));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--a1,var(--purple)) 42%,transparent);
 }
-.theme-toolbar button.active:hover{
-  background:var(--surface);
-  color:var(--purple-dark);
-  box-shadow:0 1px 6px color-mix(in srgb,var(--purple) 22%,transparent),0 0 0 1px color-mix(in srgb,var(--purple) 18%,transparent);
+.app-shell .topbar .theme-toolbar > button:hover,
+.app-shell .topbar .theme-toolbar > button:focus-visible{
+  background:var(--grad,linear-gradient(125deg,var(--a1,#08b5a0),var(--a2,#4f6bff))) !important;
+  color:#fff !important;
+  box-shadow:0 5px 17px color-mix(in srgb,var(--a1,#08b5a0) 38%,transparent),0 0 0 1px color-mix(in srgb,var(--a2,#4f6bff) 48%,transparent);
+  transform:translateY(-1px);
 }
-.theme-toolbar button:focus-visible{
-  outline:2px solid color-mix(in srgb,var(--purple) 68%,transparent);
-  outline-offset:2px;
+.app-shell .topbar .theme-toolbar > button:focus-visible{
+  outline:2px solid color-mix(in srgb,var(--a1,#08b5a0) 78%,transparent);
+  outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell .topbar .theme-toolbar > button{transition:none}
 }
