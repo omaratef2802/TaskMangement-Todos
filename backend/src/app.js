@@ -9,12 +9,16 @@ app.set("trust proxy", 1);
 
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:4200")
   .split(",").map((origin) => origin.trim()).filter(Boolean);
+const productionFrontendOrigins = new Set([
+  "https://taskflow-frontend-seven-lime.vercel.app",
+  "https://taskflow-frontend-e-learmomg.vercel.app",
+]);
 const isTaskFlowPreviewOrigin = (origin) =>
   /^https:\/\/taskflow-frontend-[a-z0-9-]+-e-learmomg\.vercel\.app$/i.test(origin || "");
 
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && (allowedOrigins.includes(origin) || isTaskFlowPreviewOrigin(origin))) {
+  if (origin && (allowedOrigins.includes(origin) || productionFrontendOrigins.has(origin) || isTaskFlowPreviewOrigin(origin))) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Credentials", "true");
