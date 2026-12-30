@@ -62,6 +62,7 @@ export class ApiService{
  getTodo(id:string):Observable<ApiResponse<Todo>>{return this.http.get<ApiResponse<Todo>>(this.todos+'/todo/'+id);}
  createTodo(payload:Partial<Todo>&{inviteEmails?:string[];assignedUserIds?:string[]}):Observable<ApiResponse<Todo>&{invitations?:{email:string;status:string;message?:string}[]}>{return this.http.post<ApiResponse<Todo>&{invitations?:{email:string;status:string;message?:string}[]}>(this.todos+'/addTodo',payload);}
  updateTodo(id:string,payload:Partial<Todo>):Observable<ApiResponse<Todo>>{return this.http.patch<ApiResponse<Todo>>(this.todos+'/updateTodo/'+id,payload);}
+ rescheduleTodoDeadline(id:string,deadline:string):Observable<ApiResponse<Todo>>{return this.http.patch<ApiResponse<Todo>>(this.todos+'/calendar/'+id+'/deadline',{deadline});}
  assignTodo(id:string,userIds:string[]):Observable<ApiResponse<Todo>>{return this.http.patch<ApiResponse<Todo>>(this.todos+'/assign/'+id,{userIds});}
  inviteTodo(id:string,email:string):Observable<{message:string;data:unknown;status:"assigned"|"invited"|"already-assigned"}>{return this.http.post<{message:string;data:unknown;status:"assigned"|"invited"|"already-assigned"}>(this.todos+'/invite/'+id,{email});}
  pendingInvitations(id:string):Observable<ApiResponse<{_id:string;email:string;status:string;createdAt:string}[]>>{return this.http.get<ApiResponse<{_id:string;email:string;status:string;createdAt:string}[]>>(this.todos+'/invitations/'+id);}
