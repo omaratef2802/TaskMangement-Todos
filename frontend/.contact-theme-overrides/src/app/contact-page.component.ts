@@ -1,11 +1,13 @@
 import {CommonModule} from '@angular/common';
-import {Component,inject,signal} from '@angular/core';
+import {Component,OnInit,inject,signal} from '@angular/core';
+import {HttpErrorResponse} from '@angular/common/http';
 import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 import {ApiService} from './core/api.service';
-import {ThemeService} from './core/theme.service';
-@Component({standalone:true,selector:'app-contact-page',imports:[CommonModule,FormsModule,RouterLink],template:`
-<main class="contact-page" (pointermove)="onPointerMove($event)"><nav class="contact-nav"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>TaskFlow</span></a><div class="nav-links"><a routerLink="/">Home</a><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a></div><div class="theme-switch"><button type="button" aria-label="Light theme" [class.active]="theme.preference()==='light'" (click)="theme.set('light')"><i class="bi bi-sun"></i></button><button type="button" aria-label="Dark theme" [class.active]="theme.preference()==='dark'" (click)="theme.set('dark')"><i class="bi bi-moon-stars"></i></button><button type="button" aria-label="System theme" [class.active]="theme.preference()==='system'" (click)="theme.set('system')"><i class="bi bi-display"></i></button></div></nav>
+import {User} from './core/models';
+import {PublicNavbarComponent} from './public-navbar.component';
+@Component({standalone:true,selector:'app-contact-page',imports:[CommonModule,FormsModule,RouterLink,PublicNavbarComponent],template:`
+<main class="contact-page" (pointermove)="onPointerMove($event)"><app-public-navbar activePage="contact" [sessionState]="sessionState()" [firstName]="currentUser()?.fname || ''" (retry)="checkSession()"></app-public-navbar>
 <section class="contact-layout"><div class="contact-copy"><span class="eyebrow">CONTACT & FEEDBACK</span><h1>Let's make TaskFlow<br><span>better together.</span></h1><p>Have a question, found a bug, or have an idea for a feature? Send us a message. Your message is saved securely and an email notification is sent to the TaskFlow inbox.</p><div class="contact-note"><i class="bi bi-envelope"></i><span><b>Direct email notification</b><small>Messages are forwarded to the TaskFlow support inbox.</small></span></div><div class="contact-note"><i class="bi bi-shield-check"></i><span><b>Private inbox</b><small>Only the platform Super Admin can access submitted messages.</small></span></div><a class="back-home" routerLink="/">Back to home</a></div>
 <form class="contact-form" (ngSubmit)="submit()" #contactForm="ngForm" novalidate><div class="form-grid"><div><label for="contact-name">Your name</label><input id="contact-name" name="name" [(ngModel)]="form.name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Your name"></div><div><label for="contact-email">Email address</label><input id="contact-email" name="email" type="email" [(ngModel)]="form.email" required maxlength="254" autocomplete="email" placeholder="you@example.com"></div></div><label for="contact-subject">Subject</label><input id="contact-subject" name="subject" [(ngModel)]="form.subject" required minlength="3" maxlength="120" placeholder="How can we help?"><label for="contact-message">Message</label><textarea id="contact-message" name="message" [(ngModel)]="form.message" required minlength="10" maxlength="5000" rows="7" placeholder="Tell us a little more..."></textarea><label class="honeypot">Website<input name="website" [(ngModel)]="form.website" tabindex="-1" autocomplete="off"></label>@if(error()){<div class="alert-error" role="alert">{{error()}}</div>}@if(success()){<div class="alert-success" role="status">{{success()}}</div>}<button class="btn-primary send-button" type="submit" [disabled]="sending()||contactForm.invalid">@if(sending()){Sending...} @else {Send message <i class="bi bi-arrow-up-right"></i>}</button><small class="privacy-note">Please don't include passwords, access tokens, or other sensitive account information.</small></form></section>
 <footer class="contact-footer"><a routerLink="/">TaskFlow</a><div><a routerLink="/">Home</a><a routerLink="/about">About</a><a routerLink="/faq">FAQ</a><a routerLink="/contact">Contact</a></div><small>© {{year}} TaskFlow.</small></footer></main>
@@ -42,9 +44,26 @@ import {ThemeService} from './core/theme.service';
 
 `]
 })
-export class ContactPageComponent{
- private readonly api=inject(ApiService);readonly theme=inject(ThemeService);readonly sending=signal(false);readonly error=signal('');readonly success=signal('');readonly year=new Date().getFullYear();
+export class ContactPageComponent implements OnInit{
+ private readonly api=inject(ApiService);
+ readonly sessionState=signal<'checking'|'authenticated'|'guest'|'unavailable'>('checking');
+ readonly currentUser=signal<User|null>(null);
+ readonly sending=signal(false);readonly error=signal('');readonly success=signal('');readonly year=new Date().getFullYear();
  form={name:'',email:'',subject:'',message:'',website:''};
+ ngOnInit():void{this.checkSession();}
+ checkSession():void{
+  const token=sessionStorage.getItem('todos_access_token');
+  if(!token){this.currentUser.set(null);this.sessionState.set('guest');return;}
+  this.sessionState.set('checking');
+  this.api.profile().subscribe({
+   next:response=>{this.currentUser.set(response.data);this.sessionState.set('authenticated');},
+   error:(error:HttpErrorResponse)=>{
+    this.currentUser.set(null);
+    if(error.status===401||error.status===403){sessionStorage.removeItem('todos_access_token');this.sessionState.set('guest');return;}
+    this.sessionState.set('unavailable');
+   }
+  });
+ }
  submit():void{if(this.sending())return;this.error.set('');this.success.set('');this.sending.set(true);this.api.submitContact(this.form).subscribe({next:r=>{this.sending.set(false);this.success.set(r.data.emailSent?'Your message was received and an email notification was sent.':'Your message was saved, but the email notification could not be sent right now.');this.form={name:'',email:'',subject:'',message:'',website:''};},error:e=>{this.sending.set(false);this.error.set(e.error?.message||'We could not send your message. Please try again.');}});}
  onPointerMove(event:PointerEvent):void{const el=event.currentTarget as HTMLElement;const rect=el.getBoundingClientRect();if(!rect.width||!rect.height)return;const x=Math.max(0,Math.min(100,((event.clientX-rect.left)/rect.width)*100));const y=Math.max(0,Math.min(100,((event.clientY-rect.top)/rect.height)*100));el.style.setProperty('--tf-pointer-x',x+'%');el.style.setProperty('--tf-pointer-y',y+'%');}
 }

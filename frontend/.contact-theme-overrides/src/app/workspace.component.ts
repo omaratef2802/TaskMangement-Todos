@@ -12,7 +12,7 @@ import {UserAvatarComponent} from './core/user-avatar.component';
 <div class="app-shell" [class.collapsed]="collapsed()">
 @if(menuOpen()){<div class="drawer-scrim" (click)="closeMenu()"></div>}
 <aside class="sidebar" [class.open]="menuOpen()">
-<div class="side-head"><a class="brand" routerLink="/" (click)="closeMenu()"><span class="brand-mark"><i class="bi bi-check2"></i></span><span class="nav-text">TaskFlow</span></a><button type="button" class="icon-button side-toggle" (click)="toggleCollapse()" [attr.aria-label]="i.t('collapse')"><i class="bi bi-layout-sidebar"></i></button></div>
+<div class="side-head"><a class="brand" routerLink="/app" (click)="closeMenu()"><span class="brand-mark"><i class="bi bi-check2"></i></span><span class="nav-text">TaskFlow</span></a><button type="button" class="icon-button side-toggle" (click)="toggleCollapse()" [attr.aria-label]="i.t('collapse')"><i class="bi bi-layout-sidebar"></i></button></div>
 <button type="button" class="side-search" data-cmdk><i class="bi bi-search"></i><span class="nav-text">{{i.t('search')}}</span><kbd class="nav-text">{{kbd}}</kbd></button>
 <nav class="side-nav">
 <a class="nav-link" routerLink="/app/notifications" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-bell"></i><span class="nav-text">{{i.t('notifications')}}</span>@if(unread()){<span class="nav-badge">{{unread()}}</span>}</a>

@@ -470,3 +470,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--purple)!important;box
 .theme-toolbar button{width:27px;height:27px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:var(--muted)}
 .theme-toolbar button.active{background:var(--surface);color:var(--purple);box-shadow:0 1px 5px #0002}
 @media(max-width:720px){.theme-toolbar{display:none}}
+
+
+/* Keep the authenticated workspace header present across nested app routes. */
+.app-shell .topbar{position:sticky;top:0;z-index:80}

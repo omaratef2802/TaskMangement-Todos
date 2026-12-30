@@ -3,8 +3,8 @@ import {HttpErrorResponse} from '@angular/common/http';
 import {Component,OnInit,inject,signal} from '@angular/core';
 import {ActivatedRoute,RouterLink} from '@angular/router';
 import {ApiService} from './core/api.service';
-import {ThemeService} from './core/theme.service';
 import {User} from './core/models';
+import {PublicNavbarComponent} from './public-navbar.component';
 
 type PublicPage='about'|'faq'|'not-found';
 type PublicSessionState='checking'|'authenticated'|'guest'|'unavailable';
@@ -12,24 +12,11 @@ type PublicSessionState='checking'|'authenticated'|'guest'|'unavailable';
 @Component({
  standalone:true,
  selector:'app-public-page',
- imports:[CommonModule,RouterLink],
+ imports:[CommonModule,RouterLink,PublicNavbarComponent],
  template:`
 <main class="public-page" (pointermove)="onPointerMove($event)">
- <nav class="public-nav">
-  <a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>TaskFlow</span></a>
-  <div class="nav-links"><a routerLink="/">Home</a><a routerLink="/about" [class.active]="page()==='about'">About</a><a routerLink="/faq" [class.active]="page()==='faq'">FAQ</a><a routerLink="/contact">Contact</a></div>
-  <div class="nav-actions">
-   <div class="theme-switch">
-    <button type="button" aria-label="Light theme" [class.active]="theme.preference()==='light'" (click)="theme.set('light')"><i class="bi bi-sun"></i></button>
-    <button type="button" aria-label="Dark theme" [class.active]="theme.preference()==='dark'" (click)="theme.set('dark')"><i class="bi bi-moon-stars"></i></button>
-    <button type="button" aria-label="System theme" [class.active]="theme.preference()==='system'" (click)="theme.set('system')"><i class="bi bi-display"></i></button>
-   </div>
-   @if(sessionState()==='checking'){<span class="session-status" aria-live="polite">Checking session...</span>}
-   @else if(sessionState()==='authenticated'){<span class="welcome-back">Welcome back, {{currentUser()?.fname}}</span><a class="btn-primary" routerLink="/app">Open workspace <i class="bi bi-arrow-up-right"></i></a>}
-   @else if(sessionState()==='guest'){<a class="login-link" routerLink="/login">Log in</a><a class="btn-primary" routerLink="/register">Get started <i class="bi bi-arrow-up-right"></i></a>}
-   @else{<button type="button" class="session-retry" (click)="checkSession()">Retry session</button>}
-  </div>
- </nav>
+ <app-public-navbar [activePage]="page() === 'about' ? 'about' : page() === 'faq' ? 'faq' : 'none'" [sessionState]="sessionState()" [firstName]="currentUser()?.fname || ''" (retry)="checkSession()"></app-public-navbar>
+
 
  @if(page()==='about'){
   <section class="public-hero about-hero">
@@ -249,7 +236,6 @@ type PublicSessionState='checking'|'authenticated'|'guest'|'unavailable';
 `]
 })
 export class PublicPageComponent implements OnInit {
- readonly theme=inject(ThemeService);
  private readonly route=inject(ActivatedRoute);
  private readonly api=inject(ApiService);
  readonly page=signal<PublicPage>('about');
