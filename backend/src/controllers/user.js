@@ -61,15 +61,19 @@ const login = async (req, res, next) => {
   }
 };
 
-const googleAuthCallback = async (req, res, next) => {
+const googleAuthCallback = async (req, res) => {
+  const configuredOrigin = (process.env.CLIENT_URL || "https://taskflow-hub-app.vercel.app")
+    .split(",")
+    .map((origin) => origin.trim())
+    .find(Boolean);
+  const frontendOrigin = (configuredOrigin || "https://taskflow-hub-app.vercel.app").replace(/\/+$/, "");
+
   try {
     const data = await googleLoginServices(req.user);
-    res.status(200).json({
-      message: "Google login successful",
-      data,
-    });
+    return res.redirect(303, `${frontendOrigin}/login#google_token=${encodeURIComponent(data.token)}`);
   } catch (err) {
-    next(err);
+    console.error("Google sign-in callback failed:", err.message);
+    return res.redirect(303, `${frontendOrigin}/login#google_error=google_login_failed`);
   }
 };
 
