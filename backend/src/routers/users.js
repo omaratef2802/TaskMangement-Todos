@@ -20,6 +20,15 @@ const {
 
 const { auth, relasedTo, requireSuperAdmin } = require("../middlewares/auth");
 
+const getFrontendLoginUrl = (errorCode) => {
+  const configuredOrigin = (process.env.CLIENT_URL || "https://taskflow-hub-app.vercel.app")
+    .split(",")
+    .map((origin) => origin.trim())
+    .find(Boolean);
+  const origin = (configuredOrigin || "https://taskflow-hub-app.vercel.app").replace(/\/+$/, "");
+  return `${origin}/login#google_error=${encodeURIComponent(errorCode)}`;
+};
+
 const googleAuthConfigured = Boolean(
   process.env.GOOGLE_CLIENT_ID &&
   process.env.GOOGLE_CLIENT_SECRET &&
@@ -28,7 +37,7 @@ const googleAuthConfigured = Boolean(
 
 router.get("/google", (req, res, next) => {
   if (!googleAuthConfigured) {
-    return res.status(503).json({ message: "Google sign-in is not configured" });
+    return res.redirect(303, getFrontendLoginUrl("google_not_configured"));
   }
 
   return passport.authenticate("google", {
@@ -39,11 +48,12 @@ router.get("/google", (req, res, next) => {
 
 router.get("/google/callback", (req, res, next) => {
   if (!googleAuthConfigured) {
-    return res.status(503).json({ message: "Google sign-in is not configured" });
+    return res.redirect(303, getFrontendLoginUrl("google_not_configured"));
   }
 
   return passport.authenticate("google", {
     session: false,
+    failureRedirect: getFrontendLoginUrl("google_login_failed"),
   })(req, res, next);
 }, googleAuthCallback);
 
