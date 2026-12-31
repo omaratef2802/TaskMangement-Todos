@@ -21,7 +21,8 @@
             ],
             "assets": [
               { "glob": "favicon.svg", "input": "src", "output": "/" },
-              { "glob": "og-image.jpg", "input": "src", "output": "/" }
+              { "glob": "og-image.jpg", "input": "src", "output": "/" },
+              { "glob": "og-image.svg", "input": "src", "output": "/" }
             ],
             "polyfills": ["zone.js"],
             "scripts": ["src/fx.js", "src/dom-i18n.js"]
