@@ -480,8 +480,8 @@ try {
     [/\<meta property="og:title"[^>]*\>/, '<meta property="og:title" content="TaskFlow Hub — Organize work. Stay in flow.">'],
     [/\<meta property="og:description"[^>]*\>/, '<meta property="og:description" content="Plan projects, manage tasks, coordinate with your team, and keep work moving with TaskFlow Hub.">'],
     [/\<meta property="og:url"[^>]*\>/, '<meta property="og:url" content="https://taskflow-hub-app.vercel.app/">'],
-    [/\<meta property="og:image"[^>]*\>/, '<meta property="og:image" content="/og-image.jpg?v=5">'],
-    [/\<meta property="og:image:secure_url"[^>]*\>/, '<meta property="og:image:secure_url" content="/og-image.jpg?v=5">'],
+    [/\<meta property="og:image"[^>]*\>/, '<meta property="og:image" content="https://taskflow-hub-app.vercel.app/og-image.jpg?v=6">'],
+    [/\<meta property="og:image:secure_url"[^>]*\>/, '<meta property="og:image:secure_url" content="https://taskflow-hub-app.vercel.app/og-image.jpg?v=6">'],
     [/\<meta property="og:image:type"[^>]*\>/, '<meta property="og:image:type" content="image/jpeg">'],
     [/\<meta property="og:image:width"[^>]*\>/, '<meta property="og:image:width" content="400">'],
     [/\<meta property="og:image:height"[^>]*\>/, '<meta property="og:image:height" content="210">'],
@@ -490,7 +490,7 @@ try {
     [/\<meta name="twitter:card"[^>]*\>/, '<meta name="twitter:card" content="summary_large_image">'],
     [/\<meta name="twitter:title"[^>]*\>/, '<meta name="twitter:title" content="TaskFlow Hub — Organize work. Stay in flow.">'],
     [/\<meta name="twitter:description"[^>]*\>/, '<meta name="twitter:description" content="Plan projects, manage tasks, coordinate with your team, and keep work moving with TaskFlow Hub.">'],
-    [/\<meta name="twitter:image"[^>]*\>/, '<meta name="twitter:image" content="/og-image.jpg?v=5">'],
+    [/\<meta name="twitter:image"[^>]*\>/, '<meta name="twitter:image" content="https://taskflow-hub-app.vercel.app/og-image.jpg?v=6">'],
     [/\<meta name="twitter:image:alt"[^>]*\>/, '<meta name="twitter:image:alt" content="TaskFlow Hub productivity workspace preview">'],
   ];
 
