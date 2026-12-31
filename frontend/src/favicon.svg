@@ -1,10 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="taskflow-gradient" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8b5cf6"/>
-      <stop offset="1" stop-color="#563dc4"/>
+    <linearGradient id="bg" x1="12" y1="10" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#211347"/>
+      <stop offset="1" stop-color="#0D102B"/>
     </linearGradient>
+    <linearGradient id="purple" x1="27" y1="18" x2="95" y2="110" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E5A0FF"/>
+      <stop offset=".48" stop-color="#A34BFF"/>
+      <stop offset="1" stop-color="#6632E8"/>
+    </linearGradient>
+    <linearGradient id="check" x1="52" y1="77" x2="103" y2="42" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#67E8F9"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#taskflow-gradient)"/>
-  <path d="M16 32.5 26.5 43 48 20.5" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="128" height="128" rx="30" fill="url(#bg)"/>
+  <path d="M48 22h32a8 8 0 0 1 8 8v5h7a9 9 0 0 1 9 9v56a9 9 0 0 1-9 9H33a9 9 0 0 1-9-9V44a9 9 0 0 1 9-9h7v-5a8 8 0 0 1 8-8Z" fill="none" stroke="url(#purple)" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M45 52h28M45 68h21" fill="none" stroke="#D8C7FF" stroke-width="6" stroke-linecap="round" opacity=".9"/>
+  <path d="m48 83 15 14 35-39" fill="none" stroke="url(#check)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+  <path d="M14 55h8M13 72h9M15 89h8" stroke="#9B5CFF" stroke-width="5" stroke-linecap="round"/>
+  <path d="M102 19 105 27 113 30 105 33 102 41 99 33 91 30 99 27Z" fill="#DDA2FF"/>
 </svg>
