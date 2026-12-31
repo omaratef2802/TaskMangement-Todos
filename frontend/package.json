@@ -7,7 +7,8 @@
     "build": "ng build",
     "restore-source": "node restore-original-source.js && node apply-contact-theme-overrides.js",
     "prestart": "node restore-original-source.js && node apply-contact-theme-overrides.js",
-    "prebuild": "node restore-original-source.js && node apply-contact-theme-overrides.js"
+    "prebuild": "node restore-original-source.js && node apply-contact-theme-overrides.js",
+    "postbuild": "node ensure-share-image.js"
   },
   "dependencies": {
     "@angular/common": "^22.0.0",
