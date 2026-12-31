@@ -31,7 +31,11 @@ const createTodo = async (req, res, next) => {
     const inviteEmails = Array.isArray(req.body.inviteEmails) ? [...new Set(req.body.inviteEmails.map((email) => String(email).trim().toLowerCase()).filter(Boolean))] : [];
     if (inviteEmails.length > 20) throw new (require("../utils/ApiError"))(400, "You can invite a maximum of 20 people");
     const todo = await createTodos(req.body, req.id);
-    await emitTodoChanged(todo._id, req.id, "created");
+    try {
+      await emitTodoChanged(todo._id, req.id, "created");
+    } catch (error) {
+      console.error("Task was saved, but its realtime event could not be sent:", error.message);
+    }
     if (todo.assignedTo?.length) {
       await notifyUsers(todo.assignedTo, {
         actorId: req.id,
