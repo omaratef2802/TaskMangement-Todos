@@ -22,7 +22,7 @@ export class DashboardComponent implements OnInit,OnDestroy{
  greeting():string{const h=new Date().getHours();return h<12?'GOOD MORNING':h<18?'GOOD AFTERNOON':'GOOD EVENING';}
  completion():number{const s=this.stats();return s?.total?Math.round(s.completed/s.total*100):0;}
  private currentUserId():string{try{const part=sessionStorage.getItem('todos_access_token')!.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(part.padEnd(Math.ceil(part.length/4)*4,'='))).userId||'';}catch{return '';}}
- displayStatus(todo:Todo):TodoStatus{const ownerId=typeof todo.userId==='object'?todo.userId._id:String(todo.userId);if(ownerId===this.currentUserId())return todo.status;const entry=todo.assignedStatuses?.find(item=>typeof item.userId==='object'&&item.userId?._id===this.currentUserId());return entry?.status||'not-started';}
+ displayStatus(todo:Todo):TodoStatus{const ownerId=typeof todo.userId==='object'&&todo.userId?todo.userId._id:String(todo.userId||'');if(ownerId===this.currentUserId())return todo.status;const entry=todo.assignedStatuses?.find(item=>typeof item.userId==='object'&&item.userId?._id===this.currentUserId());return entry?.status||'not-started';}
  statusLabel(s:TodoStatus):string{return s==='done'?'Completed':s==='in-progress'?'In progress':'Not started';}
 }
 @Component({standalone:true,selector:'app-task-list',imports:[CommonModule,DatePipe,ReactiveFormsModule,RouterLink,UserAvatarComponent],template:`
@@ -91,7 +91,7 @@ export class TaskListComponent implements OnInit,OnDestroy{
     }
   });
 }
- isOwnedByMe(t:Todo):boolean{const ownerId=typeof t.userId==='object'?t.userId._id:String(t.userId);return ownerId===this.currentUserId();}
+ isOwnedByMe(t:Todo):boolean{const ownerId=typeof t.userId==='object'&&t.userId?t.userId._id:String(t.userId||'');return ownerId===this.currentUserId();}
  myStatus(t:Todo):TodoStatus{if(this.isOwnedByMe(t))return t.status;const entry=t.assignedStatuses?.find(x=>typeof x.userId==='object'&&x.userId?._id===this.currentUserId());return entry?.status||t.status;}
  canUpdateMyStatus(t:Todo):boolean{return this.isOwnedByMe(t)||t.assignedTo?.some(user=>user._id===this.currentUserId())===true;}
  private currentUserId():string{try{const part=sessionStorage.getItem('todos_access_token')!.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(part.padEnd(Math.ceil(part.length/4)*4,'='))).userId||'';}catch{return '';}}

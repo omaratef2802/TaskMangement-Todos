@@ -15,6 +15,8 @@ import {SetupAdminComponent} from './setup-admin.component';
 import {OrganizationsComponent} from './organizations.component';
 import {OrganizationDetailComponent} from './organization-detail.component';
 import {PlatformAdminComponent} from './platform-admin.component';
+import {PlatformUserDetailComponent} from './platform-user-detail.component';
+import {PlatformOrganizationDetailComponent} from './platform-organization-detail.component';
 import {LandingComponent} from './landing.component';
 import {PublicPageComponent} from './public-page.component';
 import {ContactPageComponent} from './contact-page.component';
@@ -40,6 +42,8 @@ export const routes:Routes=[
   {path:'notifications',component:NotificationsComponent},
   {path:'trash',component:TrashComponent},
   {path:'profile',component:ProfileComponent},
+  {path:'platform/users/:userId',component:PlatformUserDetailComponent,canActivate:[superAdminGuard]},
+  {path:'platform/organizations/:organizationId',component:PlatformOrganizationDetailComponent,canActivate:[superAdminGuard]},
   {path:'admin',component:PlatformAdminComponent,canActivate:[superAdminGuard]},
   {path:'platform',component:PlatformAdminComponent,canActivate:[superAdminGuard]},
   {path:'contact-messages',component:ContactInboxComponent,canActivate:[superAdminGuard]},
