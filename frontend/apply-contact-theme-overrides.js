@@ -20,6 +20,7 @@ const overrides = [
   'src/app/public-page.component.ts',
   'src/app/auth.component.ts',
   'src/app/tasks.component.ts',
+  'src/app/organization-detail.component.ts',
   'src/app/workspace.component.ts',
   'src/app/personal-pages.component.ts',
   'src/app/calendar-advanced.component.ts',
@@ -60,7 +61,7 @@ const publicNavbarPath = path.join(__dirname, 'src', 'app', 'public-navbar.compo
 let publicNavbarSource = fs.readFileSync(publicNavbarPath, 'utf8');
 const guestAndMemberActions = "    @else if(sessionState==='authenticated'){<span class=\"welcome-back\">Welcome back, {{firstName}}</span><a class=\"btn-primary\" routerLink=\"/app\">Open workspace <i class=\"bi bi-arrow-up-right\"></i></a>}";
 const dashboardAction = "    @else if(sessionState==='authenticated'){<a class=\"btn-primary\" routerLink=\"/app\">Dashboard <i class=\"bi bi-arrow-up-right\"></i></a>}";
-if (!publicNavbarSource.includes('Dashboard <i class=\"bi bi-arrow-up-right\"></i>')) {
+if (!publicNavbarSource.includes('class="nav-profile"') && !publicNavbarSource.includes('Dashboard <i class=\"bi bi-arrow-up-right\"></i>')) {
   if (!publicNavbarSource.includes(guestAndMemberActions)) {
     throw new Error('Could not update authenticated public navigation.');
   }
@@ -147,4 +148,51 @@ if (previousStart !== -1) {
 }
 themeTargetCss = themeTargetCss.trimEnd() + '\n\n' + themePolishCss + '\n';
 fs.writeFileSync(themeTargetPath, themeTargetCss);
+
+// Extend the existing DOM language dictionary for the updated public navbar, profile and organization invitations.
+const domI18nPath = path.join(__dirname, 'src', 'dom-i18n.js');
+let domI18nSource = fs.readFileSync(domI18nPath, 'utf8');
+const profileTranslationMarker = 'TASKFLOW_PROFILE_INVITATION_I18N';
+if (!domI18nSource.includes(profileTranslationMarker)) {
+  const extraTranslations = {
+    "Home":"الرئيسية","About":"عن TaskFlow","FAQ":"الأسئلة الشائعة","Contact":"اتصل بنا",
+    "Open workspace":"افتح مساحة العمل","Get started":"ابدأ الآن","Log in":"تسجيل الدخول","My profile":"ملفي الشخصي",
+    "Change photo":"تغيير الصورة","Remove":"إزالة","Refresh":"تحديث",
+    "My activity":"نشاطي","Work at a glance":"نظرة عامة على العمل","Personal tasks and tasks assigned to you.":"مهامك الشخصية والمهام المسندة إليك.",
+    "Total tasks":"إجمالي المهام","Completed":"مكتملة","In progress":"قيد التنفيذ","Overdue":"متأخرة",
+    "Completion progress":"تقدم الإنجاز","Completed tasks compared with your total.":"المهام المكتملة مقارنة بإجمالي مهامك.",
+    "High":"عالية","Medium":"متوسطة","Low":"منخفضة","Collaboration":"التعاون","Tasks shared with teammates.":"المهام المشتركة مع زملائك.",
+    "Assigned to you":"مسندة إليك","Assigned by you":"أسندتها للآخرين","Unassigned tasks you own":"مهامك غير المسندة",
+    "Personal information":"المعلومات الشخصية","Keep your profile details up to date.":"حافظ على تحديث بياناتك الشخصية.",
+    "First name":"الاسم الأول","Last name":"اسم العائلة","Username":"اسم المستخدم","Job title":"المسمى الوظيفي","Optional":"اختياري",
+    "About me":"نبذة عني","Tell your teammates a little about yourself…":"عرّف زملاءك بنفسك باختصار…",
+    "Email address":"البريد الإلكتروني","Save changes":"حفظ التغييرات","Recent work":"أحدث الأعمال",
+    "Your latest personal and assigned tasks.":"أحدث مهامك الشخصية والمهام المسندة إليك.","View all":"عرض الكل",
+    "No recent tasks":"لا توجد مهام حديثة","Your recent work will appear here.":"ستظهر أعمالك الأخيرة هنا.",
+    "My teams & workspaces":"فِرَقي ومساحات العمل","Organizations and workspaces you can access.":"المؤسسات ومساحات العمل التي يمكنك الوصول إليها.",
+    "No organizations yet":"لا توجد مؤسسات بعد","When you join an organization, it will appear here.":"عندما تنضم إلى مؤسسة، ستظهر هنا.",
+    "Explore organizations":"استكشف المؤسسات","Account information":"معلومات الحساب","Your sign-in and account details.":"تفاصيل تسجيل الدخول وحسابك.",
+    "Sign-in method":"طريقة تسجيل الدخول","Last login":"آخر تسجيل دخول","Last activity":"آخر نشاط",
+    "Account created":"تاريخ إنشاء الحساب","Account status":"حالة الحساب","Active":"نشط","Suspended":"موقوف",
+    "Security settings":"إعدادات الأمان","Use a strong password to protect your account.":"استخدم كلمة مرور قوية لحماية حسابك.",
+    "Current password":"كلمة المرور الحالية","New password":"كلمة المرور الجديدة","Confirm new password":"تأكيد كلمة المرور الجديدة",
+    "Update password":"تحديث كلمة المرور","Password strength":"قوة كلمة المرور","Strong":"قوية","Fair":"متوسطة","Weak":"ضعيفة",
+    "At least 8 characters":"8 أحرف على الأقل","Profile photo updated everywhere.":"تم تحديث صورة الحساب في كل مكان.",
+    "Profile photo removed. Your initials will be shown instead.":"تمت إزالة صورة الحساب، وسيتم عرض الأحرف الأولى بدلًا منها.",
+    "Profile updated successfully.":"تم تحديث الملف الشخصي بنجاح.","Password changed successfully.":"تم تغيير كلمة المرور بنجاح.",
+    "Organization invitation":"دعوة للانضمام إلى مؤسسة","Open organization":"فتح المؤسسة","Accept invitation":"قبول الدعوة","Decline":"رفض",
+    "Send invitation":"إرسال دعوة","Pending invitations":"الدعوات المعلقة","waiting for a response":"في انتظار الرد",
+    "Send an invitation. The person will join only after accepting it from their notifications.":"أرسل دعوة. سينضم الشخص بعد قبولها من الإشعارات.",
+    "Invitation sent. The person must accept it before joining the organization.":"تم إرسال الدعوة. يجب على الشخص قبولها قبل الانضمام إلى المؤسسة.",
+    "Cancel this pending organization invitation?":"هل تريد إلغاء دعوة المؤسسة المعلقة؟",
+    "Organization Member":"عضو في المؤسسة","Organization Admin":"مسؤول المؤسسة"
+  };
+  const entries = Object.entries(extraTranslations).map(([key, value]) => JSON.stringify(key) + ':' + JSON.stringify(value)).join(',');
+  const dictionaryStart = 'const D={';
+  if (!domI18nSource.includes(dictionaryStart)) throw new Error('Could not extend the existing language dictionary.');
+  domI18nSource = domI18nSource.replace(dictionaryStart, dictionaryStart + entries + ',');
+  domI18nSource += '\n/* ' + profileTranslationMarker + ' */\n';
+  fs.writeFileSync(domI18nPath, domI18nSource);
+}
+
 console.log('Applied TaskFlow live theme contrast and animation overrides to src/theme.css.');
