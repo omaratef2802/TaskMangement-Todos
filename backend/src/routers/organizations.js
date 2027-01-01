@@ -4,11 +4,16 @@ const { auth } = require("../middlewares/auth");
 const controller = require("../controllers/organizations");
 
 router.use(auth);
+router.get("/invitations", controller.listMyOrganizationInvitations);
+router.post("/invitations/:invitationId/accept", controller.acceptOrganizationInvitation);
+router.post("/invitations/:invitationId/decline", controller.declineOrganizationInvitation);
 router.get("/", controller.listOrganizations);
 router.post("/", controller.createOrganization);
 router.get("/:organizationId", controller.getOrganization);
 router.get("/:organizationId/presence", controller.getOrganizationPresence);
 router.patch("/:organizationId", controller.updateOrganization);
+router.get("/:organizationId/invitations", controller.listOrganizationInvitations);
+router.delete("/:organizationId/invitations/:invitationId", controller.cancelOrganizationInvitation);
 router.post("/:organizationId/members", controller.addOrganizationMember);
 router.patch("/:organizationId/members/:userId/role", controller.changeOrganizationMemberRole);
 router.post("/:organizationId/transfer-ownership", controller.transferOrganizationOwnership);
