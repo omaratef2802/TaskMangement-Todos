@@ -1,0 +1,497 @@
+const mongoose = require("mongoose");
+const User = require("../modules/dbUser");
+const Organization = require("../modules/dbOrganization");
+const Workspace = require("../modules/dbWorkspace");
+const Project = require("../modules/dbProject");
+const Todo = require("../modules/dbTodos");
+const Comment = require("../modules/dbTodoComment");
+const TodoActivity = require("../modules/dbTodoActivity");
+const Conversation = require("../modules/dbConversation");
+const Message = require("../modules/dbChatMessage");
+const Presence = require("../modules/dbOrganizationPresence");
+const Notification = require("../modules/dbNotification");
+const OTP = require("../modules/dbOTP");
+const PlatformActivity = require("../modules/dbPlatformActivity");
+const cloudinary = require("../config/cloudinary");
+const ApiError = require("../utils/ApiError");
+const { disconnectUser } = require("../config/socket");
+
+const validId = (id, label) => {
+  if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid " + label + " ID");
+  return new mongoose.Types.ObjectId(id);
+};
+const pageOptions = (query = {}) => {
+  const page = Number(query.page || 1);
+  const limit = Number(query.limit || 30);
+  if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+    throw new ApiError(400, "Invalid pagination values");
+  }
+  return { page, limit, skip: (page - 1) * limit };
+};
+const safeRegex = (value) => String(value || "").slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const log = (actorId, action, entityType, entityId, organizationId = null, details = {}) =>
+  PlatformActivity.create({ actorId, action, entityType, entityId: entityId || null, organizationId, details });
+const displayName = (user) => [user.fname, user.lname].filter(Boolean).join(" ") || user.username || "Deleted User";
+const cleanText = (value, max, label) => {
+  const text = String(value == null ? "" : value).trim();
+  if (text.length > max) throw new ApiError(400, label + " is too long");
+  return text;
+};
+
+const deleteCloudinaryAssets = async (assets = []) => {
+  const unique = new Map();
+  assets.filter(Boolean).forEach((asset) => {
+    if (asset.publicId) unique.set(asset.publicId, asset.resourceType || "image");
+  });
+  await Promise.allSettled([...unique.entries()].map(([publicId, resourceType]) =>
+    cloudinary.uploader.destroy(publicId, { resource_type: resourceType }),
+  ));
+};
+const removeTaskRecords = async (taskIds) => {
+  if (!taskIds.length) return;
+  const [tasks] = await Promise.all([
+    Todo.find({ _id: { $in: taskIds } }).select("attachments").lean(),
+    Comment.deleteMany({ todoId: { $in: taskIds } }),
+    TodoActivity.deleteMany({ todoId: { $in: taskIds } }),
+    Notification.deleteMany({ todoId: { $in: taskIds } }),
+  ]);
+  await deleteCloudinaryAssets(tasks.flatMap((task) => task.attachments || []));
+  await Todo.deleteMany({ _id: { $in: taskIds } });
+  await Todo.updateMany({ dependencies: { $in: taskIds } }, { $pull: { dependencies: { $in: taskIds } } });
+};
+const listAllWorkspaces = async (query = {}) => {
+  const { page, limit, skip } = pageOptions(query);
+  const filter = {};
+  if (query.organizationId) filter.organizationId = validId(query.organizationId, "organization");
+  if (query.includeArchived !== "true") filter.archivedAt = null;
+  if (query.search) filter.name = { $regex: safeRegex(query.search), $options: "i" };
+  const [items, total] = await Promise.all([
+    Workspace.find(filter).populate("organizationId", "name slug").populate("createdBy", "fname lname username image")
+      .populate("members.userId", "fname lname username mail image").sort({ updatedAt: -1 }).skip(skip).limit(limit),
+    Workspace.countDocuments(filter),
+  ]);
+  return { items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+};
+const listAllTasks = async (query = {}) => {
+  const { page, limit, skip } = pageOptions(query);
+  const filter = {};
+  if (query.organizationId) filter.organizationId = validId(query.organizationId, "organization");
+  if (query.workspaceId) filter.workspaceId = validId(query.workspaceId, "workspace");
+  if (query.projectId) filter.projectId = validId(query.projectId, "project");
+  if (query.userId) filter.userId = validId(query.userId, "user");
+  if (query.status) filter.status = query.status;
+  if (query.search) filter.title = { $regex: safeRegex(query.search), $options: "i" };
+  if (query.includeDeleted !== "true") filter.deletedAt = null;
+  const [items, total] = await Promise.all([
+    Todo.find(filter).populate("userId", "fname lname username image mail")
+      .populate("assignedTo", "fname lname username image mail")
+      .populate("organizationId", "name slug").populate("workspaceId", "name key")
+      .populate("projectId", "name").sort({ updatedAt: -1 }).skip(skip).limit(limit),
+    Todo.countDocuments(filter),
+  ]);
+  return { items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+};
+const listAllProjects = async (query = {}) => {
+  const { page, limit, skip } = pageOptions(query);
+  const filter = {};
+  if (query.organizationId) filter.organizationId = validId(query.organizationId, "organization");
+  if (query.workspaceId) filter.workspaceId = validId(query.workspaceId, "workspace");
+  if (query.search) filter.name = { $regex: safeRegex(query.search), $options: "i" };
+  const [items, total] = await Promise.all([
+    Project.find(filter).populate("organizationId", "name slug").populate("workspaceId", "name key")
+      .populate("createdBy", "fname lname username").sort({ updatedAt: -1 }).skip(skip).limit(limit),
+    Project.countDocuments(filter),
+  ]);
+  return { items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+};
+
+const getOrganizationInspector = async (organizationId) => {
+  const id = validId(organizationId, "organization");
+  const org = await Organization.findById(id)
+    .populate("ownerId", "fname lname username mail image lastLoginAt lastActivityAt lastActivityAction")
+    .populate("members.userId", "fname lname username mail image lastLoginAt lastActivityAt lastActivityAction");
+  if (!org) throw new ApiError(404, "Organization not found");
+  const [workspaces, projects, tasks, conversations, activity, comments, presence] = await Promise.all([
+    Workspace.find({ organizationId: id }).populate("createdBy", "fname lname username image")
+      .populate("members.userId", "fname lname username mail image lastActivityAt").sort({ createdAt: -1 }).lean(),
+    Project.find({ organizationId: id }).populate("workspaceId", "name key").populate("createdBy", "fname lname username").sort({ updatedAt: -1 }).limit(200).lean(),
+    Todo.find({ organizationId: id, deletedAt: null }).populate("userId", "fname lname username image")
+      .populate("assignedTo", "fname lname username image").populate("workspaceId", "name key")
+      .populate("projectId", "name").sort({ updatedAt: -1 }).limit(200).lean(),
+    Conversation.find({ organizationId: id }).populate("participantIds", "fname lname username image")
+      .populate("createdBy", "fname lname username").populate("lastMessageBy", "fname lname username")
+      .sort({ lastMessageAt: -1 }).limit(100).lean(),
+    TodoActivity.find({ todoId: { $in: await Todo.find({ organizationId: id }).distinct("_id") } })
+      .populate("actorId", "fname lname username image").sort({ createdAt: -1 }).limit(200).lean(),
+    Comment.find({ todoId: { $in: await Todo.find({ organizationId: id }).distinct("_id") } })
+      .populate("userId", "fname lname username image").sort({ createdAt: -1 }).limit(200).lean(),
+    Presence.find({ organizationId: id, expiresAt: { $gt: new Date() } }).select("userId lastSeenAt"),
+  ]);
+  const conversationIds = conversations.map((item) => item._id);
+  const messages = conversationIds.length
+    ? await Message.find({ conversationId: { $in: conversationIds } })
+      .populate("senderId", "fname lname username image").sort({ createdAt: -1 }).limit(500).lean()
+    : [];
+  const onlineIds = new Set(presence.map((item) => String(item.userId)));
+  const members = (org.members || []).map((member) => {
+    const user = member.userId;
+    if (!user || !user._id) return null;
+    return {
+      _id: String(user._id), fname: user.fname, lname: user.lname, username: user.username,
+      mail: user.mail, image: user.image || "", role: member.role,
+      isOnline: onlineIds.has(String(user._id)),
+      lastLoginAt: user.lastLoginAt || null,
+      lastActivityAt: user.lastActivityAt || member.lastSeenAt || null,
+      lastActivityAction: user.lastActivityAction || "",
+    };
+  }).filter(Boolean);
+  const groupedMessages = new Map();
+  messages.forEach((message) => {
+    const key = String(message.conversationId);
+    if (!groupedMessages.has(key)) groupedMessages.set(key, []);
+    groupedMessages.get(key).push(message);
+  });
+  return {
+    organization: org,
+    members,
+    workspaces,
+    projects,
+    tasks,
+    conversations: conversations.map((conversation) => ({
+      ...conversation,
+      messages: (groupedMessages.get(String(conversation._id)) || []).reverse(),
+    })),
+    activity,
+    comments,
+    counts: {
+      members: members.length, workspaces: workspaces.length, projects: projects.length,
+      tasks: tasks.length, conversations: conversations.length, messages: messages.length,
+    },
+  };
+};
+
+const createUser = async (payload, actorId) => {
+  const fname = cleanText(payload.fname, 30, "First name");
+  const lname = cleanText(payload.lname, 30, "Last name");
+  const username = cleanText(payload.username, 100, "Username");
+  const mail = cleanText(payload.mail, 254, "Email").toLowerCase();
+  const password = String(payload.password || "");
+  if (fname.length < 3 || lname.length < 3 || username.length < 5) throw new ApiError(400, "Name and username are too short");
+  if (password.length < 8) throw new ApiError(400, "Password must contain at least 8 characters");
+  const platformRole = payload.platformRole === "platformAdmin" ? "platformAdmin" : "user";
+  const role = platformRole === "platformAdmin" || payload.role === "Admin" ? "Admin" : "user";
+  const user = await User.create({ fname, lname, username, mail, password, authProvider: "local", role, platformRole, isActive: payload.isActive !== false });
+  await log(actorId, "user_created", "user", user._id, null, { mail: user.mail });
+  return User.findById(user._id).select("fname lname username mail image role platformRole isActive createdAt lastLoginAt lastActivityAt");
+};
+const updateUser = async (userId, payload, actorId) => {
+  const id = validId(userId, "user");
+  const user = await User.findById(id);
+  if (!user) throw new ApiError(404, "User not found");
+  if (user.platformRole === "superAdmin") throw new ApiError(403, "The Super Admin account cannot be edited here");
+  const allowed = ["fname", "lname", "username", "mail"];
+  allowed.forEach((field) => {
+    if (payload[field] !== undefined) user[field] = cleanText(payload[field], field === "mail" ? 254 : 100, field);
+  });
+  if (payload.password !== undefined) {
+    if (String(payload.password).length < 8) throw new ApiError(400, "Password must contain at least 8 characters");
+    user.password = String(payload.password);
+    user.authProvider = "local";
+  }
+  if (payload.platformRole !== undefined) {
+    if (!["user", "platformAdmin"].includes(payload.platformRole)) throw new ApiError(400, "Invalid platform role");
+    user.platformRole = payload.platformRole;
+    user.role = payload.platformRole === "platformAdmin" ? "Admin" : "user";
+  } else if (payload.role !== undefined) {
+    if (!["user", "Admin"].includes(payload.role)) throw new ApiError(400, "Invalid account role");
+    user.role = payload.role;
+    user.platformRole = payload.role === "Admin" ? "platformAdmin" : "user";
+  }
+  if (payload.isActive !== undefined) user.isActive = Boolean(payload.isActive);
+  await user.save();
+  await log(actorId, "user_updated", "user", user._id, null, { fields: Object.keys(payload).filter((key) => key !== "password") });
+  if (user.isActive === false) disconnectUser(user._id);
+  return User.findById(user._id).select("fname lname username mail image role platformRole isActive createdAt updatedAt lastLoginAt lastLoginMethod lastActivityAt lastActivityAction");
+};
+const removeUserPhoto = async (userId, actorId) => {
+  const id = validId(userId, "user");
+  const user = await User.findById(id);
+  if (!user) throw new ApiError(404, "User not found");
+  if (user.platformRole === "superAdmin") throw new ApiError(403, "The Super Admin profile image cannot be removed here");
+  if (user.image && user.image.includes("res.cloudinary.com")) {
+    await cloudinary.uploader.destroy("todos/users/" + String(user._id), { resource_type: "image" });
+  }
+  user.image = "";
+  await user.save();
+  await log(actorId, "user_photo_removed", "user", user._id, null, { mail: user.mail });
+  return { removed: true };
+};
+const deleteUser = async (userId, actorId) => {
+  const id = validId(userId, "user");
+  if (String(id) === String(actorId)) throw new ApiError(400, "You cannot delete your own account");
+  const user = await User.findById(id);
+  if (!user) throw new ApiError(404, "User not found");
+  if (user.platformRole === "superAdmin") throw new ApiError(403, "The platform Super Admin cannot be deleted");
+  if (user.platformRole === "platformAdmin" || user.role === "Admin") {
+    const remaining = await User.countDocuments({ _id: { $ne: id }, $or: [{ platformRole: "platformAdmin" }, { role: "Admin" }] });
+    if (remaining < 1) throw new ApiError(409, "The last platform administrator cannot be deleted");
+  }
+  if (await Organization.exists({ ownerId: id })) {
+    throw new ApiError(409, "Transfer ownership of every organization before deleting this account");
+  }
+  const name = displayName(user);
+  const oldImage = user.image;
+  const organizationIds = await Organization.find({ "members.userId": id }).distinct("_id");
+  const workspaceDocs = await Workspace.find({ createdBy: id }).select("organizationId");
+  for (const workspace of workspaceDocs) {
+    const org = await Organization.findById(workspace.organizationId).select("ownerId");
+    if (org) await Workspace.updateOne({ _id: workspace._id }, { $set: { createdBy: org.ownerId } });
+  }
+  const projectDocs = await Project.find({ createdBy: id }).select("workspaceId");
+  for (const project of projectDocs) {
+    const workspace = await Workspace.findById(project.workspaceId).select("organizationId");
+    const org = workspace ? await Organization.findById(workspace.organizationId).select("ownerId") : null;
+    await Project.updateOne({ _id: project._id }, { $set: { createdBy: org?.ownerId || null } });
+  }
+  await Organization.updateMany({ "members.userId": id }, { $pull: { members: { userId: id } } });
+  await Workspace.updateMany({ "members.userId": id }, { $pull: { members: { userId: id } } });
+  await Todo.updateMany({ assignedTo: id }, { $pull: { assignedTo: id, assignedStatuses: { userId: id } } });
+  await Todo.updateMany({ reviewedBy: id }, { $set: { reviewedBy: null } });
+  await Todo.updateMany({ userId: id }, { $set: { userId: null, deletedUserName: name } });
+  await Todo.updateMany({ "attachments.uploadedBy": id }, { $set: { "attachments.$[item].uploadedBy": null } }, { arrayFilters: [{ "item.uploadedBy": id }] });
+  await Comment.updateMany({ userId: id }, { $set: { userId: null, deletedUserName: name } });
+  await TodoActivity.updateMany({ actorId: id }, { $set: { actorId: null, deletedActorName: name } });
+  const ownedConversations = await Conversation.find({ createdBy: id }).select("_id");
+  await Conversation.updateMany({ createdBy: id }, { $set: { createdBy: null } });
+  await Conversation.updateMany({ lastMessageBy: id }, { $set: { lastMessageBy: null } });
+  await Conversation.updateMany({ participantIds: id }, { $pull: { participantIds: id } });
+  await Message.updateMany({ senderId: id }, { $set: { senderId: null, deletedSenderName: name } });
+  await Message.updateMany({ mentions: id }, { $pull: { mentions: id, readBy: id } });
+  await Presence.deleteMany({ userId: id });
+  await OTP.deleteMany({ userId: id });
+  await Notification.deleteMany({ $or: [{ userId: id }, { actorId: id }] });
+  try {
+    const Invitation = require("../modules/dbTodoInvitation");
+    await Invitation.deleteMany({ $or: [{ inviterId: id }, { inviteeId: id }, { userId: id }] });
+  } catch (_) {}
+  try {
+    const Reminder = require("../modules/dbTodoReminder");
+    await Reminder.deleteMany({ userId: id });
+  } catch (_) {}
+  await User.deleteOne({ _id: id });
+  if (oldImage && oldImage.includes("res.cloudinary.com")) {
+    await cloudinary.uploader.destroy("todos/users/" + String(id), { resource_type: "image" }).catch(() => undefined);
+  }
+  await log(actorId, "user_deleted", "user", id, null, { name, mail: user.mail, anonymizedSharedContent: true });
+  disconnectUser(id);
+  return { deleted: true, preservedSharedContent: true, removedOrganizations: organizationIds.length };
+};
+
+const getAdminWorkspace = async (workspaceId) => {
+  const id = validId(workspaceId, "workspace");
+  const workspace = await Workspace.findById(id).populate("organizationId", "name slug")
+    .populate("createdBy", "fname lname username").populate("members.userId", "fname lname username mail image");
+  if (!workspace) throw new ApiError(404, "Workspace not found");
+  const [projects, tasks] = await Promise.all([
+    Project.find({ workspaceId: id }).populate("createdBy", "fname lname username").sort({ updatedAt: -1 }),
+    Todo.find({ workspaceId: id, deletedAt: null }).populate("userId", "fname lname username image")
+      .populate("assignedTo", "fname lname username image").populate("projectId", "name").sort({ updatedAt: -1 }).limit(300),
+  ]);
+  return { workspace, projects, tasks, counts: { projects: projects.length, tasks: tasks.length } };
+};
+const createWorkspace = async (payload, actorId) => {
+  const organizationId = validId(payload.organizationId, "organization");
+  const organization = await Organization.findById(organizationId);
+  if (!organization) throw new ApiError(404, "Organization not found");
+  const name = cleanText(payload.name, 80, "Workspace name");
+  const key = cleanText(payload.key || name.replace(/[^a-z0-9]/gi, "").slice(0, 5), 8, "Workspace key").toUpperCase();
+  if (name.length < 2 || !/^[A-Z0-9]{2,8}$/.test(key)) throw new ApiError(400, "Invalid workspace name or key");
+  const createdBy = payload.createdBy && mongoose.isValidObjectId(payload.createdBy) ? payload.createdBy : organization.ownerId;
+  const workspace = await Workspace.create({ organizationId, name, key, description: cleanText(payload.description, 500, "Description"), visibility: payload.visibility === "restricted" ? "restricted" : "organization", createdBy });
+  await log(actorId, "workspace_created", "workspace", workspace._id, organizationId, { name });
+  return workspace;
+};
+const updateWorkspace = async (workspaceId, payload, actorId) => {
+  const id = validId(workspaceId, "workspace");
+  const workspace = await Workspace.findById(id);
+  if (!workspace) throw new ApiError(404, "Workspace not found");
+  const fields = ["name", "description", "key", "visibility", "archivedAt"];
+  fields.forEach((field) => {
+    if (payload[field] !== undefined) workspace[field] = payload[field];
+  });
+  if (payload.name !== undefined) workspace.name = cleanText(payload.name, 80, "Workspace name");
+  if (payload.description !== undefined) workspace.description = cleanText(payload.description, 500, "Description");
+  if (payload.key !== undefined) workspace.key = cleanText(payload.key, 8, "Workspace key").toUpperCase();
+  if (payload.visibility !== undefined && !["organization", "restricted"].includes(payload.visibility)) throw new ApiError(400, "Invalid visibility");
+  await workspace.save();
+  await log(actorId, "workspace_updated", "workspace", id, workspace.organizationId, { fields: Object.keys(payload) });
+  return workspace;
+};
+const deleteWorkspace = async (workspaceId, actorId) => {
+  const id = validId(workspaceId, "workspace");
+  const workspace = await Workspace.findById(id);
+  if (!workspace) throw new ApiError(404, "Workspace not found");
+  const projectIds = await Project.find({ workspaceId: id }).distinct("_id");
+  const taskIds = await Todo.find({ $or: [{ workspaceId: id }, { projectId: { $in: projectIds } }] }).distinct("_id");
+  await removeTaskRecords(taskIds);
+  await Project.deleteMany({ workspaceId: id });
+  await Workspace.deleteOne({ _id: id });
+  await log(actorId, "workspace_deleted", "workspace", id, workspace.organizationId, { name: workspace.name, taskCount: taskIds.length });
+  return { deleted: true, tasksDeleted: taskIds.length };
+};
+const createTask = async (payload, actorId) => {
+  const title = cleanText(payload.title, 100, "Task title");
+  if (title.length < 4) throw new ApiError(400, "Task title must be at least 4 characters");
+  const ownerId = validId(payload.userId, "task owner");
+  if (!(await User.exists({ _id: ownerId }))) throw new ApiError(404, "Task owner not found");
+  const assignedTo = Array.isArray(payload.assignedTo) ? payload.assignedTo.filter(mongoose.isValidObjectId) : [];
+  const task = await Todo.create({
+    title, description: cleanText(payload.description, 10000, "Description"),
+    userId: ownerId, status: ["not-started", "in-progress", "done"].includes(payload.status) ? payload.status : "not-started",
+    priority: ["low", "medium", "high"].includes(payload.priority) ? payload.priority : "medium",
+    category: cleanText(payload.category || "general", 80, "Category"),
+    deadline: payload.deadline || undefined,
+    organizationId: payload.organizationId && mongoose.isValidObjectId(payload.organizationId) ? payload.organizationId : null,
+    workspaceId: payload.workspaceId && mongoose.isValidObjectId(payload.workspaceId) ? payload.workspaceId : null,
+    projectId: payload.projectId && mongoose.isValidObjectId(payload.projectId) ? payload.projectId : null,
+    assignedTo,
+    assignedStatuses: assignedTo.map((userId) => ({ userId, status: "not-started" })),
+  });
+  await log(actorId, "task_created", "task", task._id, task.organizationId, { title: task.title });
+  return task;
+};
+const updateTask = async (taskId, payload, actorId) => {
+  const id = validId(taskId, "task");
+  const task = await Todo.findById(id);
+  if (!task) throw new ApiError(404, "Task not found");
+  const allowed = ["title", "description", "status", "priority", "category", "deadline", "plannedStartAt", "estimateMinutes", "reviewStatus", "reviewNote", "completedAt"];
+  allowed.forEach((field) => { if (payload[field] !== undefined) task[field] = payload[field]; });
+  if (payload.userId !== undefined) task.userId = validId(payload.userId, "task owner");
+  if (payload.assignedTo !== undefined) {
+    if (!Array.isArray(payload.assignedTo) || payload.assignedTo.some((id) => !mongoose.isValidObjectId(id))) throw new ApiError(400, "Invalid assignees");
+    task.assignedTo = [...new Set(payload.assignedTo.map(String))];
+    task.assignedStatuses = task.assignedTo.map((userId) => ({ userId, status: "not-started" }));
+  }
+  if (payload.organizationId !== undefined) task.organizationId = payload.organizationId ? validId(payload.organizationId, "organization") : null;
+  if (payload.workspaceId !== undefined) task.workspaceId = payload.workspaceId ? validId(payload.workspaceId, "workspace") : null;
+  if (payload.projectId !== undefined) task.projectId = payload.projectId ? validId(payload.projectId, "project") : null;
+  await task.save();
+  await log(actorId, "task_updated", "task", task._id, task.organizationId, { fields: Object.keys(payload) });
+  return task;
+};
+const deleteTask = async (taskId, actorId) => {
+  const id = validId(taskId, "task");
+  const task = await Todo.findById(id);
+  if (!task) throw new ApiError(404, "Task not found");
+  await removeTaskRecords([id]);
+  await log(actorId, "task_deleted", "task", id, task.organizationId, { title: task.title });
+  return { deleted: true };
+};
+
+const createOrganization = async (payload, actorId) => {
+  const name = cleanText(payload.name, 80, "Organization name");
+  if (name.length < 2) throw new ApiError(400, "Organization name must be at least 2 characters");
+  const ownerId = payload.ownerId ? validId(payload.ownerId, "owner") : validId(actorId, "owner");
+  const owner = await User.findById(ownerId);
+  if (!owner) throw new ApiError(404, "Organization owner not found");
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + new mongoose.Types.ObjectId().toString().slice(-6);
+  const org = await Organization.create({ name, slug, description: cleanText(payload.description, 500, "Description"), ownerId, members: [{ userId: ownerId, role: "owner" }] });
+  await log(actorId, "organization_created", "organization", org._id, org._id, { name });
+  return org;
+};
+const updateOrganization = async (organizationId, payload, actorId) => {
+  const id = validId(organizationId, "organization");
+  const org = await Organization.findById(id);
+  if (!org) throw new ApiError(404, "Organization not found");
+  if (payload.name !== undefined) org.name = cleanText(payload.name, 80, "Organization name");
+  if (payload.description !== undefined) org.description = cleanText(payload.description, 500, "Description");
+  if (payload.status !== undefined) {
+    if (!["active", "suspended"].includes(payload.status)) throw new ApiError(400, "Invalid organization status");
+    org.status = payload.status;
+  }
+  if (payload.ownerId !== undefined) {
+    const ownerId = validId(payload.ownerId, "owner");
+    if (!(await User.exists({ _id: ownerId }))) throw new ApiError(404, "New owner not found");
+    const current = org.members.find((member) => String(member.userId) === String(ownerId));
+    if (!current) org.members.push({ userId: ownerId, role: "owner" });
+    org.members.forEach((member) => { member.role = String(member.userId) === String(ownerId) ? "owner" : (member.role === "owner" ? "admin" : member.role); });
+    org.ownerId = ownerId;
+  }
+  await org.save();
+  await log(actorId, "organization_updated", "organization", id, id, { fields: Object.keys(payload) });
+  return org;
+};
+const deleteOrganization = async (organizationId, actorId) => {
+  const id = validId(organizationId, "organization");
+  const org = await Organization.findById(id);
+  if (!org) throw new ApiError(404, "Organization not found");
+  const [workspaceIds, projectIds, taskIds, conversations] = await Promise.all([
+    Workspace.find({ organizationId: id }).distinct("_id"),
+    Project.find({ organizationId: id }).distinct("_id"),
+    Todo.find({ organizationId: id }).distinct("_id"),
+    Conversation.find({ organizationId: id }).select("_id"),
+  ]);
+  const conversationIds = conversations.map((item) => item._id);
+  const [tasks, messages] = await Promise.all([
+    Todo.find({ _id: { $in: taskIds } }).select("attachments").lean(),
+    Message.find({ conversationId: { $in: conversationIds } }).select("attachments").lean(),
+  ]);
+  await deleteCloudinaryAssets(tasks.flatMap((task) => task.attachments || []).concat(messages.flatMap((message) => message.attachments || [])));
+  await Promise.all([
+    Comment.deleteMany({ todoId: { $in: taskIds } }),
+    TodoActivity.deleteMany({ todoId: { $in: taskIds } }),
+    Notification.deleteMany({ $or: [{ todoId: { $in: taskIds } }, { conversationId: { $in: conversationIds } }] }),
+    Message.deleteMany({ conversationId: { $in: conversationIds } }),
+    Conversation.deleteMany({ _id: { $in: conversationIds } }),
+    Presence.deleteMany({ organizationId: id }),
+    Todo.deleteMany({ _id: { $in: taskIds } }),
+    Project.deleteMany({ _id: { $in: projectIds } }),
+    Workspace.deleteMany({ _id: { $in: workspaceIds } }),
+    Organization.deleteOne({ _id: id }),
+  ]);
+  await log(actorId, "organization_deleted", "organization", id, id, { name: org.name, workspaceCount: workspaceIds.length, projectCount: projectIds.length, taskCount: taskIds.length });
+  return { deleted: true, workspacesDeleted: workspaceIds.length, projectsDeleted: projectIds.length, tasksDeleted: taskIds.length };
+};
+
+const getConversationMessages = async (conversationId, query = {}) => {
+  const id = validId(conversationId, "conversation");
+  const conversation = await Conversation.findById(id).populate("participantIds", "fname lname username image");
+  if (!conversation) throw new ApiError(404, "Conversation not found");
+  const { page, limit, skip } = pageOptions(query);
+  const [items, total] = await Promise.all([
+    Message.find({ conversationId: id }).populate("senderId", "fname lname username image")
+      .populate("mentions", "fname lname username image").sort({ createdAt: -1 }).skip(skip).limit(limit),
+    Message.countDocuments({ conversationId: id }),
+  ]);
+  return { conversation, items: items.reverse(), pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+};
+const editChatMessage = async (conversationId, messageId, text, actorId) => {
+  const conversation = validId(conversationId, "conversation");
+  const message = validId(messageId, "message");
+  const clean = cleanText(text, 4000, "Message");
+  const updated = await Message.findOneAndUpdate({ _id: message, conversationId: conversation }, { $set: { text: clean, editedAt: new Date() } }, { new: true, runValidators: true }).populate("senderId", "fname lname username image");
+  if (!updated) throw new ApiError(404, "Chat message not found");
+  await log(actorId, "chat_message_edited", "chatMessage", message, null, { conversationId: String(conversation) });
+  return updated;
+};
+const deleteChatMessage = async (conversationId, messageId, actorId) => {
+  const conversation = validId(conversationId, "conversation");
+  const message = validId(messageId, "message");
+  const existing = await Message.findOne({ _id: message, conversationId: conversation });
+  if (!existing) throw new ApiError(404, "Chat message not found");
+  await deleteCloudinaryAssets(existing.attachments || []);
+  existing.text = "";
+  existing.attachments = [];
+  existing.deletedAt = new Date();
+  await existing.save();
+  await log(actorId, "chat_message_deleted", "chatMessage", message, null, { conversationId: String(conversation) });
+  return { deleted: true };
+};
+
+module.exports = {
+  getOrganizationInspector, listAllWorkspaces, listAllTasks, listAllProjects, getAdminWorkspace,
+  createUser, updateUser, removeUserPhoto, deleteUser,
+  createOrganization, updateOrganization, deleteOrganization,
+  createWorkspace, updateWorkspace, deleteWorkspace,
+  createTask, updateTask, deleteTask, getConversationMessages, editChatMessage, deleteChatMessage,
+};
