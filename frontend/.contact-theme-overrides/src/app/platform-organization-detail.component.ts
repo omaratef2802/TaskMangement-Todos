@@ -86,7 +86,7 @@ type Section='members'|'workspaces'|'projects'|'tasks'|'chats'|'activity';
      <div class="panel-heading"><div><h3>Organization conversations</h3><p class="muted">Read, edit or delete any conversation message as Super Admin.</p></div><button class="btn-primary" type="button" (click)="createConversation()">New conversation</button></div>
      @for(chat of d.conversations;track chat._id){
       <article class="chat-card">
-       <header><div><b>{{chat.name||'Direct conversation'}}</b><small>{{chat.type}} · {{(chat.participantIds||[]).length}} participants · Last message {{chat.lastMessageAt|date:'medium'}}</small><div class="participants">{{participantNames(chat.participantIds)}}</div></div><button class="text-action" type="button" (click)="sendMessage(chat)">Send message</button><button class="text-action danger" type="button" (click)="deleteConversation(chat)">Delete conversation</button></header>
+       <header><div><b>{{chat.name||'Direct conversation'}}</b><small>{{chat.type}} · {{(chat.participantIds||[]).length}} participants · Last message {{chat.lastMessageAt|date:'medium'}}</small><div class="participants">{{participantNames(chat.participantIds)}}</div></div><button class="text-action" type="button" (click)="editConversation(chat)">Edit conversation</button><button class="text-action" type="button" (click)="sendMessage(chat)">Send message</button><button class="text-action danger" type="button" (click)="deleteConversation(chat)">Delete conversation</button></header>
        @for(msg of chat.messages;track msg._id){
         <div class="message-row" [class.deleted]="msg.deletedAt">
          <div class="message-meta"><b>{{msg.senderId?personName(msg.senderId):(msg.deletedSenderName||'Deleted User')}}</b><small>{{msg.createdAt|date:'short'}} @if(msg.editedAt){· edited}</small></div>
@@ -187,6 +187,16 @@ export class PlatformOrganizationDetailComponent implements OnInit{
  }
  deleteTask(task:any):void{if(!confirm('Permanently delete task "'+task.title+'"?'))return;this.api.platformDeleteTask(task._id).subscribe({next:()=>this.done('Task deleted.'),error:e=>this.error.set(e.error?.message||'Could not delete task.')});}
  createConversation():void{const d=this.data();if(!d)return;const ids=prompt('Enter participant user IDs separated by commas:\n'+d.members.map(m=>m.fname+' '+m.lname+' — '+m._id).join('\n'));if(!ids)return;const participantIds=ids.split(',').map(v=>v.trim()).filter(Boolean);if(participantIds.length<2){this.error.set('A conversation must have at least two organization members.');return;}const name=prompt('Conversation name (leave blank for direct conversation)','')||'';this.api.platformCreateConversation({organizationId:this.organizationId,type:participantIds.length>2?'group':'direct',name,participantIds}).subscribe({next:()=>this.done('Conversation created.'),error:e=>this.error.set(e.error?.message||'Could not create conversation.')});}
+
+ editConversation(chat:any):void{
+  const name=prompt('Conversation name',chat.name||'');if(name===null)return;
+  const current=(chat.participantIds||[]).map((user:any)=>user._id||user).join(',');
+  const values=prompt('Participant user IDs separated by commas',current);if(values===null)return;
+  const participantIds=values.split(',').map((value:string)=>value.trim()).filter(Boolean);
+  if(participantIds.length<2){this.error.set('A conversation needs at least two organization members.');return;}
+  const type=participantIds.length>2?'group':'direct';
+  this.api.platformUpdateConversation(chat._id,{name,type,participantIds}).subscribe({next:()=>this.done('Conversation updated.'),error:e=>this.error.set(e.error?.message||'Could not update conversation.')});
+ }
  sendMessage(chat:any):void{const text=prompt('Message text');if(text===null||!text.trim())return;this.api.platformSendChatMessage(chat._id,text.trim()).subscribe({next:()=>this.done('Message sent.'),error:e=>this.error.set(e.error?.message||'Could not send message.')});}
  deleteConversation(chat:any):void{if(!confirm('Delete this conversation and all messages and attachments?'))return;this.api.platformDeleteConversation(chat._id).subscribe({next:()=>this.done('Conversation deleted.'),error:e=>this.error.set(e.error?.message||'Could not delete conversation.')});}
  editMessage(chat:any,msg:any):void{const text=prompt('Edit message',msg.text||'');if(text===null)return;this.api.platformEditChatMessage(chat._id,msg._id,text).subscribe({next:()=>this.done('Message updated.'),error:e=>this.error.set(e.error?.message||'Could not edit message.')});}
