@@ -75,4 +75,43 @@ body,.app-shell,.app-shell .topbar,.app-shell .sidebar,.app-shell .surface,.app-
 .auth-divider::before,.auth-divider::after{content:"";height:1px;flex:1;background:var(--line)}
 .field-error{display:block;margin-top:5px;color:var(--danger);font-size:11px;font-weight:650}
 
+
+/* Todo completion control: gradient circular check, matching the shared TaskFlow task visual. */
+.app-shell .task-check{
+ width:48px!important;height:48px!important;min-width:48px;flex:none;
+ display:inline-grid;place-items:center;padding:0;
+ border:1px solid var(--line);border-radius:50%;
+ background:var(--surface);color:transparent;
+ box-shadow:0 3px 10px color-mix(in srgb,var(--ink) 7%,transparent);
+ transition:background .22s ease,border-color .22s ease,color .22s ease,box-shadow .22s ease,transform .22s ease;
+}
+.app-shell .task-check i{
+ display:block;font-size:21px;line-height:1;opacity:0;
+ transform:scale(.65);transition:opacity .18s ease,transform .22s ease;
+}
+.app-shell .task-check.checked{
+ background:var(--grad);border-color:transparent;color:#fff;
+ box-shadow:0 8px 22px color-mix(in srgb,var(--a2) 24%,transparent),inset 0 1px 0 #ffffff55;
+}
+.app-shell .task-check.checked i{opacity:1;transform:scale(1)}
+.app-shell .task-check:not(:disabled):hover{
+ border-color:var(--a2);box-shadow:0 7px 18px color-mix(in srgb,var(--a2) 18%,transparent);
+ transform:translateY(-1px);
+}
+.app-shell .task-check.checked:not(:disabled):hover{
+ background:var(--grad);filter:saturate(1.12);transform:translateY(-2px);
+}
+.app-shell .task-check:focus-visible{
+ outline:3px solid color-mix(in srgb,var(--a2) 38%,transparent);outline-offset:3px;
+}
+.app-shell .task-check:disabled{cursor:not-allowed;opacity:.82}
+@media(max-width:720px){
+ .app-shell .task-check{width:42px!important;height:42px!important;min-width:42px}
+ .app-shell .task-check i{font-size:19px}
+}
+@media(prefers-reduced-motion:reduce){
+ .app-shell .task-check,.app-shell .task-check i{transition:none}
+ .app-shell .task-check:hover{transform:none}
+}
+
 /* TASKFLOW_THEME_POLISH_END */
