@@ -488,10 +488,92 @@ const deleteChatMessage = async (conversationId, messageId, actorId) => {
   return { deleted: true };
 };
 
+const getAdminProject = async (projectId) => {
+  const id = validId(projectId, "project");
+  const project = await Project.findById(id).populate("organizationId", "name slug")
+    .populate("workspaceId", "name key").populate("createdBy", "fname lname username");
+  if (!project) throw new ApiError(404, "Project not found");
+  const tasks = await Todo.find({ projectId: id, deletedAt: null }).populate("userId", "fname lname username")
+    .populate("assignedTo", "fname lname username").sort({ updatedAt: -1 }).limit(300);
+  return { project, tasks };
+};
+const createProject = async (payload, actorId) => {
+  const workspaceId = validId(payload.workspaceId, "workspace");
+  const workspace = await Workspace.findById(workspaceId);
+  if (!workspace) throw new ApiError(404, "Workspace not found");
+  const name = cleanText(payload.name, 100, "Project name");
+  if (name.length < 2) throw new ApiError(400, "Project name must be at least 2 characters");
+  const project = await Project.create({
+    organizationId: workspace.organizationId, workspaceId, name,
+    description: cleanText(payload.description, 2000, "Description"),
+    status: ["active", "completed", "archived"].includes(payload.status) ? payload.status : "active",
+    startDate: payload.startDate || null, dueDate: payload.dueDate || null,
+    createdBy: payload.createdBy && mongoose.isValidObjectId(payload.createdBy) ? payload.createdBy : (workspace.createdBy || actorId),
+  });
+  await log(actorId, "project_created", "project", project._id, project.organizationId, { name });
+  return project;
+};
+const updateProject = async (projectId, payload, actorId) => {
+  const id = validId(projectId, "project");
+  const project = await Project.findById(id);
+  if (!project) throw new ApiError(404, "Project not found");
+  if (payload.name !== undefined) project.name = cleanText(payload.name, 100, "Project name");
+  if (payload.description !== undefined) project.description = cleanText(payload.description, 2000, "Description");
+  if (payload.status !== undefined) {
+    if (!["active", "completed", "archived"].includes(payload.status)) throw new ApiError(400, "Invalid project status");
+    project.status = payload.status;
+  }
+  if (payload.startDate !== undefined) project.startDate = payload.startDate || null;
+  if (payload.dueDate !== undefined) project.dueDate = payload.dueDate || null;
+  await project.save();
+  await log(actorId, "project_updated", "project", id, project.organizationId, { fields: Object.keys(payload) });
+  return project;
+};
+const deleteProject = async (projectId, actorId) => {
+  const id = validId(projectId, "project");
+  const project = await Project.findById(id);
+  if (!project) throw new ApiError(404, "Project not found");
+  const taskIds = await Todo.find({ projectId: id }).distinct("_id");
+  await removeTaskRecords(taskIds);
+  await Project.deleteOne({ _id: id });
+  await log(actorId, "project_deleted", "project", id, project.organizationId, { name: project.name, taskCount: taskIds.length });
+  return { deleted: true, tasksDeleted: taskIds.length };
+};
+const createAdminConversation = async (payload, actorId) => {
+  const organizationId = validId(payload.organizationId, "organization");
+  if (!(await Organization.exists({ _id: organizationId }))) throw new ApiError(404, "Organization not found");
+  if (!Array.isArray(payload.participantIds) || payload.participantIds.length < 1 || payload.participantIds.length > 50) {
+    throw new ApiError(400, "Select between 1 and 50 participants");
+  }
+  const participants = [...new Set(payload.participantIds.filter(mongoose.isValidObjectId).map(String))];
+  const count = await User.countDocuments({ _id: { $in: participants } });
+  if (participants.length !== payload.participantIds.length || count !== participants.length) throw new ApiError(400, "One or more participants are invalid");
+  const conversation = await Conversation.create({
+    organizationId, type: payload.type === "group" ? "group" : "direct",
+    name: cleanText(payload.name, 80, "Conversation name"),
+    participantIds: participants, createdBy: actorId,
+  });
+  await log(actorId, "chat_conversation_created", "chatMessage", conversation._id, organizationId, { participantCount: participants.length });
+  return conversation.populate("participantIds", "fname lname username image");
+};
+const deleteAdminConversation = async (conversationId, actorId) => {
+  const id = validId(conversationId, "conversation");
+  const conversation = await Conversation.findById(id);
+  if (!conversation) throw new ApiError(404, "Conversation not found");
+  const messages = await Message.find({ conversationId: id }).select("attachments").lean();
+  await deleteCloudinaryAssets(messages.flatMap((message) => message.attachments || []));
+  await Message.deleteMany({ conversationId: id });
+  await Notification.deleteMany({ conversationId: id });
+  await Conversation.deleteOne({ _id: id });
+  await log(actorId, "chat_conversation_deleted", "chatMessage", id, conversation.organizationId, { name: conversation.name });
+  return { deleted: true, messageCount: messages.length };
+};
+
 module.exports = {
   getOrganizationInspector, listAllWorkspaces, listAllTasks, listAllProjects, getAdminWorkspace,
   createUser, updateUser, removeUserPhoto, deleteUser,
   createOrganization, updateOrganization, deleteOrganization,
   createWorkspace, updateWorkspace, deleteWorkspace,
   createTask, updateTask, deleteTask, getConversationMessages, editChatMessage, deleteChatMessage,
+  getAdminProject, createProject, updateProject, deleteProject, createAdminConversation, deleteAdminConversation,
 };
