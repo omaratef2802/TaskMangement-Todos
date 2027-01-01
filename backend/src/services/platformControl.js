@@ -148,7 +148,7 @@ const getOrganizationInspector = async (organizationId) => {
     .populate("ownerId", "fname lname username mail image lastLoginAt lastActivityAt lastActivityAction")
     .populate("members.userId", "fname lname username mail image lastLoginAt lastActivityAt lastActivityAction");
   if (!org) throw new ApiError(404, "Organization not found");
-  const [workspaces, projects, tasks, conversations, activity, comments, presence] = await Promise.all([
+  const [workspaces, projects, tasks, conversations, activity, comments, presence, templates, workflowRules, timeEntries] = await Promise.all([
     Workspace.find({ organizationId: id }).populate("createdBy", "fname lname username image")
       .populate("members.userId", "fname lname username mail image lastActivityAt").sort({ createdAt: -1 }).lean(),
     Project.find({ organizationId: id }).populate("workspaceId", "name key").populate("createdBy", "fname lname username").sort({ updatedAt: -1 }).limit(200).lean(),
@@ -163,6 +163,9 @@ const getOrganizationInspector = async (organizationId) => {
     Comment.find({ todoId: { $in: await Todo.find({ organizationId: id }).distinct("_id") } })
       .populate("userId", "fname lname username image").sort({ createdAt: -1 }).limit(200).lean(),
     Presence.find({ organizationId: id, expiresAt: { $gt: new Date() } }).select("userId lastSeenAt"),
+    TaskTemplate.find({ organizationId: id }).populate("workspaceId", "name key").populate("createdBy", "fname lname username").sort({ createdAt: -1 }).lean(),
+    WorkflowRule.find({ organizationId: id }).populate("workspaceId", "name key").populate("createdBy", "fname lname username").sort({ createdAt: -1 }).lean(),
+    TimeEntry.find({ organizationId: id }).populate("taskId", "title status").populate("workspaceId", "name key").populate("userId", "fname lname username image").sort({ startedAt: -1 }).limit(500).lean(),
   ]);
   const conversationIds = conversations.map((item) => item._id);
   const messages = conversationIds.length
@@ -200,9 +203,13 @@ const getOrganizationInspector = async (organizationId) => {
     })),
     activity,
     comments,
+    templates,
+    workflowRules,
+    timeEntries,
     counts: {
       members: members.length, workspaces: workspaces.length, projects: projects.length,
       tasks: tasks.length, conversations: conversations.length, messages: messages.length,
+      templates: templates.length, workflowRules: workflowRules.length, timeEntries: timeEntries.length,
     },
   };
 };
