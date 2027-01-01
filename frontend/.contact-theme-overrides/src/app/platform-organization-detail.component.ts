@@ -78,7 +78,7 @@ type Section='members'|'workspaces'|'projects'|'tasks'|'chats'|'activity';
     @if(section()==='tasks'){
      <div class="panel-heading"><div><h3>All organization tasks</h3><p class="muted">Tasks created by or assigned to any member.</p></div><button class="btn-primary" type="button" (click)="createTask()">New task</button></div>
      @for(task of d.tasks;track task._id){
-      <article class="data-row task-row"><div class="row-main"><b>{{task.title}}</b><small>Owner: {{personName(task.userId)}} · Assignees: {{(task.assignedTo||[]).length}}</small><small>{{task.workspaceId?.name||'No workspace'}} · Updated {{task.updatedAt|date:'medium'}}</small></div><span class="role-pill">{{task.status}}</span><span class="priority">{{task.priority}}</span><button class="text-action" type="button" (click)="editTask(task)">Edit</button><button class="text-action danger" type="button" (click)="deleteTask(task)">Delete</button></article>
+      <article class="data-row task-row"><div class="row-main"><b>{{task.title}}</b><small>Owner: {{personName(task.userId)}} · Assignees: {{(task.assignedTo||[]).length}}</small><small>{{personName(task.workspaceId)||'No workspace'}} · Updated {{task.updatedAt|date:'medium'}}</small></div><span class="role-pill">{{task.status}}</span><span class="priority">{{task.priority}}</span><button class="text-action" type="button" (click)="editTask(task)">Edit</button><button class="text-action danger" type="button" (click)="deleteTask(task)">Delete</button></article>
      }
      @if(!d.tasks.length){<div class="empty-state">No tasks found.</div>}
     }
@@ -86,7 +86,7 @@ type Section='members'|'workspaces'|'projects'|'tasks'|'chats'|'activity';
      <div class="panel-heading"><div><h3>Organization conversations</h3><p class="muted">Read, edit or delete any conversation message as Super Admin.</p></div><button class="btn-primary" type="button" (click)="createConversation()">New conversation</button></div>
      @for(chat of d.conversations;track chat._id){
       <article class="chat-card">
-       <header><div><b>{{chat.name||'Direct conversation'}}</b><small>{{chat.type}} · {{(chat.participantIds||[]).length}} participants · Last message {{chat.lastMessageAt|date:'medium'}}</small><div class="participants">{{(chat.participantIds||[]).map ? '' : ''}}{{participantNames(chat.participantIds)}}</div></div><button class="text-action danger" type="button" (click)="deleteConversation(chat)">Delete conversation</button></header>
+       <header><div><b>{{chat.name||'Direct conversation'}}</b><small>{{chat.type}} · {{(chat.participantIds||[]).length}} participants · Last message {{chat.lastMessageAt|date:'medium'}}</small><div class="participants">{{participantNames(chat.participantIds)}}</div></div><button class="text-action danger" type="button" (click)="deleteConversation(chat)">Delete conversation</button></header>
        @for(msg of chat.messages;track msg._id){
         <div class="message-row" [class.deleted]="msg.deletedAt">
          <div class="message-meta"><b>{{msg.deletedAt?(msg.deletedSenderName||'Deleted User'):personName(msg.senderId)}}</b><small>{{msg.createdAt|date:'short'}} @if(msg.editedAt){· edited}</small></div>
