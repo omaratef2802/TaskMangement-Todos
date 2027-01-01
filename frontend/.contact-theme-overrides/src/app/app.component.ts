@@ -25,7 +25,7 @@ export class AppComponent implements AfterViewInit,OnInit,OnDestroy {
  private syncSocket():void{
   const token=sessionStorage.getItem('todos_access_token');
   if(token)this.socket.connect(token,()=>{});
-  else if(this.socket.connected())this.socket.disconnect();
+  else this.socket.disconnect();
  }
 
  ngAfterViewInit():void {
