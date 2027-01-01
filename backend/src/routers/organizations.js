@@ -20,6 +20,7 @@ router.get("/:organizationId/workspaces", controller.listWorkspaces);
 router.post("/:organizationId/workspaces", controller.createWorkspace);
 router.patch("/workspaces/:workspaceId", controller.updateWorkspace);
 router.post("/workspaces/:workspaceId/members", controller.addWorkspaceMember);
+router.patch("/workspaces/:workspaceId/members/:userId/role", controller.changeWorkspaceMemberRole);
 router.delete("/workspaces/:workspaceId/members/:userId", controller.removeWorkspaceMember);
 router.delete("/workspaces/:workspaceId", controller.archiveWorkspace);
 router.get("/workspaces/:workspaceId/workload", controller.getWorkspaceWorkload);
