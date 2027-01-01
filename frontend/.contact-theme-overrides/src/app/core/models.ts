@@ -22,7 +22,7 @@ export interface PlatformUserDetails{
  recentTasks:{_id:string;title:string;status:TodoStatus;priority:TodoPriority;deadline?:string|null;updatedAt:string;relation:'created'|'assigned'|'created-and-assigned'}[];
  platformHistory:{_id:string;action:string;createdAt:string;actor:string;details?:Record<string,unknown>}[];
 }
-export interface User{_id:string;fname:string;lname:string;username:string;mail:string;image?:string;role?:'user'|'Admin';platformRole?:'user'|'platformAdmin'|'superAdmin';isActive?:boolean;authProvider?:'local'|'google';authMethods?:PlatformUserAuthMethods;createdAt?:string;updatedAt?:string;lastLoginAt?:string|null;lastLoginMethod?:'local'|'google'|null;lastActivityAt?:string|null;lastActivityAction?:string}
+export interface User{_id:string;fname:string;lname:string;username:string;mail:string;image?:string;jobTitle?:string;aboutMe?:string;role?:'user'|'Admin';platformRole?:'user'|'platformAdmin'|'superAdmin';isActive?:boolean;authProvider?:'local'|'google';authMethods?:PlatformUserAuthMethods;createdAt?:string;updatedAt?:string;lastLoginAt?:string|null;lastLoginMethod?:'local'|'google'|null;lastActivityAt?:string|null;lastActivityAction?:string}
 export interface AssignedStatus{userId:User|string;status:TodoStatus;completedAt?:string|null}
 export interface Attachment{_id:string;publicId:string;url:string;name:string;format:string;mimeType:string;resourceType:'image'|'raw'|'video';size:number;uploadedBy:User|string|null;uploadedAt:string}
 export type ReviewStatus='not-submitted'|'pending'|'changes-requested'|'approved';
