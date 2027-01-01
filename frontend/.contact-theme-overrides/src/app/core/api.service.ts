@@ -2,7 +2,7 @@ import {Injectable,inject} from '@angular/core';
 import {HttpClient,HttpHeaders,HttpParams} from '@angular/common/http';
 import {Observable,Subject} from 'rxjs';
 import {environment} from '../../environments/environment';
-import {ApiResponse,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,PlatformUserDetails,ApiPage,ContactSubmission,ContactSubmissionResult,ContactMessage,ContactMessageQuery,ContactMessageStats,ContactMessageStatus} from './models';
+import {ApiResponse,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,PlatformUserDetails,PlatformOrganizationInspector,ApiPage,ContactSubmission,ContactSubmissionResult,ContactMessage,ContactMessageQuery,ContactMessageStats,ContactMessageStatus} from './models';
 @Injectable({providedIn:'root'})
 export class ApiService{
  private readonly http=inject(HttpClient);
@@ -41,6 +41,34 @@ export class ApiService{
  setOrganizationStatus(id:string,status:'active'|'suspended'):Observable<ApiResponse<Organization>>{return this.http.patch<ApiResponse<Organization>>(environment.apiUrl+'/platform/organizations/'+id+'/status',{status});}
  platformUsers(query:PlatformListQuery={}):Observable<ApiResponse<ApiPage<User>>>{return this.http.get<ApiResponse<ApiPage<User>>>(environment.apiUrl+'/platform/users',{params:this.params(query)});}
  platformUserDetails(id:string):Observable<ApiResponse<PlatformUserDetails>>{return this.http.get<ApiResponse<PlatformUserDetails>>(environment.apiUrl+'/platform/users/'+encodeURIComponent(id));}
+
+ platformCreateUser(payload:{fname:string;lname:string;username:string;mail:string;password:string;platformRole?:'user'|'platformAdmin'}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/platform/users',payload);}
+ platformUpdateUser(id:string,payload:Partial<User>&{password?:string}):Observable<ApiResponse<User>>{return this.http.patch<ApiResponse<User>>(environment.apiUrl+'/platform/users/'+id,payload);}
+ platformDeleteUser(id:string):Observable<ApiResponse<{deleted:boolean}>>{return this.http.delete<ApiResponse<{deleted:boolean}>>(environment.apiUrl+'/platform/users/'+id);}
+ platformRemoveUserPhoto(id:string):Observable<ApiResponse<{removed:boolean}>>{return this.http.delete<ApiResponse<{removed:boolean}>>(environment.apiUrl+'/platform/users/'+id+'/photo');}
+ platformOrganizationInspector(id:string):Observable<ApiResponse<PlatformOrganizationInspector>>{return this.http.get<ApiResponse<PlatformOrganizationInspector>>(environment.apiUrl+'/platform/organizations/'+id+'/inspect');}
+ platformCreateOrganization(payload:{name:string;description?:string;ownerId?:string}):Observable<ApiResponse<Organization>>{return this.http.post<ApiResponse<Organization>>(environment.apiUrl+'/platform/organizations',payload);}
+ platformUpdateOrganization(id:string,payload:Partial<Organization>&{ownerId?:string}):Observable<ApiResponse<Organization>>{return this.http.patch<ApiResponse<Organization>>(environment.apiUrl+'/platform/organizations/'+id,payload);}
+ platformDeleteOrganization(id:string):Observable<ApiResponse<{deleted:boolean}>>{return this.http.delete<ApiResponse<{deleted:boolean}>>(environment.apiUrl+'/platform/organizations/'+id);}
+ platformWorkspaces(query:PlatformListQuery&{organizationId?:string;includeArchived?:boolean}={}):Observable<ApiResponse<ApiPage<Workspace>>>{return this.http.get<ApiResponse<ApiPage<Workspace>>>(environment.apiUrl+'/platform/workspaces',{params:this.params(query)});}
+ platformWorkspaceDetails(id:string):Observable<ApiResponse<{workspace:Workspace;projects:Project[];tasks:Todo[];counts:{projects:number;tasks:number}}>>{return this.http.get<ApiResponse<{workspace:Workspace;projects:Project[];tasks:Todo[];counts:{projects:number;tasks:number}}>>(environment.apiUrl+'/platform/workspaces/'+id);}
+ platformCreateWorkspace(payload:{organizationId:string;name:string;key?:string;description?:string;visibility?:'organization'|'restricted'}):Observable<ApiResponse<Workspace>>{return this.http.post<ApiResponse<Workspace>>(environment.apiUrl+'/platform/workspaces',payload);}
+ platformUpdateWorkspace(id:string,payload:Partial<Workspace>&{archivedAt?:string|null}):Observable<ApiResponse<Workspace>>{return this.http.patch<ApiResponse<Workspace>>(environment.apiUrl+'/platform/workspaces/'+id,payload);}
+ platformDeleteWorkspace(id:string):Observable<ApiResponse<{deleted:boolean;tasksDeleted:number}>>{return this.http.delete<ApiResponse<{deleted:boolean;tasksDeleted:number}>>(environment.apiUrl+'/platform/workspaces/'+id);}
+ platformProjects(query:PlatformListQuery&{organizationId?:string;workspaceId?:string}={}):Observable<ApiResponse<ApiPage<Project>>>{return this.http.get<ApiResponse<ApiPage<Project>>>(environment.apiUrl+'/platform/projects',{params:this.params(query)});}
+ platformProjectDetails(id:string):Observable<ApiResponse<{project:Project;tasks:Todo[]}>>{return this.http.get<ApiResponse<{project:Project;tasks:Todo[]}>>(environment.apiUrl+'/platform/projects/'+id);}
+ platformCreateProject(payload:{workspaceId:string;name:string;description?:string;status?:Project['status'];dueDate?:string|null}):Observable<ApiResponse<Project>>{return this.http.post<ApiResponse<Project>>(environment.apiUrl+'/platform/projects',payload);}
+ platformUpdateProject(id:string,payload:Partial<Project>):Observable<ApiResponse<Project>>{return this.http.patch<ApiResponse<Project>>(environment.apiUrl+'/platform/projects/'+id,payload);}
+ platformDeleteProject(id:string):Observable<ApiResponse<{deleted:boolean;tasksDeleted:number}>>{return this.http.delete<ApiResponse<{deleted:boolean;tasksDeleted:number}>>(environment.apiUrl+'/platform/projects/'+id);}
+ platformTasks(query:PlatformListQuery&{organizationId?:string;workspaceId?:string;projectId?:string;userId?:string;status?:string;includeDeleted?:boolean}={}):Observable<ApiResponse<ApiPage<Todo>>>{return this.http.get<ApiResponse<ApiPage<Todo>>>(environment.apiUrl+'/platform/tasks',{params:this.params(query)});}
+ platformCreateTask(payload:Partial<Todo>&{userId:string;assignedTo?:string[]}):Observable<ApiResponse<Todo>>{return this.http.post<ApiResponse<Todo>>(environment.apiUrl+'/platform/tasks',payload);}
+ platformUpdateTask(id:string,payload:Partial<Todo>):Observable<ApiResponse<Todo>>{return this.http.patch<ApiResponse<Todo>>(environment.apiUrl+'/platform/tasks/'+id,payload);}
+ platformDeleteTask(id:string):Observable<ApiResponse<{deleted:boolean}>>{return this.http.delete<ApiResponse<{deleted:boolean}>>(environment.apiUrl+'/platform/tasks/'+id);}
+ platformConversationMessages(id:string,page=1,limit=50):Observable<ApiResponse<{conversation:any;items:any[];pagination:Pagination}>>{return this.http.get<ApiResponse<{conversation:any;items:any[];pagination:Pagination}>>(environment.apiUrl+'/platform/conversations/'+id+'/messages',{params:this.params({page,limit})});}
+ platformCreateConversation(payload:{organizationId:string;type:'direct'|'group';name?:string;participantIds:string[]}):Observable<ApiResponse<any>>{return this.http.post<ApiResponse<any>>(environment.apiUrl+'/platform/conversations',payload);}
+ platformDeleteConversation(id:string):Observable<ApiResponse<{deleted:boolean}>>{return this.http.delete<ApiResponse<{deleted:boolean}>>(environment.apiUrl+'/platform/conversations/'+id);}
+ platformEditChatMessage(conversationId:string,messageId:string,text:string):Observable<ApiResponse<any>>{return this.http.patch<ApiResponse<any>>(environment.apiUrl+'/platform/conversations/'+conversationId+'/messages/'+messageId,{text});}
+ platformDeleteChatMessage(conversationId:string,messageId:string):Observable<ApiResponse<{deleted:boolean}>>{return this.http.delete<ApiResponse<{deleted:boolean}>>(environment.apiUrl+'/platform/conversations/'+conversationId+'/messages/'+messageId);}
  setUserStatus(id:string,isActive:boolean):Observable<ApiResponse<User>>{return this.http.patch<ApiResponse<User>>(environment.apiUrl+'/platform/users/'+id+'/status',{isActive});}
  createPlatformAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/platform/admins',payload);}
  platformActivity(page=1,limit=30):Observable<ApiResponse<ApiPage<PlatformActivity>>>{return this.http.get<ApiResponse<ApiPage<PlatformActivity>>>(environment.apiUrl+'/platform/activity',{params:this.params({page,limit})});}
