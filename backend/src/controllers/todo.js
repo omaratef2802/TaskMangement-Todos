@@ -35,10 +35,27 @@ const createTodo = async (req, res, next) => {
     const inviteEmails = Array.isArray(req.body.inviteEmails) ? [...new Set(req.body.inviteEmails.map((email) => String(email).trim().toLowerCase()).filter(Boolean))] : [];
     if (inviteEmails.length > 20) throw new (require("../utils/ApiError"))(400, "You can invite a maximum of 20 people");
     const todo = await createTodos(req.body, req.id);
-    await emitTodoChanged(todo._id, req.id, "created");
-    await workflows.runWorkflowRules(todo, req.id, "task_created");
+
+    // Persistence is the primary operation. Realtime events and workflows are
+    // best-effort side effects and must not make an already-saved task look failed.
+    try {
+      await emitTodoChanged(todo._id, req.id, "created");
+    } catch (error) {
+      console.error("Task was saved, but its realtime event could not be sent:", error.message);
+    }
+
+    try {
+      await workflows.runWorkflowRules(todo, req.id, "task_created");
+    } catch (error) {
+      console.error("Task was saved, but its creation workflow failed:", error.message);
+    }
+
     if (todo.assignedTo?.length) {
-      await workflows.runWorkflowRules(todo, req.id, "task_assigned", { status: "not-started", assigneeIds: todo.assignedTo.map(String) });
+      try {
+        await workflows.runWorkflowRules(todo, req.id, "task_assigned", { status: "not-started", assigneeIds: todo.assignedTo.map(String) });
+      } catch (error) {
+        console.error("Task was saved, but its assignment workflow failed:", error.message);
+      }
       await notifyUsers(todo.assignedTo, {
         actorId: req.id,
         todoId: todo._id,
