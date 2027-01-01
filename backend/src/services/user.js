@@ -6,6 +6,7 @@ const ApiError = require("../utils/ApiError");
 const sendEmail = require("../utils/sendEmail");
 const dbOtp = require("../modules/dbOTP");
 const uploadImage = require("../utils/uploadImage");
+const cloudinary = require("../config/cloudinary");
 const { emitToAll } = require("../config/socket");
 const { resolvePlatformRole } = require("../utils/platformRole");
 
@@ -69,13 +70,23 @@ const getAllUsers = async (page = 1, limit = 10) => {
 };
 
 const updataInfoToUser = async (id, data) => {
-  const allowedFields = ["fname", "lname", "username"];
+  const allowedFields = ["fname", "lname", "username", "jobTitle", "aboutMe"];
   const updateData = {};
 
   for (const field of allowedFields) {
-    if (data[field] !== undefined) updateData[field] = data[field];
+    if (data[field] === undefined) continue;
+    if (typeof data[field] !== "string") {
+      throw new ApiError(400, `${field} must be a string`);
+    }
+    updateData[field] = data[field].trim();
   }
 
+  if (updateData.jobTitle && updateData.jobTitle.length > 80) {
+    throw new ApiError(400, "Job title cannot exceed 80 characters");
+  }
+  if (updateData.aboutMe && updateData.aboutMe.length > 300) {
+    throw new ApiError(400, "About me cannot exceed 300 characters");
+  }
   if (!Object.keys(updateData).length) {
     throw new ApiError(400, "No valid profile fields provided");
   }
@@ -251,6 +262,31 @@ const uploadUserImage = async (id, file) => {
   return updatedUser;
 };
 
+const removeUserImage = async (id) => {
+  const user = await dbUser.findById(id).select("_id image");
+  if (!user) throw new ApiError(404, "User not found");
+
+  if (user.image) {
+    await cloudinary.uploader.destroy(`todos/users/${id}`, {
+      resource_type: "image",
+      invalidate: true,
+    });
+  }
+
+  const updatedUser = await dbUser.findByIdAndUpdate(
+    id,
+    { $set: { image: "" } },
+    { new: true },
+  );
+  if (!updatedUser) throw new ApiError(404, "User not found");
+
+  emitToAll("profile:updated", {
+    userId: String(updatedUser._id),
+    image: "",
+  });
+  return updatedUser;
+};
+
 module.exports = {
   createUser,
   Login,
@@ -263,5 +299,6 @@ module.exports = {
   verifyOTP,
   resetPassword,
   uploadUserImage,
+  removeUserImage,
   googleLoginServices,
 };

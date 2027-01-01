@@ -35,6 +35,8 @@ const getNotifications = async (req, res, next) => {
         .populate("todoId", "title")
         .populate("conversationId", "name type organizationId")
         .populate("messageId", "text senderId")
+        .populate("organizationId", "name slug")
+        .populate("organizationInvitationId", "role status")
         .sort({ createdAt: -1 })
         .skip(p.skip)
         .limit(p.limit),

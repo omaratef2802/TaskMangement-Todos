@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Organization = require("../modules/dbOrganization");
+const OrganizationInvitation = require("../modules/dbOrganizationInvitation");
 const Workspace = require("../modules/dbWorkspace");
 const Project = require("../modules/dbProject");
 const User = require("../modules/dbUser");
@@ -96,21 +97,142 @@ const updateOrganization = async (id, userId, payload) => {
 const addOrganizationMember = async (id, userId, email, role = "member") => {
   const { org, member, superAdmin } = await requireOrg(id, userId, true);
   if (!["admin", "member"].includes(role)) throw new ApiError(400, "Invalid organization role");
-  if (role === "admin" && !superAdmin && member?.role !== "owner") throw new ApiError(403, "Only the organization owner can appoint administrators");
-  const user = await User.findOne({ mail: String(email || "").trim().toLowerCase(), isActive: { $ne: false } })
+  if (role === "admin" && !superAdmin && member?.role !== "owner") {
+    throw new ApiError(403, "Only the organization owner can invite an organization admin");
+  }
+
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+  if (!normalizedEmail) throw new ApiError(400, "Enter the email address of the person you want to invite");
+
+  const target = await User.findOne({ mail: normalizedEmail, isActive: { $ne: false } })
     .select("_id fname lname mail username image");
-  if (!user) throw new ApiError(404, "No active registered user found with this email");
-  if (org.members.some((item) => String(item.userId) === String(user._id))) throw new ApiError(409, "User is already an organization member");
-  org.members.push({ userId: user._id, role });
-  await org.save();
-  await logActivity(userId, role === "admin" ? "organization_admin_added" : "organization_member_added", "membership", user._id, org._id, { role });
-  await notifyUsers([user._id], {
-    actorId: userId,
-    type: role === "admin" ? "organization_admin_added" : "organization_member_added",
-    title: role === "admin" ? "You are now an organization admin" : "You were added to an organization",
-    message: `You have been added to "${org.name}" as ${role}.`,
+  if (!target) throw new ApiError(404, "No active registered user found with this email");
+  if (String(target._id) === String(userId)) throw new ApiError(400, "You cannot invite yourself");
+  if (membership(org, target._id)) throw new ApiError(409, "This person is already an organization member");
+
+  const existing = await OrganizationInvitation.findOne({
+    organizationId: org._id, inviteeId: target._id, status: "pending",
   });
-  return Organization.populate(org, { path: "members.userId ownerId", select: "fname lname username mail image" });
+  if (existing) throw new ApiError(409, "An invitation is already waiting for this person");
+
+  const invitation = await OrganizationInvitation.create({
+    organizationId: org._id, inviteeId: target._id, invitedBy: userId, role,
+  });
+  const inviter = await User.findById(userId).select("fname lname username");
+  const inviterName = inviter ? `${inviter.fname} ${inviter.lname}`.trim() : "A teammate";
+
+  await logActivity(userId, "organization_invitation_sent", "membership", target._id, org._id, {
+    role, invitationId: String(invitation._id),
+  });
+  await notifyUsers([target._id], {
+    actorId: userId,
+    type: "organization_invitation",
+    title: "Organization invitation",
+    message: `${inviterName} invited you to join "${org.name}" as ${role}.`,
+    organizationId: org._id,
+    organizationInvitationId: invitation._id,
+  });
+
+  return invitation.populate([
+    { path: "organizationId", select: "name slug" },
+    { path: "inviteeId", select: "fname lname username mail image" },
+    { path: "invitedBy", select: "fname lname username image" },
+  ]);
+};
+
+const listMyOrganizationInvitations = async (userId) => {
+  return OrganizationInvitation.find({ inviteeId: userId, status: "pending" })
+    .populate("organizationId", "name slug description")
+    .populate("invitedBy", "fname lname username image")
+    .sort({ createdAt: -1 });
+};
+
+const listOrganizationInvitations = async (organizationId, actorId) => {
+  await requireOrg(organizationId, actorId, true);
+  return OrganizationInvitation.find({ organizationId, status: "pending" })
+    .populate("inviteeId", "fname lname username mail image")
+    .populate("invitedBy", "fname lname username image")
+    .sort({ createdAt: -1 });
+};
+
+const acceptOrganizationInvitation = async (invitationId, userId) => {
+  validId(invitationId, "invitation ID");
+  const invitation = await OrganizationInvitation.findOneAndUpdate(
+    { _id: invitationId, inviteeId: userId, status: "pending" },
+    { $set: { status: "accepted", respondedAt: new Date() } },
+    { new: true },
+  );
+  if (!invitation) {
+    const existing = await OrganizationInvitation.findOne({ _id: invitationId, inviteeId: userId });
+    if (!existing) throw new ApiError(404, "Invitation not found");
+    throw new ApiError(409, "This invitation is no longer pending");
+  }
+
+  try {
+    const org = await Organization.findById(invitation.organizationId);
+    if (!org || org.status === "suspended") throw new ApiError(404, "This organization is no longer available");
+
+    if (!membership(org, userId)) {
+      await Organization.updateOne(
+        { _id: org._id, "members.userId": { $ne: userId } },
+        { $push: { members: { userId, role: invitation.role, joinedAt: new Date() } } },
+      );
+    }
+
+    const updatedOrg = await Organization.findById(org._id)
+      .populate("members.userId ownerId", "fname lname username mail image");
+    await logActivity(userId, "organization_invitation_accepted", "membership", userId, org._id, {
+      role: invitation.role, invitationId: String(invitation._id),
+    });
+    await notifyUsers([invitation.invitedBy], {
+      actorId: userId,
+      type: "organization_invitation_accepted",
+      title: "Organization invitation accepted",
+      message: `Your invitation to join "${org.name}" was accepted.`,
+      organizationId: org._id,
+    });
+    return updatedOrg;
+  } catch (error) {
+    await OrganizationInvitation.updateOne(
+      { _id: invitation._id, status: "accepted" },
+      { $set: { status: "pending", respondedAt: null } },
+    );
+    throw error;
+  }
+};
+
+const declineOrganizationInvitation = async (invitationId, userId) => {
+  validId(invitationId, "invitation ID");
+  const invitation = await OrganizationInvitation.findOneAndUpdate(
+    { _id: invitationId, inviteeId: userId, status: "pending" },
+    { $set: { status: "declined", respondedAt: new Date() } },
+    { new: true },
+  ).populate("organizationId", "name");
+  if (!invitation) throw new ApiError(404, "Pending invitation not found");
+
+  await logActivity(userId, "organization_invitation_declined", "membership", userId, invitation.organizationId._id, {
+    invitationId: String(invitation._id),
+  });
+  await notifyUsers([invitation.invitedBy], {
+    actorId: userId,
+    type: "organization_invitation_declined",
+    title: "Organization invitation declined",
+    message: `Your invitation to join "${invitation.organizationId.name}" was declined.`,
+    organizationId: invitation.organizationId._id,
+  });
+  return { declined: true };
+};
+
+const cancelOrganizationInvitation = async (organizationId, invitationId, actorId) => {
+  await requireOrg(organizationId, actorId, true);
+  validId(invitationId, "invitation ID");
+  const invitation = await OrganizationInvitation.findOneAndUpdate(
+    { _id: invitationId, organizationId, status: "pending" },
+    { $set: { status: "cancelled", respondedAt: new Date() } },
+    { new: true },
+  );
+  if (!invitation) throw new ApiError(404, "Pending invitation not found");
+  return { cancelled: true };
 };
 
 const changeOrganizationMemberRole = async (id, actorId, memberId, role) => {
@@ -379,7 +501,9 @@ const getOrganizationPresence = async (organizationId, userId) => {
 };
 module.exports = {
   listOrganizations, createOrganization, getOrganization, updateOrganization,
-  addOrganizationMember, changeOrganizationMemberRole, transferOrganizationOwnership,
+  addOrganizationMember, listMyOrganizationInvitations, listOrganizationInvitations,
+  acceptOrganizationInvitation, declineOrganizationInvitation, cancelOrganizationInvitation,
+  changeOrganizationMemberRole, transferOrganizationOwnership,
   removeOrganizationMember, listWorkspaces, createWorkspace, updateWorkspace,
   addWorkspaceMember, removeWorkspaceMember, changeWorkspaceMemberRole, archiveWorkspace, listProjects,
   createProject, updateProject, deleteProject, assertProjectAccess, assertWorkspaceAccess,

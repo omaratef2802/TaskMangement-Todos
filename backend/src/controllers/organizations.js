@@ -26,6 +26,11 @@ module.exports = {
   addOrganizationMember: wrap((req) =>
     service.addOrganizationMember(req.params.organizationId, req.id, req.body.email, req.body.role),
   ),
+  listMyOrganizationInvitations: wrap((req) => service.listMyOrganizationInvitations(req.id)),
+  listOrganizationInvitations: wrap((req) => service.listOrganizationInvitations(req.params.organizationId, req.id)),
+  acceptOrganizationInvitation: wrap((req) => service.acceptOrganizationInvitation(req.params.invitationId, req.id)),
+  declineOrganizationInvitation: wrap((req) => service.declineOrganizationInvitation(req.params.invitationId, req.id)),
+  cancelOrganizationInvitation: wrap((req) => service.cancelOrganizationInvitation(req.params.organizationId, req.params.invitationId, req.id)),
   changeOrganizationMemberRole: wrap((req) =>
     service.changeOrganizationMemberRole(req.params.organizationId, req.id, req.params.userId, req.body.role),
   ),
