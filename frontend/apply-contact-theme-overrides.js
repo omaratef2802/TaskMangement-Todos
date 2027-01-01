@@ -11,6 +11,8 @@ const overrides = [
   'src/app/core/models.ts',
   'src/app/landing.component.ts',
   'src/app/platform-admin.component.ts',
+  'src/app/platform-user-detail.component.ts',
+  'src/app/platform-organization-detail.component.ts',
   'src/app/public-page.component.ts',
   'src/app/auth.component.ts',
   'src/app/tasks.component.ts',
