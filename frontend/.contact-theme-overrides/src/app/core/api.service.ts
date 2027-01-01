@@ -2,7 +2,7 @@ import {Injectable,inject} from '@angular/core';
 import {HttpClient,HttpHeaders,HttpParams} from '@angular/common/http';
 import {Observable,Subject} from 'rxjs';
 import {environment} from '../../environments/environment';
-import {ApiResponse,Pagination,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,PlatformUserDetails,PlatformOrganizationInspector,PlatformConversation,TaskTemplate,WorkflowRule,TimeEntry,ApiPage,ContactSubmission,ContactSubmissionResult,ContactMessage,ContactMessageQuery,ContactMessageStats,ContactMessageStatus} from './models';
+import {ApiResponse,Pagination,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,OrganizationInvitation,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,PlatformUserDetails,PlatformOrganizationInspector,PlatformConversation,TaskTemplate,WorkflowRule,TimeEntry,ApiPage,ContactSubmission,ContactSubmissionResult,ContactMessage,ContactMessageQuery,ContactMessageStats,ContactMessageStatus} from './models';
 @Injectable({providedIn:'root'})
 export class ApiService{
  private readonly http=inject(HttpClient);
@@ -134,6 +134,11 @@ export class ApiService{
  activity(todoId:string,page=1):Observable<ApiResponse<TodoActivity[]>>{return this.http.get<ApiResponse<TodoActivity[]>>(this.todos+'/activity/'+todoId,{params:this.params({page,limit:50})});}
  uploadAttachments(todoId:string,files:File[]):Observable<ApiResponse<Attachment[]>>{const body=new FormData();files.forEach(file=>body.append('attachments',file));return this.http.post<ApiResponse<Attachment[]>>(this.todos+'/'+todoId+'/attachments',body);}
  deleteAttachment(todoId:string,attachmentId:string):Observable<unknown>{return this.http.delete(this.todos+'/'+todoId+'/attachments/'+attachmentId);}
+ listMyOrganizationInvitations():Observable<ApiResponse<OrganizationInvitation[]>>{return this.http.get<ApiResponse<OrganizationInvitation[]>>(environment.apiUrl+'/organizations/invitations');}
+ listOrganizationInvitations(organizationId:string):Observable<ApiResponse<OrganizationInvitation[]>>{return this.http.get<ApiResponse<OrganizationInvitation[]>>(environment.apiUrl+'/organizations/'+organizationId+'/invitations');}
+ acceptOrganizationInvitation(invitationId:string):Observable<ApiResponse<Organization>>{return this.http.post<ApiResponse<Organization>>(environment.apiUrl+'/organizations/invitations/'+invitationId+'/accept',{});}
+ declineOrganizationInvitation(invitationId:string):Observable<ApiResponse<{declined:boolean}>>{return this.http.post<ApiResponse<{declined:boolean}>>(environment.apiUrl+'/organizations/invitations/'+invitationId+'/decline',{});}
+ cancelOrganizationInvitation(organizationId:string,invitationId:string):Observable<ApiResponse<{cancelled:boolean}>>{return this.http.delete<ApiResponse<{cancelled:boolean}>>(environment.apiUrl+'/organizations/'+organizationId+'/invitations/'+invitationId);}
  organizations():Observable<ApiResponse<Organization[]>>{return this.http.get<ApiResponse<Organization[]>>(environment.apiUrl+'/organizations');}
  createOrganization(payload:{name:string;description?:string}):Observable<ApiResponse<Organization>>{return this.http.post<ApiResponse<Organization>>(environment.apiUrl+'/organizations',payload);}
  organization(id:string):Observable<ApiResponse<Organization>>{return this.http.get<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+id);}
