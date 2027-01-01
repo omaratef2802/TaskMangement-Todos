@@ -8,7 +8,7 @@ const projectSchema = new mongoose.Schema({
   status: { type: String, enum: ["active", "completed", "archived"], default: "active" },
   startDate: { type: Date, default: null },
   dueDate: { type: Date, default: null },
-  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "users", required: true },
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "users", default: null },
 }, { timestamps: true });
 
 projectSchema.index({ workspaceId: 1, createdAt: -1 });
