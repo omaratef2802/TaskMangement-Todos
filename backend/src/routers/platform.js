@@ -39,6 +39,7 @@ router.get("/conversations", controller.conversationList);
 router.get("/conversations/:conversationId/messages", controller.conversations);
 router.post("/conversations/:conversationId/messages", controller.sendConversationMessage);
 router.post("/conversations", controller.createConversation);
+router.patch("/conversations/:conversationId", controller.updateConversation);
 router.delete("/conversations/:conversationId", controller.deleteConversation);
 router.patch("/conversations/:conversationId/messages/:messageId", controller.editChatMessage);
 router.delete("/conversations/:conversationId/messages/:messageId", controller.deleteChatMessage);
