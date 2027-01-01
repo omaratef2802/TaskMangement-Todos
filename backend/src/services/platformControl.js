@@ -63,7 +63,7 @@ const listAllWorkspaces = async (query = {}) => {
   const { page, limit, skip } = pageOptions(query);
   const filter = {};
   if (query.organizationId) filter.organizationId = validId(query.organizationId, "organization");
-  if (query.includeArchived !== "true") filter.archivedAt = null;
+  if (query.includeArchived === "false") filter.archivedAt = null;
   if (query.search) filter.name = { $regex: safeRegex(query.search), $options: "i" };
   const [items, total] = await Promise.all([
     Workspace.find(filter).populate("organizationId", "name slug").populate("createdBy", "fname lname username image")
@@ -81,7 +81,7 @@ const listAllTasks = async (query = {}) => {
   if (query.userId) filter.userId = validId(query.userId, "user");
   if (query.status) filter.status = query.status;
   if (query.search) filter.title = { $regex: safeRegex(query.search), $options: "i" };
-  if (query.includeDeleted !== "true") filter.deletedAt = null;
+  if (query.includeDeleted === "false") filter.deletedAt = null;
   const [items, total] = await Promise.all([
     Todo.find(filter).populate("userId", "fname lname username image mail")
       .populate("assignedTo", "fname lname username image mail")
@@ -115,7 +115,7 @@ const getOrganizationInspector = async (organizationId) => {
     Workspace.find({ organizationId: id }).populate("createdBy", "fname lname username image")
       .populate("members.userId", "fname lname username mail image lastActivityAt").sort({ createdAt: -1 }).lean(),
     Project.find({ organizationId: id }).populate("workspaceId", "name key").populate("createdBy", "fname lname username").sort({ updatedAt: -1 }).limit(200).lean(),
-    Todo.find({ organizationId: id, deletedAt: null }).populate("userId", "fname lname username image")
+    Todo.find({ organizationId: id }).populate("userId", "fname lname username image")
       .populate("assignedTo", "fname lname username image").populate("workspaceId", "name key")
       .populate("projectId", "name").sort({ updatedAt: -1 }).limit(200).lean(),
     Conversation.find({ organizationId: id }).populate("participantIds", "fname lname username image")
@@ -294,7 +294,7 @@ const getAdminWorkspace = async (workspaceId) => {
   if (!workspace) throw new ApiError(404, "Workspace not found");
   const [projects, tasks] = await Promise.all([
     Project.find({ workspaceId: id }).populate("createdBy", "fname lname username").sort({ updatedAt: -1 }),
-    Todo.find({ workspaceId: id, deletedAt: null }).populate("userId", "fname lname username image")
+    Todo.find({ workspaceId: id }).populate("userId", "fname lname username image")
       .populate("assignedTo", "fname lname username image").populate("projectId", "name").sort({ updatedAt: -1 }).limit(300),
   ]);
   return { workspace, projects, tasks, counts: { projects: projects.length, tasks: tasks.length } };
@@ -428,7 +428,7 @@ const deleteOrganization = async (organizationId, actorId) => {
   const [workspaceIds, projectIds, taskIds, conversations] = await Promise.all([
     Workspace.find({ organizationId: id }).distinct("_id"),
     Project.find({ organizationId: id }).distinct("_id"),
-    Todo.find({ organizationId: id }).distinct("_id"),
+    Todo.find({ $or: [{ organizationId: id }, { workspaceId: { $in: await Workspace.find({ organizationId: id }).distinct("_id") } }, { projectId: { $in: await Project.find({ organizationId: id }).distinct("_id") } }] }).distinct("_id"),
     Conversation.find({ organizationId: id }).select("_id"),
   ]);
   const conversationIds = conversations.map((item) => item._id);
@@ -437,14 +437,12 @@ const deleteOrganization = async (organizationId, actorId) => {
     Message.find({ conversationId: { $in: conversationIds } }).select("attachments").lean(),
   ]);
   await deleteCloudinaryAssets(tasks.flatMap((task) => task.attachments || []).concat(messages.flatMap((message) => message.attachments || [])));
+  await removeTaskRecords(taskIds);
   await Promise.all([
-    Comment.deleteMany({ todoId: { $in: taskIds } }),
-    TodoActivity.deleteMany({ todoId: { $in: taskIds } }),
-    Notification.deleteMany({ $or: [{ todoId: { $in: taskIds } }, { conversationId: { $in: conversationIds } }] }),
+    Notification.deleteMany({ conversationId: { $in: conversationIds } }),
     Message.deleteMany({ conversationId: { $in: conversationIds } }),
     Conversation.deleteMany({ _id: { $in: conversationIds } }),
     Presence.deleteMany({ organizationId: id }),
-    Todo.deleteMany({ _id: { $in: taskIds } }),
     Project.deleteMany({ _id: { $in: projectIds } }),
     Workspace.deleteMany({ _id: { $in: workspaceIds } }),
     Organization.deleteOne({ _id: id }),
@@ -493,7 +491,7 @@ const getAdminProject = async (projectId) => {
   const project = await Project.findById(id).populate("organizationId", "name slug")
     .populate("workspaceId", "name key").populate("createdBy", "fname lname username");
   if (!project) throw new ApiError(404, "Project not found");
-  const tasks = await Todo.find({ projectId: id, deletedAt: null }).populate("userId", "fname lname username")
+  const tasks = await Todo.find({ projectId: id }).populate("userId", "fname lname username")
     .populate("assignedTo", "fname lname username").sort({ updatedAt: -1 }).limit(300);
   return { project, tasks };
 };
