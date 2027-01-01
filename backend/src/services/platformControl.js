@@ -12,6 +12,10 @@ const Presence = require("../modules/dbOrganizationPresence");
 const Notification = require("../modules/dbNotification");
 const OTP = require("../modules/dbOTP");
 const PlatformActivity = require("../modules/dbPlatformActivity");
+const TimeEntry = require("../modules/dbTimeEntry");
+const TaskTemplate = require("../modules/dbTaskTemplate");
+const WorkflowRule = require("../modules/dbWorkflowRule");
+const SavedView = require("../modules/dbSavedView");
 const cloudinary = require("../config/cloudinary");
 const ApiError = require("../utils/ApiError");
 const { disconnectUser } = require("../config/socket");
@@ -56,6 +60,7 @@ const removeTaskRecords = async (taskIds) => {
     Notification.deleteMany({ todoId: { $in: taskIds } }),
   ]);
   await deleteCloudinaryAssets(tasks.flatMap((task) => task.attachments || []));
+  await TimeEntry.deleteMany({ taskId: { $in: taskIds } });
   try {
     const Invitation = require("../modules/dbTodoInvitation");
     const Reminder = require("../modules/dbTodoReminder");
@@ -307,6 +312,29 @@ const deleteUser = async (userId, actorId) => {
   await PlatformActivity.updateMany({ actorId: id }, { $set: { actorId: null, deletedActorName: "Deleted User" } });
   await Presence.deleteMany({ userId: id });
   await OTP.deleteMany({ userId: id });
+  const [templateDocs, workflowDocs] = await Promise.all([
+    TaskTemplate.find({ createdBy: id }).select("organizationId").lean(),
+    WorkflowRule.find({ createdBy: id }).select("organizationId").lean(),
+  ]);
+  const creatorOrganizationIds = [...new Set([...templateDocs, ...workflowDocs].map((item) => String(item.organizationId)))];
+  for (const organizationId of creatorOrganizationIds) {
+    const organization = await Organization.findById(organizationId).select("ownerId");
+    if (organization?.ownerId) {
+      await Promise.all([
+        TaskTemplate.updateMany({ organizationId, createdBy: id }, { $set: { createdBy: organization.ownerId } }),
+        WorkflowRule.updateMany({ organizationId, createdBy: id }, { $set: { createdBy: organization.ownerId } }),
+      ]);
+    }
+  }
+  await SavedView.deleteMany({ userId: id });
+  const now = new Date();
+  const runningEntries = await TimeEntry.find({ userId: id, status: "running" }).select("_id startedAt durationSeconds").lean();
+  await Promise.all(runningEntries.map((entry) => TimeEntry.updateOne(
+    { _id: entry._id },
+    { $set: { status: "stopped", endedAt: now, durationSeconds: Math.max(0, Number(entry.durationSeconds || 0) + Math.floor((now.getTime() - new Date(entry.startedAt).getTime()) / 1000)), userId: null, deletedUserName: "Deleted User" } },
+  )));
+  await TimeEntry.updateMany({ userId: id }, { $set: { userId: null, deletedUserName: "Deleted User" } });
+
   await Notification.deleteMany({ $or: [{ userId: id }, { actorId: id }] });
   const Invitation = require("../modules/dbTodoInvitation");
   await Invitation.deleteMany({ email: user.mail });
@@ -371,6 +399,7 @@ const deleteWorkspace = async (workspaceId, actorId) => {
   const taskIds = await Todo.find({ $or: [{ workspaceId: id }, { projectId: { $in: projectIds } }] }).distinct("_id");
   await removeTaskRecords(taskIds);
   await Project.deleteMany({ workspaceId: id });
+  await Promise.all([TaskTemplate.deleteMany({ workspaceId: id }), WorkflowRule.deleteMany({ workspaceId: id }), TimeEntry.deleteMany({ workspaceId: id })]);
   await Workspace.deleteOne({ _id: id });
   await log(actorId, "workspace_deleted", "workspace", id, workspace.organizationId, { name: workspace.name, taskCount: taskIds.length });
   return { deleted: true, tasksDeleted: taskIds.length };
@@ -475,6 +504,8 @@ const deleteOrganization = async (organizationId, actorId) => {
   await deleteCloudinaryAssets(tasks.flatMap((task) => task.attachments || []).concat(messages.flatMap((message) => message.attachments || [])));
   await removeTaskRecords(taskIds);
   await Promise.all([
+    TaskTemplate.deleteMany({ organizationId: id }), WorkflowRule.deleteMany({ organizationId: id }),
+    TimeEntry.deleteMany({ organizationId: id }),
     Notification.deleteMany({ conversationId: { $in: conversationIds } }),
     Message.deleteMany({ conversationId: { $in: conversationIds } }),
     Conversation.deleteMany({ _id: { $in: conversationIds } }),
