@@ -15,6 +15,7 @@ const {
   ResetPassword,
   updatePassword,
   uploadImageUser,
+  removeImageUser,
   googleAuthCallback,
 } = require("../controllers/user");
 
@@ -65,6 +66,7 @@ router.patch("/updateProfile", auth, updateUser);
 router.patch("/updatePassword", auth, updatePassword);
 router.delete("/deleteUsers/:id", auth, requireSuperAdmin, deleteUser);
 router.patch("/uploadImage", auth, upload.single("image"), uploadImageUser);
+router.delete("/removeImage", auth, removeImageUser);
 router.post("/forgetPassword", ForgetPassword);
 router.post("/verifyOTP", authResetPassword("verify"), VerifyOTP);
 router.patch("/resetPassword", authResetPassword("reset"), ResetPassword);
