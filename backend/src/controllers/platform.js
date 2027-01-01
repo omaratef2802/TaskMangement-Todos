@@ -43,6 +43,7 @@ module.exports = {
   conversations: wrap((req) => control.getConversationMessages(req.params.conversationId, req.query)),
   createConversation: wrap((req) => control.createAdminConversation(req.body, req.id), 201),
   sendConversationMessage: wrap((req) => control.createAdminChatMessage(req.params.conversationId, req.body, req.id), 201),
+  updateConversation: wrap((req) => control.updateAdminConversation(req.params.conversationId, req.body, req.id)),
   deleteConversation: wrap((req) => control.deleteAdminConversation(req.params.conversationId, req.id)),
   editChatMessage: wrap((req) => control.editChatMessage(req.params.conversationId, req.params.messageId, req.body.text, req.id)),
   deleteChatMessage: wrap((req) => control.deleteChatMessage(req.params.conversationId, req.params.messageId, req.id)),
