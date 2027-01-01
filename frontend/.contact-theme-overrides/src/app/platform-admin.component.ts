@@ -2,10 +2,10 @@ import {CommonModule,DatePipe} from '@angular/common';
 import {Component,OnInit,inject,signal} from '@angular/core';
 import {Router,RouterLink} from '@angular/router';
 import {ApiService} from './core/api.service';
-import {Organization,PlatformActivity,PlatformOverview,Project,Todo,User,Workspace} from './core/models';
+import {Organization,PlatformActivity,PlatformOverview,PlatformConversation,Project,Todo,User,Workspace} from './core/models';
 import {UserAvatarComponent} from './core/user-avatar.component';
 
-type AdminTab='organizations'|'users'|'workspaces'|'projects'|'tasks'|'activity';
+type AdminTab='organizations'|'users'|'workspaces'|'projects'|'tasks'|'chats'|'activity';
 @Component({
  standalone:true,selector:'app-platform-admin',
  imports:[CommonModule,DatePipe,RouterLink,UserAvatarComponent],
@@ -30,6 +30,7 @@ type AdminTab='organizations'|'users'|'workspaces'|'projects'|'tasks'|'activity'
    <button [class.active]="tab()==='workspaces'" (click)="setTab('workspaces')"><i class="bi bi-grid"></i> Workspaces</button>
    <button [class.active]="tab()==='projects'" (click)="setTab('projects')"><i class="bi bi-kanban"></i> Projects</button>
    <button [class.active]="tab()==='tasks'" (click)="setTab('tasks')"><i class="bi bi-list-check"></i> Tasks</button>
+   <button [class.active]="tab()==='chats'" (click)="setTab('chats')"><i class="bi bi-chat-dots"></i> Chats</button>
    <button [class.active]="tab()==='activity'" (click)="setTab('activity')"><i class="bi bi-clock-history"></i> Audit log</button>
   </nav>
   <section class="surface panel">
@@ -93,55 +94,74 @@ type AdminTab='organizations'|'users'|'workspaces'|'projects'|'tasks'|'activity'
      }
      @if(!tasks().length){<div class="empty-state">No tasks found.</div>}
     }
+
+    @if(tab()==='chats'){
+     @for(chat of conversations();track chat._id){
+      <article class="admin-row">
+       <div class="entity-open"><span class="entity-icon"><i class="bi bi-chat-dots"></i></span><span><b>{{chat.name||'Direct conversation'}}</b><small>{{organizationName(chat.organizationId)}} · {{chat.type}} · {{chat.participantIds.length}} participants</small><small>{{chat.messageCount}} messages · Last activity {{chat.lastMessageAt|date:'medium'}}</small></span></div>
+       <button class="text-action" type="button" (click)="openChat(chat)">Inspect messages</button>
+       <button class="text-action danger" type="button" (click)="deleteConversation(chat)">Delete conversation</button>
+      </article>
+     }
+     @if(!conversations().length){<div class="empty-state">No conversations found.</div>}
+    }
     @if(tab()==='activity'){
      @for(item of activity();track item._id){
-      <article class="admin-row"><div class="entity-open"><span class="entity-icon"><i class="bi bi-activity"></i></span><span><b>{{item.action}}</b><small>{{item.entityType||'Platform'}} · {{item.createdAt|date:'medium'}}</small></span></div><span class="muted">{{personName(item.actorId)}}</span></article>
+      <article class="admin-row"><div class="entity-open"><span class="entity-icon"><i class="bi bi-activity"></i></span><span><b>{{item.action}}</b><small>{{item.entityType||'Platform'}} · {{item.createdAt|date:'medium'}}</small></span></div><span class="muted">{{personName(item.actorId,item.deletedActorName)}}</span></article>
      }
      @if(!activity().length){<div class="empty-state">No recorded platform activity.</div>}
     }
    }
+   @if(totalPages()>1){<div class="pagination"><button class="btn-secondary" type="button" [disabled]="page()<=1" (click)="changePage(-1)">Previous</button><span>Page {{page()}} of {{totalPages()}} · {{total()}} records</span><button class="btn-secondary" type="button" [disabled]="page()>=totalPages()" (click)="changePage(1)">Next</button></div>}
   </section>
  `,
  styles:[`
   .header-actions{display:flex;gap:8px;flex-wrap:wrap}.stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
   .stat{position:relative;padding:17px;display:grid;gap:6px}.stat span{font-size:12px;color:var(--muted)}.stat b{font-size:27px}.stat i{position:absolute;right:17px;top:17px;font-size:22px;color:var(--a1)}
   .tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 0}.tabs button{display:flex;gap:7px;align-items:center;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:9px;padding:9px 12px;white-space:nowrap;font-size:12px}.tabs button.active{color:var(--ink);border-color:var(--a1);background:color-mix(in srgb,var(--a1) 10%,var(--surface))}
-  .panel{padding:17px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.panel-head h2{font-size:17px;margin:0 0 4px}.panel-head p{margin:0;font-size:12px}.toolbar{display:flex;gap:8px;margin:15px 0}.toolbar input{flex:1;min-width:150px;border:1px solid var(--line);background:var(--surface-alt);color:var(--ink);border-radius:10px;padding:10px 12px}
+  .panel{padding:17px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.panel-head h2{font-size:17px;margin:0 0 4px}.panel-head p{margin:0;font-size:12px}.pagination{display:flex;justify-content:center;align-items:center;gap:14px;padding:16px 0;font-size:12px;color:var(--muted)}.toolbar{display:flex;gap:8px;margin:15px 0}.toolbar input{flex:1;min-width:150px;border:1px solid var(--line);background:var(--surface-alt);color:var(--ink);border-radius:10px;padding:10px 12px}
   .btn-primary{border:0;background:var(--grad-btn);color:white;padding:10px 13px;border-radius:10px;font-weight:700}.admin-row{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:13px 0;flex-wrap:wrap}.entity-open{display:flex;align-items:center;gap:11px;flex:1;min-width:220px;text-decoration:none;color:var(--ink)}.entity-open>span:last-of-type{display:grid;gap:4px;min-width:0}.entity-open b{font-size:13px}.entity-open small{display:block;font-size:11px;color:var(--muted);overflow-wrap:anywhere}.entity-open>i{color:var(--muted);margin-left:auto}.entity-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--surface-alt);color:var(--a1);font-size:17px}.user-open{min-width:260px}.pills{display:flex;gap:5px}.provider,.role-pill{border:1px solid var(--line);border-radius:999px;padding:4px 8px;font-size:10px;white-space:nowrap}.provider.local{color:#159a71}.provider.google{color:#4a85d7}.role-pill.suspended{color:#d45e69}.status-text{font-size:11px;color:#159a71}.status-text.suspended{color:#d45e69}.text-action{border:0;background:transparent;color:var(--a1);font-size:11px;font-weight:700;padding:5px;cursor:pointer}.text-action.danger{color:#d45e69}.key{background:var(--surface-alt);padding:3px 6px;border-radius:6px}
   @media(max-width:720px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:12px}.admin-row{align-items:flex-start}.entity-open{min-width:100%}.toolbar{flex-wrap:wrap}.header-actions{width:100%}}
  `]
 })
 export class PlatformAdminComponent implements OnInit{
  private readonly api=inject(ApiService);private readonly router=inject(Router);
- readonly tab=signal<AdminTab>('organizations');readonly overview=signal<PlatformOverview|null>(null);readonly organizations=signal<Organization[]>([]);readonly users=signal<User[]>([]);readonly workspaces=signal<Workspace[]>([]);readonly projects=signal<Project[]>([]);readonly tasks=signal<Todo[]>([]);readonly activity=signal<PlatformActivity[]>([]);readonly loading=signal(false);readonly error=signal('');readonly message=signal('');readonly search=signal('');
+ readonly tab=signal<AdminTab>('organizations');readonly overview=signal<PlatformOverview|null>(null);readonly organizations=signal<Organization[]>([]);readonly users=signal<User[]>([]);readonly workspaces=signal<Workspace[]>([]);readonly projects=signal<Project[]>([]);readonly tasks=signal<Todo[]>([]);readonly conversations=signal<PlatformConversation[]>([]);readonly activity=signal<PlatformActivity[]>([]);readonly loading=signal(false);readonly error=signal('');readonly message=signal('');readonly search=signal('');readonly page=signal(1);readonly totalPages=signal(1);readonly total=signal(0);
  ngOnInit():void{this.reload();}
  reload():void{this.error.set('');this.api.platformOverview().subscribe({next:r=>this.overview.set(r.data),error:e=>this.error.set(e.error?.message||'Could not load platform overview.')});this.loadCurrent();}
- setTab(tab:AdminTab):void{this.tab.set(tab);this.search.set('');this.loadCurrent();}
- loadCurrent():void{this.loading.set(true);const q={page:1,limit:100,search:this.search().trim()};const done=()=>this.loading.set(false);switch(this.tab()){
-  case'organizations':this.api.platformOrganizations(q).subscribe({next:r=>{this.organizations.set(r.data?.items||[]);done();},error:e=>{this.fail(e);done();}});break;
-  case'users':this.api.platformUsers(q).subscribe({next:r=>{this.users.set(r.data?.items||[]);done();},error:e=>{this.fail(e);done();}});break;
-  case'workspaces':this.api.platformWorkspaces(q).subscribe({next:r=>{this.workspaces.set(r.data?.items||[]);done();},error:e=>{this.fail(e);done();}});break;
-  case'projects':this.api.platformProjects(q).subscribe({next:r=>{this.projects.set(r.data?.items||[]);done();},error:e=>{this.fail(e);done();}});break;
-  case'tasks':this.api.platformTasks(q).subscribe({next:r=>{this.tasks.set(r.data?.items||[]);done();},error:e=>{this.fail(e);done();}});break;
-  case'activity':this.api.platformActivity().subscribe({next:r=>{this.activity.set(r.data?.items||[]);done();},error:e=>{this.fail(e);done();}});break;
+ setTab(tab:AdminTab):void{this.tab.set(tab);this.search.set('');this.page.set(1);this.loadCurrent();}
+ loadCurrent():void{this.loading.set(true);const q={page:this.page(),limit:100,search:this.search().trim()};const done=()=>this.loading.set(false);switch(this.tab()){
+  case'organizations':this.api.platformOrganizations(q).subscribe({next:r=>{this.organizations.set(r.data?.items||[]);this.setPagination(r.data?.pagination);done();},error:e=>{this.fail(e);done();}});break;
+  case'users':this.api.platformUsers(q).subscribe({next:r=>{this.users.set(r.data?.items||[]);this.setPagination(r.data?.pagination);done();},error:e=>{this.fail(e);done();}});break;
+  case'workspaces':this.api.platformWorkspaces(q).subscribe({next:r=>{this.workspaces.set(r.data?.items||[]);this.setPagination(r.data?.pagination);done();},error:e=>{this.fail(e);done();}});break;
+  case'projects':this.api.platformProjects(q).subscribe({next:r=>{this.projects.set(r.data?.items||[]);this.setPagination(r.data?.pagination);done();},error:e=>{this.fail(e);done();}});break;
+  case'tasks':this.api.platformTasks(q).subscribe({next:r=>{this.tasks.set(r.data?.items||[]);this.setPagination(r.data?.pagination);done();},error:e=>{this.fail(e);done();}});break;
+  case'chats':this.api.platformConversations(q).subscribe({next:r=>{this.conversations.set(r.data?.items||[]);this.setPagination(r.data?.pagination);done();},error:e=>{this.fail(e);done();}});break;
+  case'activity':this.api.platformActivity(q.page,q.limit).subscribe({next:r=>{this.activity.set(r.data?.items||[]);this.setPagination(r.data?.pagination);done();},error:e=>{this.fail(e);done();}});break;
  }}
  private fail(e:any):void{this.error.set(e.error?.message||'Could not load platform records.');}
  onSearch(event:Event):void{this.search.set((event.target as HTMLInputElement).value);}
- tabTitle():string{return({organizations:'All organizations',users:'All platform users',workspaces:'All workspaces',projects:'All projects',tasks:'All tasks',activity:'Platform audit log'} as Record<AdminTab,string>)[this.tab()];}
- tabDescription():string{return({organizations:'Inspect organizations and open the full organization monitor.',users:'Open any account to edit it and inspect all activity and memberships.',workspaces:'Global workspace records across every organization.',projects:'Global project records across every workspace.',tasks:'Global task records, regardless of task owner or assignee.',activity:'Administrative changes performed across the platform.'} as Record<AdminTab,string>)[this.tab()];}
- tabSingular():string{return({organizations:'organization',users:'user',workspaces:'workspace',projects:'project',tasks:'task',activity:'entry'} as Record<AdminTab,string>)[this.tab()];}
+ searchRecords():void{this.page.set(1);this.loadCurrent();}
+ private setPagination(value:any):void{this.page.set(value?.page||1);this.totalPages.set(Math.max(1,value?.totalPages||1));this.total.set(value?.total||0);}
+ changePage(delta:number):void{const next=this.page()+delta;if(next>=1&&next<=this.totalPages()){this.page.set(next);this.loadCurrent();}}
+ tabTitle():string{return({organizations:'All organizations',users:'All platform users',workspaces:'All workspaces',projects:'All projects',tasks:'All tasks',chats:'All conversations',activity:'Platform audit log'} as Record<AdminTab,string>)[this.tab()];}
+ tabDescription():string{return({organizations:'Inspect organizations and open the full organization monitor.',users:'Open any account to edit it and inspect all activity and memberships.',workspaces:'Global workspace records across every organization.',projects:'Global project records across every workspace.',tasks:'Global task records, regardless of task owner or assignee.',chats:'Every conversation across all organizations. Open one to inspect and manage its messages.',activity:'Administrative changes performed across the platform.'} as Record<AdminTab,string>)[this.tab()];}
+ tabSingular():string{return({organizations:'organization',users:'user',workspaces:'workspace',projects:'project',tasks:'task',chats:'conversation',activity:'entry'} as Record<AdminTab,string>)[this.tab()];}
  roleLabel(u:User):string{return u.platformRole==='superAdmin'?'Super Admin':u.platformRole==='platformAdmin'?'Platform Admin':'User';}
- personName(value:any):string{if(!value)return'Unknown';if(typeof value==='string')return value;return [value.fname,value.lname].filter(Boolean).join(' ')||value.username||'Unknown';}
+ personName(value:any,deletedActorName=''):string{if(!value)return deletedActorName||'Unknown';if(typeof value==='string')return value;return [value.fname,value.lname].filter(Boolean).join(' ')||value.username||value.deletedActorName||deletedActorName||'Unknown';}
  organizationName(value:any):string{if(!value)return'No organization';return typeof value==='object'?value.name||'Organization':value;}
  private refresh():void{this.loadCurrent();this.api.platformOverview().subscribe({next:r=>this.overview.set(r.data),error:()=>undefined});}
  createCurrent():void{switch(this.tab()){
-  case'users':this.createUser();break;case'organizations':this.createOrganization();break;case'workspaces':this.createWorkspace();break;case'projects':this.createProject();break;case'tasks':this.createTask();break;
+  case'users':this.createUser();break;case'organizations':this.createOrganization();break;case'workspaces':this.createWorkspace();break;case'projects':this.createProject();break;case'tasks':this.createTask();break;case'chats':this.createConversation();break;
  }}
  private ask(label:string,initial=''):string|null{return prompt(label,initial);}
- createUser():void{const fname=this.ask('First name');if(!fname)return;const lname=this.ask('Last name');if(!lname)return;const username=this.ask('Username');if(!username)return;const mail=this.ask('Email');if(!mail)return;const password=this.ask('Temporary password (at least 8 characters)');if(!password)return;this.api.platformCreateUser({fname,lname,username,mail,password}).subscribe({next:()=>this.complete('User account created.'),error:e=>this.fail(e)});}
+ createUser():void{const fname=this.ask('First name');if(!fname)return;const lname=this.ask('Last name');if(!lname)return;const username=this.ask('Username');if(!username)return;const mail=this.ask('Email');if(!mail)return;const password=this.ask('Temporary password (at least 8 characters)');if(!password)return;const platformRole=(this.ask('Platform role: user or platformAdmin','user')||'user') as 'user'|'platformAdmin';if(!['user','platformAdmin'].includes(platformRole))return;this.api.platformCreateUser({fname,lname,username,mail,password,platformRole}).subscribe({next:()=>this.complete('User account created.'),error:e=>this.fail(e)});}
  createOrganization():void{const name=this.ask('Organization name');if(!name)return;const ownerId=this.ask('Owner user ID',this.users()[0]?._id||'');if(!ownerId)return;this.api.platformCreateOrganization({name,ownerId}).subscribe({next:()=>this.complete('Organization created.'),error:e=>this.fail(e)});}
  createWorkspace():void{const organizationId=this.ask('Organization ID',this.organizations()[0]?._id||'');if(!organizationId)return;const name=this.ask('Workspace name');if(!name)return;const key=this.ask('Workspace key',name.replace(/[^a-z0-9]/gi,'').slice(0,5).toUpperCase());if(!key)return;this.api.platformCreateWorkspace({organizationId,name,key}).subscribe({next:()=>this.complete('Workspace created.'),error:e=>this.fail(e)});}
  createProject():void{const workspaceId=this.ask('Workspace ID',this.workspaces()[0]?._id||'');if(!workspaceId)return;const name=this.ask('Project name');if(!name)return;this.api.platformCreateProject({workspaceId,name}).subscribe({next:()=>this.complete('Project created.'),error:e=>this.fail(e)});}
+ createConversation():void{const organizationId=this.ask('Organization ID');if(!organizationId)return;const participantIds=(this.ask('Participant user IDs separated by commas')||'').split(',').map(x=>x.trim()).filter(Boolean);if(!participantIds.length)return;const name=this.ask('Conversation name (optional)','')||'';this.api.platformCreateConversation({organizationId,type:participantIds.length>1?'group':'direct',name,participantIds}).subscribe({next:()=>this.complete('Conversation created.'),error:e=>this.fail(e)});}
+ openChat(chat:PlatformConversation):void{const organizationId=typeof chat.organizationId==='string'?chat.organizationId:chat.organizationId._id;this.router.navigate(['/app/platform/organizations',organizationId],{queryParams:{tab:'chats'}});}
+ deleteConversation(chat:PlatformConversation):void{if(!confirm('Delete conversation and every attached message/file?'))return;this.api.platformDeleteConversation(chat._id).subscribe({next:()=>this.complete('Conversation deleted.'),error:e=>this.fail(e)});}
  createTask():void{const userId=this.ask('Task owner user ID',this.users()[0]?._id||'');if(!userId)return;const title=this.ask('Task title');if(!title)return;this.api.platformCreateTask({title,userId}).subscribe({next:()=>this.complete('Task created.'),error:e=>this.fail(e)});}
  editOrganization(org:Organization):void{const name=this.ask('Organization name',org.name);if(name===null)return;const description=this.ask('Description',org.description||'');if(description===null)return;this.api.platformUpdateOrganization(org._id,{name,description}).subscribe({next:()=>this.complete('Organization updated.'),error:e=>this.fail(e)});}
  toggleOrganization(org:Organization):void{const status=org.status==='suspended'?'active':'suspended';this.api.setOrganizationStatus(org._id,status).subscribe({next:()=>this.complete('Organization status updated.'),error:e=>this.fail(e)});}
