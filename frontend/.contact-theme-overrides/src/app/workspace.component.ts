@@ -22,6 +22,7 @@ import {UserAvatarComponent} from './core/user-avatar.component';
 <span class="nav-label">{{i.t('workspace')}}</span>
 <a class="nav-link" routerLink="/app" (click)="closeMenu()" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}"><i class="bi bi-grid"></i><span class="nav-text">{{i.t('overview')}}</span></a>
 <a class="nav-link" routerLink="/app/tasks" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-list-task"></i><span class="nav-text">{{i.t('todo')}}</span></a>
+<a class="nav-link" routerLink="/app/board" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-kanban"></i><span class="nav-text">Kanban board</span></a>
 <a class="nav-link" routerLink="/app/assigned-by" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-send"></i><span class="nav-text">{{i.t('assignedByMe')}}</span></a>
 <a class="nav-link" routerLink="/app/calendar" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-calendar3"></i><span class="nav-text">{{i.t('calendar')}}</span></a>
 <a class="nav-link" routerLink="/app/tools" (click)="closeMenu()" routerLinkActive="active"><i class="bi bi-sliders"></i><span class="nav-text">Task tools</span></a>
@@ -85,7 +86,7 @@ export class WorkspaceComponent implements OnInit,OnDestroy{
   this.dismissToast(toast.id);
   if(toast.conversationId)this.router.navigate(['/app/chat'],{queryParams:{organizationId:toast.conversationOrganizationId,conversationId:toast.conversationId}});else if(toast.todoId&&!['todo_unassigned','todo_deleted'].includes(toast.type))this.router.navigate(['/app/tasks',toast.todoId]);else this.router.navigateByUrl('/app/notifications');
  }
- sectionKey():string{const m:Record<string,string>={'':'overview',tasks:'todo',assigned:'assignedToMe','assigned-by':'assignedByMe',calendar:'calendar',chat:'chat',tools:'tools',activity:'activity',notifications:'notifications',trash:'trash',reviews:'reviewQueue',organizations:'organizations',admin:'adminPanel',profile:'profile'};return m[this.section()]??'overview';}
+ sectionKey():string{const m:Record<string,string>={'':'overview',tasks:'todo',board:'todo',assigned:'assignedToMe','assigned-by':'assignedByMe',calendar:'calendar',chat:'chat',tools:'tools',activity:'activity',notifications:'notifications',trash:'trash',reviews:'reviewQueue',organizations:'organizations',admin:'adminPanel',profile:'profile'};return m[this.section()]??'overview';}
  toggleCollapse():void{const v=!this.collapsed();this.collapsed.set(v);try{localStorage.setItem('tf_collapsed',v?'1':'0');}catch{}}
  toggleLists():void{const v=!this.listsOpen();this.listsOpen.set(v);try{localStorage.setItem('tf_lists',v?'1':'0');}catch{}}
  @HostListener('document:keydown',['$event']) onKey(e:KeyboardEvent):void{const t=e.target as HTMLElement;if(e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable)return;

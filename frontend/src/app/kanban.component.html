@@ -1,0 +1,81 @@
+<main class="kanban-page">
+ <header class="board-heading">
+  <div class="heading-copy">
+   @if(workspaceId()){<a class="back-link" [routerLink]="['/app/organizations',organizationId(),'workspaces',workspaceId()]"><i class="bi bi-arrow-left"></i> Back to workspace</a>}
+   <span class="eyebrow">{{workspaceId()?'TEAM WORKSPACE':'TASK MANAGEMENT'}}</span>
+   <h1>{{workspaceId()?'Workspace board':'Kanban board'}}</h1>
+   <p>{{workspaceId()?'Track the team task status and your own assigned progress.':'Move tasks through clear stages and keep your work organized.'}}</p>
+  </div>
+  <div class="heading-actions">
+   @if(!workspaceId()){
+    <label class="scope-picker">Board scope
+     <select [value]="scope()" (change)="setScope($any($event.target).value)">
+      <option value="mine">My tasks</option>
+      <option value="assigned">Assigned to me</option>
+     </select>
+    </label>
+   }
+   <a class="create-link" routerLink="/app/tasks"><i class="bi bi-plus-lg"></i> Manage tasks</a>
+  </div>
+ </header>
+ <section class="board-toolbar">
+  <label class="board-search"><i class="bi bi-search"></i><input type="search" placeholder="Search tasks by title or description…" [value]="searchQuery()" (input)="searchQuery.set($any($event.target).value)"></label>
+  <div class="board-summary"><span>{{filteredTasks().length}} tasks</span><span class="summary-dot"></span><span>Drag cards or use the status menu</span></div>
+ </section>
+ @if(error()){<div class="board-alert error" role="alert"><i class="bi bi-exclamation-circle"></i>{{error()}}</div>}
+ @if(notice()){<div class="board-alert success" role="status"><i class="bi bi-check-circle"></i>{{notice()}}</div>}
+ @if(loading()){<div class="board-loading"><span class="spinner"></span>Loading your board…</div>}
+ @else if(!tasks().length){
+  <section class="board-empty"><span class="empty-icon"><i class="bi bi-kanban"></i></span><h2>No tasks to show yet</h2><p>{{workspaceId()?'Create a task in this workspace to start using the board.':scope()==='assigned'?'Tasks assigned to you will appear here.':'Create your first task and organize it on the board.'}}</p><a class="create-link" routerLink="/app/tasks"><i class="bi bi-plus-lg"></i> Go to tasks</a></section>
+ }@else if(!filteredTasks().length){
+  <section class="board-empty compact"><span class="empty-icon"><i class="bi bi-search"></i></span><h2>No matching tasks</h2><p>Try another search term.</p><button type="button" class="clear-search" (click)="searchQuery.set('')">Clear search</button></section>
+ }@else{
+  <section class="kanban-grid" aria-label="Kanban task board">
+   @for(column of columns;track column.status){
+    <section class="kanban-column" [class.drop-target]="dragOver()===column.status" (dragover)="allowDrop($event,column.status)" (dragleave)="leaveDrop($event,column.status)" (drop)="dropTask($event,column.status)">
+     <header class="column-heading">
+      <div class="column-title">
+       <span class="column-icon" [class.todo]="column.status==='not-started'" [class.progress]="column.status==='in-progress'" [class.done]="column.status==='done'"><i class="bi" [class.bi-circle]="column.status==='not-started'" [class.bi-arrow-repeat]="column.status==='in-progress'" [class.bi-check2-circle]="column.status==='done'"></i></span>
+       <div><h2>{{column.label}}</h2><small>{{column.description}}</small></div>
+      </div>
+      <span class="column-count">{{columnTasks(column.status).length}}</span>
+     </header>
+     <div class="column-cards">
+      @for(task of columnTasks(column.status);track task._id){
+       <article class="task-card" [class.is-dragging]="draggingId()===task._id" [class.is-pending]="isPending(task._id)" [attr.draggable]="canMove(task)" (dragstart)="startDrag($event,task)" (dragend)="endDrag()">
+        <div class="card-topline">
+         <span class="priority-chip" [class.low]="task.priority==='low'" [class.medium]="task.priority==='medium'" [class.high]="task.priority==='high'">{{task.priority}} priority</span>
+         @if(task.reviewStatus==='pending'||task.reviewStatus==='approved'){<span class="review-chip"><i class="bi bi-lock-fill"></i>{{task.reviewStatus==='pending'?'In review':'Approved'}}</span>}
+        </div>
+        <a class="task-title" [routerLink]="['/app/tasks',task._id]">{{task.title}}</a>
+        @if(task.description){<p class="task-description">{{task.description}}</p>}
+        <div class="task-meta">
+         @if(task.deadline){<span [class.overdue]="isOverdue(task)"><i class="bi bi-calendar-event"></i>{{task.deadline|date:'MMM d'}}</span>}
+         <span><i class="bi bi-tag"></i>{{task.category||'General'}}</span>
+        </div>
+        <div class="card-footer">
+         <div class="people-line" [title]="assigneesLabel(task)">
+          <span class="avatar">{{ownerInitials(task)}}</span>
+          <span class="people-copy"><b>{{ownerName(task)}}</b><small>{{isOwner(task)?'Task owner':hasMyAssignment(task)?'Your assignment':'Task owner'}}</small></span>
+          @if(task.assignedTo?.length){<span class="assignee-count"><i class="bi bi-people"></i>{{task.assignedTo.length}}</span>}
+         </div>
+         <label class="move-control" [class.disabled]="!canMove(task)">
+          <span class="visually-hidden">Move {{task.title}}</span>
+          <select [value]="displayStatus(task)" [disabled]="!canMove(task)||isPending(task._id)" (change)="moveFromSelect(task,$event)" [attr.aria-label]="'Change status for '+task.title">
+           <option value="not-started">To do</option><option value="in-progress">In progress</option><option value="done">Done</option>
+          </select>
+         </label>
+        </div>
+        @if(!canMove(task)){<p class="permission-note"><i class="bi bi-info-circle"></i> You can view this task, but only its owner or an assignee can move it.</p>}
+        @else if(task.reviewStatus==='pending'||task.reviewStatus==='approved'){<p class="permission-note"><i class="bi bi-shield-check"></i> Status changes are locked during review.</p>}
+        @if(isPending(task._id)){<div class="card-saving"><span class="spinner small"></span>Saving status…</div>}
+       </article>
+      }
+      @if(!columnTasks(column.status).length){<div class="column-empty"><i class="bi bi-inbox"></i><span>No tasks in this stage</span></div>}
+     </div>
+    </section>
+   }
+  </section>
+  <footer class="board-footnote"><i class="bi bi-lightbulb"></i><span>Tip: drag a card to another column. You can also change its status from the menu on the card. In a team workspace, assignees update their own progress while the task owner controls the main task status.</span></footer>
+ }
+</main>

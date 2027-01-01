@@ -44,6 +44,7 @@ If the frontend runs on a different origin, configure the backend `CLIENT_URL` t
 ### Workspace
 - Dashboard statistics and recent tasks
 - My tasks, Assigned to me, Assigned by me
+- Kanban board for personal, assigned and workspace tasks, with drag-and-drop and permission-aware status changes
 - Search, status, priority, type, category, due-date and sorting filters
 - Pagination, create, edit, status updates, move one/all tasks to trash
 - Task detail page with owner/assignee-aware access
@@ -87,6 +88,7 @@ The current backend Google OAuth callback responds with a JSON token payload rat
 
 ### Workspace insights and automation
 - Team workload overview with assigned, in-progress, completed and overdue counts per visible workspace member.
+- Direct workspace shortcuts for Kanban, Gantt planning, team insights and workflow automation.
 - Live online indicators for organization members, refreshed through authenticated Socket.IO presence and a polling fallback.
 - Workflow automation rules with task-created, task-assigned and task-status-changed triggers.
 - Workspace managers, organization admins and owners can create, pause, update and delete automation rules.
