@@ -487,6 +487,36 @@ const deleteOrganization = async (organizationId, actorId) => {
   return { deleted: true, workspacesDeleted: workspaceIds.length, projectsDeleted: projectIds.length, tasksDeleted: taskIds.length };
 };
 
+const createAdminTaskComment = async (taskId, textValue, actorId) => {
+  const id = validId(taskId, "task");
+  const task = await Todo.findById(id);
+  if (!task) throw new ApiError(404, "Task not found");
+  const text = cleanText(textValue, 2000, "Comment");
+  if (!text) throw new ApiError(400, "Comment text is required");
+  const comment = await Comment.create({ todoId: id, userId: actorId, text });
+  await log(actorId, "task_comment_created", "taskComment", comment._id, task.organizationId, { todoId: String(id) });
+  return comment.populate("userId", "fname lname username image");
+};
+const updateAdminTaskComment = async (commentId, textValue, actorId) => {
+  const id = validId(commentId, "comment");
+  const text = cleanText(textValue, 2000, "Comment");
+  if (!text) throw new ApiError(400, "Comment text is required");
+  const comment = await Comment.findById(id);
+  if (!comment) throw new ApiError(404, "Comment not found");
+  comment.text = text;
+  await comment.save();
+  await log(actorId, "task_comment_updated", "taskComment", id, null, { todoId: String(comment.todoId) });
+  return comment.populate("userId", "fname lname username image");
+};
+const deleteAdminTaskComment = async (commentId, actorId) => {
+  const id = validId(commentId, "comment");
+  const comment = await Comment.findById(id);
+  if (!comment) throw new ApiError(404, "Comment not found");
+  await Comment.deleteOne({ _id: id });
+  await log(actorId, "task_comment_deleted", "taskComment", id, null, { todoId: String(comment.todoId) });
+  return { deleted: true };
+};
+
 const getConversationMessages = async (conversationId, query = {}) => {
   const id = validId(conversationId, "conversation");
   const conversation = await Conversation.findById(id).populate("participantIds", "fname lname username image");
@@ -630,6 +660,6 @@ module.exports = {
   createUser, updateUser, removeUserPhoto, deleteUser,
   createOrganization, updateOrganization, deleteOrganization,
   createWorkspace, updateWorkspace, deleteWorkspace,
-  createTask, updateTask, deleteTask, getConversationMessages, editChatMessage, deleteChatMessage,
+  createTask, updateTask, deleteTask, createAdminTaskComment, updateAdminTaskComment, deleteAdminTaskComment, getConversationMessages, editChatMessage, deleteChatMessage,
   getAdminProject, createProject, updateProject, deleteProject, createAdminConversation, createAdminChatMessage, deleteAdminConversation,
 };
