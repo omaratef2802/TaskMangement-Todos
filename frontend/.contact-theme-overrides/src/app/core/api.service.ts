@@ -2,7 +2,7 @@ import {Injectable,inject} from '@angular/core';
 import {HttpClient,HttpHeaders,HttpParams} from '@angular/common/http';
 import {Observable,Subject} from 'rxjs';
 import {environment} from '../../environments/environment';
-import {ApiResponse,Pagination,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,PlatformUserDetails,PlatformOrganizationInspector,PlatformConversation,TaskTemplate,WorkflowRule,TimeEntry,ApiPage,ContactSubmission,ContactSubmissionResult,ContactMessage,ContactMessageQuery,ContactMessageStats,ContactMessageStatus} from './models';
+import {ApiResponse,Pagination,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,OrganizationInvitation,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,PlatformUserDetails,PlatformOrganizationInspector,PlatformConversation,TaskTemplate,WorkflowRule,TimeEntry,ApiPage,ContactSubmission,ContactSubmissionResult,ContactMessage,ContactMessageQuery,ContactMessageStats,ContactMessageStatus} from './models';
 @Injectable({providedIn:'root'})
 export class ApiService{
  private readonly http=inject(HttpClient);
@@ -28,9 +28,10 @@ export class ApiService{
  verifyOtp(otp:string,token:string):Observable<ApiResponse<string>>{return this.http.post<ApiResponse<string>>(this.users+'/verifyOTP',{otp},{headers:this.resetHeaders(token)});}
  resetPassword(newPassword:string,token:string):Observable<ApiResponse<unknown>>{return this.http.patch<ApiResponse<unknown>>(this.users+'/resetPassword',{newPassword},{headers:this.resetHeaders(token)});}
  profile():Observable<ApiResponse<User>>{return this.http.get<ApiResponse<User>>(this.users+'/MyProfile');}
- updateProfile(payload:Partial<Pick<User,'fname'|'lname'|'username'>>):Observable<ApiResponse<User>>{return this.http.patch<ApiResponse<User>>(this.users+'/updateProfile',payload);}
+ updateProfile(payload:Partial<Pick<User,'fname'|'lname'|'username'|'jobTitle'|'aboutMe'>>):Observable<ApiResponse<User>>{return this.http.patch<ApiResponse<User>>(this.users+'/updateProfile',payload);}
  updatePassword(currentPassword:string,newPassword:string,confirmPassword:string):Observable<ApiResponse<User>>{return this.http.patch<ApiResponse<User>>(this.users+'/updatePassword',{Password:currentPassword,newPassword,confirmPassword});}
  uploadProfileImage(file:File):Observable<ApiResponse<User>>{const body=new FormData();body.append('image',file);return this.http.patch<ApiResponse<User>>(this.users+'/uploadImage',body);}
+ removeProfileImage():Observable<ApiResponse<User>>{return this.http.delete<ApiResponse<User>>(this.users+'/removeImage');}
  usersList(page=1,limit=20):Observable<ApiResponse<User[]>>{return this.http.get<ApiResponse<User[]>>(this.users+'/MyUsers',{params:this.params({page,limit})});}
  adminsList():Observable<ApiResponse<User[]>>{return this.http.get<ApiResponse<User[]>>(environment.apiUrl+'/admin/admins');}
  createAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/admin/create-admin',payload);}
@@ -133,11 +134,16 @@ export class ApiService{
  activity(todoId:string,page=1):Observable<ApiResponse<TodoActivity[]>>{return this.http.get<ApiResponse<TodoActivity[]>>(this.todos+'/activity/'+todoId,{params:this.params({page,limit:50})});}
  uploadAttachments(todoId:string,files:File[]):Observable<ApiResponse<Attachment[]>>{const body=new FormData();files.forEach(file=>body.append('attachments',file));return this.http.post<ApiResponse<Attachment[]>>(this.todos+'/'+todoId+'/attachments',body);}
  deleteAttachment(todoId:string,attachmentId:string):Observable<unknown>{return this.http.delete(this.todos+'/'+todoId+'/attachments/'+attachmentId);}
+ listMyOrganizationInvitations():Observable<ApiResponse<OrganizationInvitation[]>>{return this.http.get<ApiResponse<OrganizationInvitation[]>>(environment.apiUrl+'/organizations/invitations');}
+ listOrganizationInvitations(organizationId:string):Observable<ApiResponse<OrganizationInvitation[]>>{return this.http.get<ApiResponse<OrganizationInvitation[]>>(environment.apiUrl+'/organizations/'+organizationId+'/invitations');}
+ acceptOrganizationInvitation(invitationId:string):Observable<ApiResponse<Organization>>{return this.http.post<ApiResponse<Organization>>(environment.apiUrl+'/organizations/invitations/'+invitationId+'/accept',{});}
+ declineOrganizationInvitation(invitationId:string):Observable<ApiResponse<{declined:boolean}>>{return this.http.post<ApiResponse<{declined:boolean}>>(environment.apiUrl+'/organizations/invitations/'+invitationId+'/decline',{});}
+ cancelOrganizationInvitation(organizationId:string,invitationId:string):Observable<ApiResponse<{cancelled:boolean}>>{return this.http.delete<ApiResponse<{cancelled:boolean}>>(environment.apiUrl+'/organizations/'+organizationId+'/invitations/'+invitationId);}
  organizations():Observable<ApiResponse<Organization[]>>{return this.http.get<ApiResponse<Organization[]>>(environment.apiUrl+'/organizations');}
  createOrganization(payload:{name:string;description?:string}):Observable<ApiResponse<Organization>>{return this.http.post<ApiResponse<Organization>>(environment.apiUrl+'/organizations',payload);}
  organization(id:string):Observable<ApiResponse<Organization>>{return this.http.get<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+id);}
  updateOrganization(id:string,payload:{name?:string;description?:string}):Observable<ApiResponse<Organization>>{return this.http.patch<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+id,payload);}
- addOrganizationMember(id:string,email:string,role='member'):Observable<ApiResponse<Organization>>{return this.http.post<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+id+'/members',{email,role});}
+ addOrganizationMember(id:string,email:string,role='member'):Observable<ApiResponse<OrganizationInvitation>>{return this.http.post<ApiResponse<OrganizationInvitation>>(environment.apiUrl+'/organizations/'+id+'/members',{email,role});}
  removeOrganizationMember(id:string,userId:string):Observable<ApiResponse<Organization>>{return this.http.delete<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+id+'/members/'+userId);}
  workspaces(organizationId:string):Observable<ApiResponse<Workspace[]>>{return this.http.get<ApiResponse<Workspace[]>>(environment.apiUrl+'/organizations/'+organizationId+'/workspaces');}
  createWorkspace(organizationId:string,payload:{name:string;key?:string;description?:string;visibility?:'organization'|'restricted'}):Observable<ApiResponse<Workspace>>{return this.http.post<ApiResponse<Workspace>>(environment.apiUrl+'/organizations/'+organizationId+'/workspaces',payload);}

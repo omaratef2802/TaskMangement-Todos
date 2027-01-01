@@ -14,7 +14,7 @@ type LandingSessionState='checking'|'authenticated'|'guest'|'unavailable';
  imports:[CommonModule,RouterLink,PublicNavbarComponent],
  template:`
 <main class="landing">
- <app-public-navbar activePage="home" [sessionState]="sessionState()" [firstName]="currentUser()?.fname || ''" (retry)="checkSession()"></app-public-navbar>
+ <app-public-navbar activePage="home" [sessionState]="sessionState()" [firstName]="currentUser()?.fname || ''" [user]="currentUser()" (retry)="checkSession()"></app-public-navbar>
 
  <section class="hero">
   <div class="hero-copy"><span class="eyebrow"><i></i> PROJECTS, TEAMS & WORKFLOWS</span><h1>Make teamwork<br><span>flow naturally.</span></h1><p>Bring tasks, projects and people into one clear workspace. Keep everyone aligned, automate the routine and move work forward together.</p><div class="hero-actions">@if(sessionState()==='checking'){<span class="session-status" aria-live="polite">Checking your workspace...</span>}@else if(sessionState()==='authenticated'){<a class="btn-primary large" routerLink="/app">Continue to workspace <i class="bi bi-arrow-up-right"></i></a>}@else if(sessionState()==='guest'){<a class="btn-primary large" routerLink="/register">Start organizing <i class="bi bi-arrow-up-right"></i></a>}@else{<button type="button" class="session-retry" (click)="checkSession()">Retry session check</button>}<a class="secondary-link" routerLink="/about">Explore TaskFlow <i class="bi bi-arrow-right"></i></a></div><div class="hero-proof"><span><i class="bi bi-check-circle-fill"></i> Simple task management</span><span><i class="bi bi-check-circle-fill"></i> Team collaboration</span></div></div>

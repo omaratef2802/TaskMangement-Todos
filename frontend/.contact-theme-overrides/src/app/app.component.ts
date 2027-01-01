@@ -1,5 +1,7 @@
-import {AfterViewInit,Component,HostListener} from '@angular/core';
-import {RouterOutlet} from '@angular/router';
+import {AfterViewInit,Component,HostListener,OnDestroy,OnInit,inject} from '@angular/core';
+import {NavigationEnd,Router,RouterOutlet} from '@angular/router';
+import {filter,Subscription} from 'rxjs';
+import {SocketService} from './core/socket.service';
 
 @Component({
  selector:'app-root',
@@ -7,8 +9,24 @@ import {RouterOutlet} from '@angular/router';
  imports:[RouterOutlet],
  template:'<div class="tf-pointer-aura" aria-hidden="true"></div><router-outlet />'
 })
-export class AppComponent implements AfterViewInit {
+export class AppComponent implements AfterViewInit,OnInit,OnDestroy {
  private aura?:HTMLDivElement;
+ private readonly router=inject(Router);
+ private readonly socket=inject(SocketService);
+ private routerSubscription?:Subscription;
+
+ ngOnInit():void{
+  this.syncSocket();
+  this.routerSubscription=this.router.events.pipe(filter(event=>event instanceof NavigationEnd)).subscribe(()=>this.syncSocket());
+ }
+
+ ngOnDestroy():void{this.routerSubscription?.unsubscribe();}
+
+ private syncSocket():void{
+  const token=sessionStorage.getItem('todos_access_token');
+  if(token)this.socket.connect(token,()=>{});
+  else this.socket.disconnect();
+ }
 
  ngAfterViewInit():void {
   this.aura=document.querySelector<HTMLDivElement>('.tf-pointer-aura')??undefined;
