@@ -64,7 +64,7 @@ interface ProfileTeamGroup{organization:Organization;role:string;workspaces:Work
  <section class="surface profile-panel"><div class="surface-head"><div><h3>Recent work</h3><p class="muted">Your latest personal and assigned tasks.</p></div><a class="text-button" routerLink="/app/tasks">View all</a></div>
   @if(summaryLoading()){<div class="profile-loading">Loading recent work…</div>}@else if(!recentTasks().length){<div class="profile-empty"><i class="bi bi-inbox"></i><b>No recent tasks</b><span>Your recent work will appear here.</span></div>}@else{<div class="profile-recent-list">@for(task of recentTasks();track task._id){
    <a class="profile-recent-task" [routerLink]="['/app/tasks',task._id]"><span class="recent-task-check" [class.done]="myTaskStatus(task)==='done'"><i class="bi bi-check2"></i></span><span class="recent-task-copy"><b>{{task.title}}</b><small>{{task.updatedAt|date:'MMM d, y'}} · {{task.priority|titlecase}}</small></span><span class="recent-task-status" [class]="myTaskStatus(task)">{{statusLabel(myTaskStatus(task))}}</span></a>
-  }}</div>}
+  }</div>}
  </section>
 </div>
 
