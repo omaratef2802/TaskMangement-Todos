@@ -133,7 +133,7 @@ export class PlatformOrganizationDetailComponent implements OnInit{
  private readonly api=inject(ApiService);private readonly route=inject(ActivatedRoute);private readonly router=inject(Router);
  readonly organizationId=this.route.snapshot.paramMap.get('organizationId')||'';
  readonly data=signal<PlatformOrganizationInspector|null>(null);readonly section=signal<Section>('members');readonly loading=signal(false);readonly error=signal('');readonly message=signal('');
- ngOnInit():void{this.load();}
+ ngOnInit():void{if(this.route.snapshot.queryParamMap.get('tab')==='chats')this.section.set('chats');this.load();}
  load():void{this.loading.set(true);this.error.set('');this.api.platformOrganizationInspector(this.organizationId).subscribe({next:r=>{this.data.set(r.data);this.loading.set(false);},error:e=>{this.error.set(e.error?.message||'Could not inspect organization.');this.loading.set(false);}});}
  ownerName(value:any):string{return this.personName(value);}
  personName(value:any):string{if(!value)return'Unknown';if(typeof value==='string')return value;return [value.fname,value.lname].filter(Boolean).join(' ')||value.username||value.name||'Unknown';}
