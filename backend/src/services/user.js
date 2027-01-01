@@ -28,6 +28,7 @@ const Login = async (mail, password) => {
   const verify = await bcrypt.compare(password, user.password);
   if (!verify) throw new ApiError(401, "Email or password is incorrect");
   if (user.isActive === false) throw new ApiError(403, "Your account has been suspended. Contact the platform administrator.");
+  await dbUser.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date(), lastLoginMethod: "local", lastActivityAt: new Date(), lastActivityAction: "Signed in" } });
 
   return genToken(process.env.SECRET, "1w", {
     userId: user._id,
