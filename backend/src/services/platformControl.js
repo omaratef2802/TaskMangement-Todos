@@ -56,7 +56,12 @@ const removeTaskRecords = async (taskIds) => {
     Notification.deleteMany({ todoId: { $in: taskIds } }),
   ]);
   await deleteCloudinaryAssets(tasks.flatMap((task) => task.attachments || []));
-  try {\n    const Invitation = require("../modules/dbTodoInvitation");\n    const Reminder = require("../modules/dbTodoReminder");\n    await Promise.all([Invitation.deleteMany({ todoId: { $in: taskIds } }), Reminder.deleteMany({ todoId: { $in: taskIds } })]);\n  } catch (error) { throw error; }\n  await Todo.deleteMany({ _id: { $in: taskIds } });
+  try {
+    const Invitation = require("../modules/dbTodoInvitation");
+    const Reminder = require("../modules/dbTodoReminder");
+    await Promise.all([Invitation.deleteMany({ todoId: { $in: taskIds } }), Reminder.deleteMany({ todoId: { $in: taskIds } })]);
+  } catch (error) { throw error; }
+  await Todo.deleteMany({ _id: { $in: taskIds } });
   await Todo.updateMany({ dependencies: { $in: taskIds } }, { $pull: { dependencies: { $in: taskIds } } });
 };
 const listAllWorkspaces = async (query = {}) => {
