@@ -169,6 +169,50 @@ personName(value:any):string{if(!value)return'Unknown';if(typeof value==='string
  createProject():void{const workspaces=this.data()?.workspaces||[];if(!workspaces.length){this.error.set('Create a workspace before creating a project.');return;}const chosen=prompt('Enter workspace ID:\n'+workspaces.map(w=>w.name+' — '+w._id).join('\n'),workspaces[0]._id);if(!chosen)return;const name=prompt('Project name');if(!name)return;this.api.platformCreateProject({workspaceId:chosen,name}).subscribe({next:()=>this.done('Project created.'),error:e=>this.error.set(e.error?.message||'Could not create project.')});}
  editProject(project:any):void{const name=prompt('Project name',project.name);if(name===null)return;const status=prompt('Status: active, completed or archived',project.status);if(status===null)return;this.api.platformUpdateProject(project._id,{name,status:status as any}).subscribe({next:()=>this.done('Project updated.'),error:e=>this.error.set(e.error?.message||'Could not update project.')});}
  deleteProject(project:any):void{if(!confirm('Delete project '+project.name+' and all tasks in it?'))return;this.api.platformDeleteProject(project._id).subscribe({next:()=>this.done('Project deleted.'),error:e=>this.error.set(e.error?.message||'Could not delete project.')});}
+
+ createTemplate():void{
+  const workspaces=this.data()?.workspaces||[];
+  if(!workspaces.length){this.error.set('Create a workspace first.');return;}
+  const workspaceId=prompt('Workspace ID',workspaces[0]._id);if(!workspaceId)return;
+  const name=prompt('Template name');if(!name)return;
+  const title=prompt('Task title');if(!title)return;
+  this.api.platformCreateTemplate({workspaceId,name,title}).subscribe({next:()=>this.done('Template created.'),error:e=>this.error.set(e.error?.message||'Could not create template.')});
+ }
+ editTemplate(item:TaskTemplate):void{
+  const name=prompt('Template name',item.name);if(name===null)return;
+  const title=prompt('Task title',item.title);if(title===null)return;
+  const priority=prompt('Priority: low, medium, high',item.priority);if(priority===null||!['low','medium','high'].includes(priority))return;
+  this.api.platformUpdateTemplate(item._id,{name,title,priority:priority as any}).subscribe({next:()=>this.done('Template updated.'),error:e=>this.error.set(e.error?.message||'Could not update template.')});
+ }
+ deleteTemplate(item:TaskTemplate):void{if(!confirm('Delete template '+item.name+'?'))return;this.api.platformDeleteTemplate(item._id).subscribe({next:()=>this.done('Template deleted.'),error:e=>this.error.set(e.error?.message||'Could not delete template.')});}
+ createWorkflow():void{
+  const workspaces=this.data()?.workspaces||[];
+  if(!workspaces.length){this.error.set('Create a workspace first.');return;}
+  const workspaceId=prompt('Workspace ID',workspaces[0]._id);if(!workspaceId)return;
+  const name=prompt('Workflow name');if(!name)return;
+  const trigger=(prompt('Trigger: task_created, task_status_changed, task_assigned','task_created')||'task_created') as WorkflowRule['trigger'];
+  const type=(prompt('Action: notify_creator, notify_assignees, set_priority','notify_creator')||'notify_creator') as WorkflowRule['action']['type'];
+  const priority=type==='set_priority'?(prompt('Priority: low, medium, high','medium')||'medium') as any:undefined;
+  this.api.platformCreateWorkflow({workspaceId,name,trigger,action:{type,priority}}).subscribe({next:()=>this.done('Workflow created.'),error:e=>this.error.set(e.error?.message||'Could not create workflow.')});
+ }
+ editWorkflow(item:WorkflowRule):void{const name=prompt('Workflow name',item.name);if(name===null)return;const enabled=prompt('Enabled? yes or no',item.enabled?'yes':'no');if(enabled===null)return;this.api.platformUpdateWorkflow(item._id,{name,enabled:enabled.toLowerCase()==='yes'}).subscribe({next:()=>this.done('Workflow updated.'),error:e=>this.error.set(e.error?.message||'Could not update workflow.')});}
+ deleteWorkflow(item:WorkflowRule):void{if(!confirm('Delete workflow '+item.name+'?'))return;this.api.platformDeleteWorkflow(item._id).subscribe({next:()=>this.done('Workflow deleted.'),error:e=>this.error.set(e.error?.message||'Could not delete workflow.')});}
+ createTimeEntry():void{
+  const tasks=this.data()?.tasks||[];
+  if(!tasks.length){this.error.set('Create a task first.');return;}
+  const taskId=prompt('Task ID',tasks[0]._id);if(!taskId)return;
+  const userId=prompt('User ID (blank uses task owner)','')||undefined;
+  const note=prompt('Note','')||'';
+  this.api.platformCreateTimeEntry({taskId,userId,status:'stopped',note}).subscribe({next:()=>this.done('Time entry created.'),error:e=>this.error.set(e.error?.message||'Could not create time entry.')});
+ }
+ editTimeEntry(item:TimeEntry):void{
+  const note=prompt('Note',item.note||'');if(note===null)return;
+  const duration=prompt('Duration in seconds',String(item.durationSeconds));if(duration===null)return;
+  const status=prompt('Status: running or stopped',item.status);if(status===null||!['running','stopped'].includes(status))return;
+  this.api.platformUpdateTimeEntry(item._id,{note,durationSeconds:Number(duration),status:status as any}).subscribe({next:()=>this.done('Time entry updated.'),error:e=>this.error.set(e.error?.message||'Could not update time entry.')});
+ }
+ deleteTimeEntry(item:TimeEntry):void{if(!confirm('Delete this time entry?'))return;this.api.platformDeleteTimeEntry(item._id).subscribe({next:()=>this.done('Time entry deleted.'),error:e=>this.error.set(e.error?.message||'Could not delete time entry.')});}
+ durationLabel(seconds:number):string{const n=Math.max(0,Number(seconds)||0);return Math.floor(n/3600)+'h '+Math.floor((n%3600)/60)+'m';}
  createTask():void{const org:any=this.data()?.organization;const ownerId=typeof org?.ownerId==='string'?org.ownerId:org?.ownerId?._id||this.data()?.members?.[0]?._id;if(!ownerId){this.error.set('The organization needs a valid owner before tasks can be created.');return;}const title=prompt('Task title');if(!title)return;this.api.platformCreateTask({title,userId:ownerId,organizationId:this.organizationId}).subscribe({next:()=>this.done('Task created.'),error:e=>this.error.set(e.error?.message||'Could not create task.')});}
  editTask(task:any):void{
   const title=prompt('Task title',task.title);if(title===null)return;
