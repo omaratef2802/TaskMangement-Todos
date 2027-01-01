@@ -56,11 +56,155 @@ const listUsers = async (query = {}) => {
     const searchFilter = { $or: ["fname", "lname", "username", "mail"].map((field) => ({ [field]: { $regex: search, $options: "i" } })) };
     filter.$and = [...(filter.$and || []), searchFilter];
   }
-  const [items, total] = await Promise.all([
-    User.find(filter).select("fname lname username mail image role platformRole isActive createdAt").sort({ createdAt: -1 }).skip(skip).limit(limit),
+
+  const [users, total] = await Promise.all([
+    User.find(filter)
+      .select("fname lname username mail image role platformRole isActive authProvider googleId password createdAt lastLoginAt lastLoginMethod lastActivityAt lastActivityAction")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
     User.countDocuments(filter),
   ]);
+
+  const items = users.map((user) => ({
+    _id: String(user._id),
+    fname: user.fname,
+    lname: user.lname,
+    username: user.username,
+    mail: user.mail,
+    image: user.image || "",
+    role: user.role || "user",
+    platformRole: user.role === "Admin" && user.platformRole === "user" ? "platformAdmin" : (user.platformRole || "user"),
+    isActive: user.isActive !== false,
+    createdAt: user.createdAt,
+    lastLoginAt: user.lastLoginAt || null,
+    lastLoginMethod: user.lastLoginMethod || null,
+    lastActivityAt: user.lastActivityAt || null,
+    lastActivityAction: user.lastActivityAction || "",
+    authMethods: {
+      local: Boolean(user.password),
+      google: Boolean(user.googleId) || user.authProvider === "google",
+    },
+  }));
+
   return { items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+};
+
+const getUserDetails = async (userId) => {
+  if (!mongoose.isValidObjectId(userId)) throw new ApiError(400, "Invalid user ID");
+
+  const user = await User.findById(userId)
+    .select("fname lname username mail image role platformRole isActive authProvider googleId password createdAt updatedAt lastLoginAt lastLoginMethod lastActivityAt lastActivityAction");
+  if (!user) throw new ApiError(404, "User not found");
+
+  const id = String(user._id);
+  const [createdTasks, assignedTasks, completedTasks, organizations, workspaces, recentTasks, platformHistory] = await Promise.all([
+    Todo.countDocuments({ userId: user._id }),
+    Todo.countDocuments({ assignedTo: user._id }),
+    Todo.countDocuments({ userId: user._id, status: "done" }),
+    Organization.find({ $or: [{ ownerId: user._id }, { "members.userId": user._id }] })
+      .select("name slug description ownerId members status createdAt")
+      .sort({ createdAt: -1 }),
+    Workspace.find({ $or: [{ createdBy: user._id }, { "members.userId": user._id }] })
+      .populate("organizationId", "name slug")
+      .select("name key description organizationId createdBy members visibility archivedAt createdAt")
+      .sort({ createdAt: -1 }),
+    Todo.find({ $or: [{ userId: user._id }, { assignedTo: user._id }] })
+      .select("title status priority deadline updatedAt userId assignedTo")
+      .sort({ updatedAt: -1 })
+      .limit(8)
+      .lean(),
+    Activity.find({ entityType: "user", entityId: user._id })
+      .populate("actorId", "fname lname username")
+      .sort({ createdAt: -1 })
+      .limit(8)
+      .lean(),
+  ]);
+
+  const safeUser = {
+    _id: id,
+    fname: user.fname,
+    lname: user.lname,
+    username: user.username,
+    mail: user.mail,
+    image: user.image || "",
+    role: user.role || "user",
+    platformRole: user.role === "Admin" && user.platformRole === "user" ? "platformAdmin" : (user.platformRole || "user"),
+    isActive: user.isActive !== false,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+    lastLoginAt: user.lastLoginAt || null,
+    lastLoginMethod: user.lastLoginMethod || null,
+    lastActivityAt: user.lastActivityAt || null,
+    lastActivityAction: user.lastActivityAction || "",
+  };
+
+  const authMethods = {
+    local: Boolean(user.password),
+    google: Boolean(user.googleId) || user.authProvider === "google",
+  };
+
+  return {
+    user: safeUser,
+    authMethods,
+    statistics: {
+      createdTasks,
+      assignedTasks,
+      completedTasks,
+      organizations: organizations.length,
+      workspaces: workspaces.length,
+    },
+    organizations: organizations.map((organization) => {
+      const membership = organization.members.find((member) => String(member.userId) === id);
+      return {
+        _id: String(organization._id),
+        name: organization.name,
+        slug: organization.slug,
+        description: organization.description,
+        status: organization.status,
+        role: String(organization.ownerId) === id ? "Owner" : (membership?.role || "Member"),
+        membersCount: organization.members.length,
+        createdAt: organization.createdAt,
+      };
+    }),
+    workspaces: workspaces.map((workspace) => {
+      const membership = workspace.members.find((member) => String(member.userId) === id);
+      const organization = workspace.organizationId && typeof workspace.organizationId === "object"
+        ? workspace.organizationId
+        : null;
+      return {
+        _id: String(workspace._id),
+        name: workspace.name,
+        key: workspace.key,
+        description: workspace.description,
+        organizationName: organization?.name || "Organization",
+        role: String(workspace.createdBy) === id ? "Creator" : (membership?.role || "Member"),
+        visibility: workspace.visibility,
+        archived: Boolean(workspace.archivedAt),
+        createdAt: workspace.createdAt,
+      };
+    }),
+    recentTasks: recentTasks.map((task) => {
+      const createdByUser = String(task.userId) === id;
+      const assignedToUser = (task.assignedTo || []).some((assignedId) => String(assignedId) === id);
+      return {
+        _id: String(task._id),
+        title: task.title,
+        status: task.status,
+        priority: task.priority,
+        deadline: task.deadline || null,
+        updatedAt: task.updatedAt,
+        relation: createdByUser && assignedToUser ? "created-and-assigned" : (createdByUser ? "created" : "assigned"),
+      };
+    }),
+    platformHistory: platformHistory.map((item) => ({
+      _id: String(item._id),
+      action: item.action,
+      createdAt: item.createdAt,
+      actor: item.actorId ? [item.actorId.fname, item.actorId.lname].filter(Boolean).join(" ") : "System",
+      details: item.details || {},
+    })),
+  };
 };
 
 const setOrganizationStatus = async (organizationId, actorId, status) => {
@@ -94,4 +238,4 @@ const listActivity = async (query = {}) => {
   return { items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
 };
 
-module.exports = { getOverview, listOrganizations, listUsers, setOrganizationStatus, setUserStatus, listActivity, logActivity };
+module.exports = { getOverview, listOrganizations, listUsers, getUserDetails, setOrganizationStatus, setUserStatus, listActivity, logActivity };

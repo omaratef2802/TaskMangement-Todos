@@ -10,12 +10,15 @@ const auth = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.SECRET);
     if (!decoded.userId) return next(new ApiError(401, "Invalid token"));
 
-    const user = await User.findById(decoded.userId).select("role platformRole isActive");
+    const user = await User.findById(decoded.userId).select("role platformRole isActive lastActivityAt");
     if (!user || user.isActive === false) return next(new ApiError(401, "Your account is inactive or no longer exists"));
 
     req.id = String(user._id);
     req.role = user.role || "user";
     req.platformRole = resolvePlatformRole(user);
+    if (!user.lastActivityAt || Date.now() - new Date(user.lastActivityAt).getTime() > 60000) {
+      User.updateOne({ _id: user._id }, { $set: { lastActivityAt: new Date(), lastActivityAction: req.method + " " + req.baseUrl } }).catch(() => undefined);
+    }
     next();
   } catch (error) {
     if (error instanceof ApiError) return next(error);

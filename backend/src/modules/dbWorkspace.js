@@ -5,7 +5,7 @@ const workspaceSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, minlength: 2, maxlength: 80 },
   description: { type: String, default: "", maxlength: 500 },
   key: { type: String, required: true, uppercase: true, trim: true, minlength: 2, maxlength: 8 },
-  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "users", required: true },
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "users", default: null },
   visibility: { type: String, enum: ["organization", "restricted"], default: "organization", index: true },
   members: [{
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "users", required: true },

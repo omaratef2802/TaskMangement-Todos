@@ -41,6 +41,9 @@ module.exports = {
   removeWorkspaceMember: wrap((req) =>
     service.removeWorkspaceMember(req.params.workspaceId, req.id, req.params.userId),
   ),
+  changeWorkspaceMemberRole: wrap((req) =>
+    service.changeWorkspaceMemberRole(req.params.workspaceId, req.id, req.params.userId, req.body.role),
+  ),
   listWorkspaces: wrap((req) =>
     service.listWorkspaces(req.params.organizationId, req.id),
   ),

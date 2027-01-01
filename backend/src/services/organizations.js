@@ -244,6 +244,19 @@ const removeWorkspaceMember = async (workspaceId, actorId, memberId) => {
   return workspace.populate("members.userId", "fname lname username mail image");
 };
 
+const changeWorkspaceMemberRole = async (workspaceId, actorId, memberId, role) => {
+  const { workspace, org } = await requireWorkspace(workspaceId, actorId, true);
+  validId(memberId, "member ID");
+  if (!["member", "manager"].includes(role)) throw new ApiError(400, "Invalid workspace role");
+  const target = workspace.members.find((item) => String(item.userId) === String(memberId));
+  if (!target) throw new ApiError(404, "Workspace member not found");
+  const previousRole = target.role;
+  target.role = role;
+  await workspace.save();
+  await logActivity(actorId, "workspace_member_role_changed", "workspace", workspace._id, org._id, { memberId: String(memberId), from: previousRole, to: role });
+  return workspace.populate("members.userId", "fname lname username mail image");
+};
+
 const archiveWorkspace = async (id, userId) => {
   const { workspace, org } = await requireWorkspace(id, userId, true);
   await Workspace.updateOne({ _id: workspace._id }, { $set: { archivedAt: new Date() } });
@@ -368,7 +381,7 @@ module.exports = {
   listOrganizations, createOrganization, getOrganization, updateOrganization,
   addOrganizationMember, changeOrganizationMemberRole, transferOrganizationOwnership,
   removeOrganizationMember, listWorkspaces, createWorkspace, updateWorkspace,
-  addWorkspaceMember, removeWorkspaceMember, archiveWorkspace, listProjects,
+  addWorkspaceMember, removeWorkspaceMember, changeWorkspaceMemberRole, archiveWorkspace, listProjects,
   createProject, updateProject, deleteProject, assertProjectAccess, assertWorkspaceAccess,
   assertOrganizationAccess, getWorkspaceWorkload, buildMemberWorkload, getOrganizationPresence,
 };

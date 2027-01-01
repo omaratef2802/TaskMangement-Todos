@@ -8,7 +8,7 @@ const attachmentSchema = new mongoose.Schema({
   mimeType: { type: String, required: true },
   resourceType: { type: String, enum: ["image", "raw", "video"], default: "raw" },
   size: { type: Number, required: true },
-  uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: "users", required: true },
+  uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: "users", default: null },
   uploadedAt: { type: Date, default: Date.now },
 });
 
@@ -28,10 +28,12 @@ const todoSchema = mongoose.Schema(
       default: "not-started",
     },
     description: { type: String, default: "" },
+    deletedUserName: { type: String, default: "" },
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "users",
-      required: [true, "the user id is required"],
+      required: false,
+      default: null,
     },
     organizationId: { type: mongoose.Schema.Types.ObjectId, ref: "organizations", default: null, index: true },
     workspaceId: { type: mongoose.Schema.Types.ObjectId, ref: "workspaces", default: null, index: true },

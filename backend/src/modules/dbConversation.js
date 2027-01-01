@@ -6,7 +6,7 @@ const conversationSchema = new mongoose.Schema({
   name: { type: String, trim: true, maxlength: 80, default: "" },
   directKey: { type: String, default: null },
   participantIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "users", required: true }],
-  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "users", required: true },
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "users", default: null },
   lastMessage: { type: String, default: "" },
   lastMessageAt: { type: Date, default: Date.now },
   lastMessageBy: { type: mongoose.Schema.Types.ObjectId, ref: "users", default: null },
