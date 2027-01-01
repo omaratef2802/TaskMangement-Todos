@@ -171,7 +171,22 @@ export class PlatformAdminComponent implements OnInit{
  deleteWorkspace(ws:Workspace):void{if(!confirm('Delete workspace '+ws.name+' and its projects and tasks?'))return;this.api.platformDeleteWorkspace(ws._id).subscribe({next:()=>this.complete('Workspace deleted.'),error:e=>this.fail(e)});}
  editProject(project:Project):void{const name=this.ask('Project name',project.name);if(name===null)return;const status=this.ask('Status: active, completed or archived',project.status);if(status===null)return;this.api.platformUpdateProject(project._id,{name,status:status as any}).subscribe({next:()=>this.complete('Project updated.'),error:e=>this.fail(e)});}
  deleteProject(project:Project):void{if(!confirm('Delete project '+project.name+' and its tasks?'))return;this.api.platformDeleteProject(project._id).subscribe({next:()=>this.complete('Project deleted.'),error:e=>this.fail(e)});}
- editTask(task:Todo):void{const title=this.ask('Task title',task.title);if(title===null)return;const status=this.ask('Status: not-started, in-progress, done',task.status);if(status===null)return;this.api.platformUpdateTask(task._id,{title,status:status as any}).subscribe({next:()=>this.complete('Task updated.'),error:e=>this.fail(e)});}
+ editTask(task:Todo):void{
+  const title=this.ask('Task title',task.title);if(title===null)return;
+  const description=this.ask('Description',task.description||'');if(description===null)return;
+  const status=this.ask('Status: not-started, in-progress, done',task.status);if(status===null||!['not-started','in-progress','done'].includes(status))return;
+  const priority=this.ask('Priority: low, medium, high',task.priority);if(priority===null||!['low','medium','high'].includes(priority))return;
+  const category=this.ask('Category',task.category||'general');if(category===null)return;
+  const dateValue=task.deadline?new Date(task.deadline).toISOString().slice(0,10):'';
+  const deadline=this.ask('Deadline (YYYY-MM-DD, blank to clear)',dateValue);if(deadline===null)return;
+  const ownerValue=typeof task.userId==='string'?task.userId:task.userId?._id||'';
+  const ownerId=this.ask('Owner user ID (leave blank to keep current)',ownerValue);if(ownerId===null)return;
+  const currentAssignees=(task.assignedTo||[]).map((user:any)=>typeof user==='string'?user:user._id).join(',');
+  const assignedInput=this.ask('Assigned user IDs separated by commas',currentAssignees);if(assignedInput===null)return;
+  const payload:any={title,description,status,priority,category,deadline:deadline.trim()||null,assignedTo:assignedInput.split(',').map(x=>x.trim()).filter(Boolean)};
+  if(ownerId.trim())payload.userId=ownerId.trim();
+  this.api.platformUpdateTask(task._id,payload).subscribe({next:()=>this.complete('Task updated.'),error:e=>this.fail(e)});
+ }
  deleteTask(task:Todo):void{if(!confirm('Permanently delete task '+task.title+'?'))return;this.api.platformDeleteTask(task._id).subscribe({next:()=>this.complete('Task deleted.'),error:e=>this.fail(e)});}
  private complete(message:string):void{this.message.set(message);this.error.set('');this.refresh();}
 }
