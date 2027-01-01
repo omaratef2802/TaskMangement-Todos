@@ -2,7 +2,7 @@ import {Injectable,inject} from '@angular/core';
 import {HttpClient,HttpHeaders,HttpParams} from '@angular/common/http';
 import {Observable,Subject} from 'rxjs';
 import {environment} from '../../environments/environment';
-import {ApiResponse,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,ApiPage,ContactSubmission,ContactSubmissionResult,ContactMessage,ContactMessageQuery,ContactMessageStats,ContactMessageStatus} from './models';
+import {ApiResponse,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,PlatformUserDetails,ApiPage,ContactSubmission,ContactSubmissionResult,ContactMessage,ContactMessageQuery,ContactMessageStats,ContactMessageStatus} from './models';
 @Injectable({providedIn:'root'})
 export class ApiService{
  private readonly http=inject(HttpClient);
@@ -40,6 +40,7 @@ export class ApiService{
  platformOrganizations(query:PlatformListQuery={}):Observable<ApiResponse<ApiPage<Organization>>>{return this.http.get<ApiResponse<ApiPage<Organization>>>(environment.apiUrl+'/platform/organizations',{params:this.params(query)});}
  setOrganizationStatus(id:string,status:'active'|'suspended'):Observable<ApiResponse<Organization>>{return this.http.patch<ApiResponse<Organization>>(environment.apiUrl+'/platform/organizations/'+id+'/status',{status});}
  platformUsers(query:PlatformListQuery={}):Observable<ApiResponse<ApiPage<User>>>{return this.http.get<ApiResponse<ApiPage<User>>>(environment.apiUrl+'/platform/users',{params:this.params(query)});}
+ platformUserDetails(id:string):Observable<ApiResponse<PlatformUserDetails>>{return this.http.get<ApiResponse<PlatformUserDetails>>(environment.apiUrl+'/platform/users/'+encodeURIComponent(id));}
  setUserStatus(id:string,isActive:boolean):Observable<ApiResponse<User>>{return this.http.patch<ApiResponse<User>>(environment.apiUrl+'/platform/users/'+id+'/status',{isActive});}
  createPlatformAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/platform/admins',payload);}
  platformActivity(page=1,limit=30):Observable<ApiResponse<ApiPage<PlatformActivity>>>{return this.http.get<ApiResponse<ApiPage<PlatformActivity>>>(environment.apiUrl+'/platform/activity',{params:this.params({page,limit})});}
