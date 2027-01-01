@@ -105,6 +105,33 @@ const listAllProjects = async (query = {}) => {
   return { items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
 };
 
+const listAllConversations = async (query = {}) => {
+  const { page, limit, skip } = pageOptions(query);
+  const filter = {};
+  if (query.organizationId) filter.organizationId = validId(query.organizationId, "organization");
+  if (query.search) filter.$or = [
+    { name: { $regex: safeRegex(query.search), $options: "i" } },
+    { lastMessage: { $regex: safeRegex(query.search), $options: "i" } },
+  ];
+  const [items, total] = await Promise.all([
+    Conversation.find(filter).populate("organizationId", "name slug")
+      .populate("participantIds", "fname lname username image")
+      .populate("createdBy", "fname lname username").populate("lastMessageBy", "fname lname username")
+      .sort({ lastMessageAt: -1 }).skip(skip).limit(limit).lean(),
+    Conversation.countDocuments(filter),
+  ]);
+  const ids = items.map((item) => item._id);
+  const counts = ids.length ? await Message.aggregate([
+    { $match: { conversationId: { $in: ids } } },
+    { $group: { _id: "$conversationId", count: { $sum: 1 } } },
+  ]) : [];
+  const countByConversation = new Map(counts.map((item) => [String(item._id), item.count]));
+  return {
+    items: items.map((item) => ({ ...item, messageCount: countByConversation.get(String(item._id)) || 0 })),
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  };
+};
+
 const getOrganizationInspector = async (organizationId) => {
   const id = validId(organizationId, "organization");
   const org = await Organization.findById(id)
@@ -267,6 +294,7 @@ const deleteUser = async (userId, actorId) => {
   await Message.updateMany({ senderId: id }, { $set: { senderId: null, deletedSenderName: name } });
   await Message.updateMany({ mentions: id }, { $pull: { mentions: id } });
   await Message.updateMany({ readBy: id }, { $pull: { readBy: id } });
+  await PlatformActivity.updateMany({ actorId: id }, { $set: { actorId: null, deletedActorName: name } });
   await Presence.deleteMany({ userId: id });
   await OTP.deleteMany({ userId: id });
   await Notification.deleteMany({ $or: [{ userId: id }, { actorId: id }] });
@@ -568,7 +596,7 @@ const deleteAdminConversation = async (conversationId, actorId) => {
 };
 
 module.exports = {
-  getOrganizationInspector, listAllWorkspaces, listAllTasks, listAllProjects, getAdminWorkspace,
+  getOrganizationInspector, listAllWorkspaces, listAllTasks, listAllProjects, listAllConversations, getAdminWorkspace,
   createUser, updateUser, removeUserPhoto, deleteUser,
   createOrganization, updateOrganization, deleteOrganization,
   createWorkspace, updateWorkspace, deleteWorkspace,
