@@ -2,10 +2,10 @@ import {CommonModule,DatePipe} from '@angular/common';
 import {Component,OnInit,inject,signal} from '@angular/core';
 import {ActivatedRoute,Router,RouterLink} from '@angular/router';
 import {ApiService} from './core/api.service';
-import {PlatformOrganizationInspector,User} from './core/models';
+import {PlatformOrganizationInspector,TaskTemplate,TimeEntry,User,WorkflowRule} from './core/models';
 import {UserAvatarComponent} from './core/user-avatar.component';
 
-type Section='members'|'workspaces'|'projects'|'tasks'|'chats'|'activity';
+type Section='members'|'workspaces'|'projects'|'tasks'|'templates'|'workflows'|'timeEntries'|'chats'|'activity';
 @Component({
  standalone:true,selector:'app-platform-organization-detail',
  imports:[CommonModule,DatePipe,RouterLink,UserAvatarComponent],
@@ -35,6 +35,9 @@ type Section='members'|'workspaces'|'projects'|'tasks'|'chats'|'activity';
     <button [class.active]="section()==='workspaces'" (click)="section.set('workspaces')">Workspaces</button>
     <button [class.active]="section()==='projects'" (click)="section.set('projects')">Projects</button>
     <button [class.active]="section()==='tasks'" (click)="section.set('tasks')">Tasks</button>
+    <button [class.active]="section()==='templates'" (click)="section.set('templates')">Templates</button>
+    <button [class.active]="section()==='workflows'" (click)="section.set('workflows')">Workflows</button>
+    <button [class.active]="section()==='timeEntries'" (click)="section.set('timeEntries')">Time entries</button>
     <button [class.active]="section()==='chats'" (click)="section.set('chats')">Chats & messages</button>
     <button [class.active]="section()==='activity'" (click)="section.set('activity')">Activity & comments</button>
    </div>
@@ -81,6 +84,22 @@ type Section='members'|'workspaces'|'projects'|'tasks'|'chats'|'activity';
       <article class="data-row task-row"><div class="row-main"><b>{{task.title}}</b><small>Owner: {{task.deletedUserName||personName(task.userId)}} · Assignees: {{(task.assignedTo||[]).length}}</small><small>{{personName(task.workspaceId)||'No workspace'}} · Updated {{task.updatedAt|date:'medium'}}</small></div><span class="role-pill">{{task.status}}</span><span class="priority">{{task.priority}}</span><button class="text-action" type="button" (click)="editTask(task)">Edit</button><button class="text-action danger" type="button" (click)="deleteTask(task)">Delete</button></article>
      }
      @if(!d.tasks.length){<div class="empty-state">No tasks found.</div>}
+    }
+
+    @if(section()==='templates'){
+     <div class="panel-heading"><div><h3>Task templates</h3><p class="muted">Reusable task definitions across this organization.</p></div><button class="btn-primary" type="button" (click)="createTemplate()">New template</button></div>
+     @for(item of d.templates;track item._id){<article class="data-row"><div class="row-main"><b>{{item.name}}</b><small>{{item.title}} · {{personName(item.workspaceId)}}</small><small>{{item.priority}} · {{item.estimateMinutes||'No estimate'}} minutes</small></div><button class="text-action" type="button" (click)="editTemplate(item)">Edit</button><button class="text-action danger" type="button" (click)="deleteTemplate(item)">Delete</button></article>}
+     @if(!d.templates.length){<div class="empty-state">No task templates.</div>}
+    }
+    @if(section()==='workflows'){
+     <div class="panel-heading"><div><h3>Workflow rules</h3><p class="muted">Automations configured for this organization's workspaces.</p></div><button class="btn-primary" type="button" (click)="createWorkflow()">New workflow</button></div>
+     @for(item of d.workflowRules;track item._id){<article class="data-row"><div class="row-main"><b>{{item.name}}</b><small>{{item.trigger}} · {{item.action.type}} · {{personName(item.workspaceId)}}</small></div><span class="role-pill">{{item.enabled?'Enabled':'Disabled'}}</span><button class="text-action" type="button" (click)="editWorkflow(item)">Edit</button><button class="text-action danger" type="button" (click)="deleteWorkflow(item)">Delete</button></article>}
+     @if(!d.workflowRules.length){<div class="empty-state">No workflow rules.</div>}
+    }
+    @if(section()==='timeEntries'){
+     <div class="panel-heading"><div><h3>Time tracking</h3><p class="muted">Time entries for all members, including anonymized historic entries.</p></div><button class="btn-primary" type="button" (click)="createTimeEntry()">New time entry</button></div>
+     @for(item of d.timeEntries;track item._id){<article class="data-row"><div class="row-main"><b>{{item.userId?personName(item.userId):(item.deletedUserName||'Deleted User')}}</b><small>{{personName(item.taskId)}} · {{personName(item.workspaceId)}}</small><small>{{item.startedAt|date:'medium'}} · {{durationLabel(item.durationSeconds)}}</small></div><span class="role-pill">{{item.status}}</span><button class="text-action" type="button" (click)="editTimeEntry(item)">Edit</button><button class="text-action danger" type="button" (click)="deleteTimeEntry(item)">Delete</button></article>}
+     @if(!d.timeEntries.length){<div class="empty-state">No time entries.</div>}
     }
     @if(section()==='chats'){
      <div class="panel-heading"><div><h3>Organization conversations</h3><p class="muted">Read, edit or delete any conversation message as Super Admin.</p></div><button class="btn-primary" type="button" (click)="createConversation()">New conversation</button></div>
