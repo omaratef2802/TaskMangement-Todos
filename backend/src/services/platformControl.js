@@ -261,12 +261,12 @@ const deleteUser = async (userId, actorId) => {
   await Todo.updateMany({ "attachments.uploadedBy": id }, { $set: { "attachments.$[item].uploadedBy": null } }, { arrayFilters: [{ "item.uploadedBy": id }] });
   await Comment.updateMany({ userId: id }, { $set: { userId: null, deletedUserName: name } });
   await TodoActivity.updateMany({ actorId: id }, { $set: { actorId: null, deletedActorName: name } });
-  const ownedConversations = await Conversation.find({ createdBy: id }).select("_id");
   await Conversation.updateMany({ createdBy: id }, { $set: { createdBy: null } });
   await Conversation.updateMany({ lastMessageBy: id }, { $set: { lastMessageBy: null } });
   await Conversation.updateMany({ participantIds: id }, { $pull: { participantIds: id } });
   await Message.updateMany({ senderId: id }, { $set: { senderId: null, deletedSenderName: name } });
-  await Message.updateMany({ mentions: id }, { $pull: { mentions: id, readBy: id } });
+  await Message.updateMany({ mentions: id }, { $pull: { mentions: id } });
+  await Message.updateMany({ readBy: id }, { $pull: { readBy: id } });
   await Presence.deleteMany({ userId: id });
   await OTP.deleteMany({ userId: id });
   await Notification.deleteMany({ $or: [{ userId: id }, { actorId: id }] });
