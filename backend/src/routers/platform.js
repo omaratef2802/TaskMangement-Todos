@@ -32,6 +32,7 @@ router.get("/tasks", controller.tasks);
 router.post("/tasks", controller.createTask);
 router.patch("/tasks/:taskId", controller.updateTask);
 router.delete("/tasks/:taskId", controller.deleteTask);
+router.get("/conversations", controller.conversationList);
 router.get("/conversations/:conversationId/messages", controller.conversations);
 router.post("/conversations", controller.createConversation);
 router.delete("/conversations/:conversationId", controller.deleteConversation);
