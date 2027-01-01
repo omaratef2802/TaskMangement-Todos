@@ -46,8 +46,14 @@ export interface PlatformOrganizationInspector{
  workspaces:any[];
  projects:any[];
  tasks:Todo[];
+ templates:TaskTemplate[];workflowRules:WorkflowRule[];timeEntries:TimeEntry[];
  conversations:{_id:string;name?:string;type:string;participantIds:User[];lastMessage?:string;lastMessageAt:string;messages:{_id:string;text:string;senderId?:User|null;deletedSenderName?:string;createdAt:string;editedAt?:string;deletedAt?:string|null;attachments?:Attachment[]}[]}[];
  activity:{_id:string;action:string;actorId?:User|null;deletedActorName?:string;details?:Record<string,unknown>;createdAt:string}[];
  comments:{_id:string;todoId:string;userId?:User|null;deletedUserName?:string;text:string;createdAt:string}[];
- counts:{members:number;workspaces:number;projects:number;tasks:number;conversations:number;messages:number};
+ counts:{members:number;workspaces:number;projects:number;tasks:number;conversations:number;messages:number;templates:number;workflowRules:number;timeEntries:number};
 }
+
+
+export interface TaskTemplate{_id:string;organizationId:Organization|string;workspaceId:Workspace|string;name:string;title:string;description:string;category:string;priority:TodoPriority;estimateMinutes:number|null;createdBy:User|string;createdAt:string;updatedAt:string}
+export interface WorkflowRule{_id:string;organizationId:Organization|string;workspaceId:Workspace|string;name:string;trigger:'task_created'|'task_status_changed'|'task_assigned';conditions:{status?:TodoStatus|null;priority?:TodoPriority|null};action:{type:'notify_creator'|'notify_assignees'|'set_priority';priority?:TodoPriority|null};enabled:boolean;createdBy:User|string;createdAt:string;updatedAt:string}
+export interface TimeEntry{_id:string;taskId:Todo|string;organizationId:Organization|string;workspaceId:Workspace|string;userId?:User|string|null;deletedUserName?:string;startedAt:string;endedAt?:string|null;durationSeconds:number;status:'running'|'stopped';note:string;createdAt:string;updatedAt:string}
