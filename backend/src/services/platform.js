@@ -59,7 +59,7 @@ const listUsers = async (query = {}) => {
 
   const [users, total] = await Promise.all([
     User.find(filter)
-      .select("fname lname username mail image role platformRole isActive authProvider googleId password createdAt")
+      .select("fname lname username mail image role platformRole isActive authProvider googleId password createdAt lastLoginAt lastLoginMethod lastActivityAt lastActivityAction")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit),
@@ -90,7 +90,7 @@ const getUserDetails = async (userId) => {
   if (!mongoose.isValidObjectId(userId)) throw new ApiError(400, "Invalid user ID");
 
   const user = await User.findById(userId)
-    .select("fname lname username mail image role platformRole isActive authProvider googleId password createdAt updatedAt");
+    .select("fname lname username mail image role platformRole isActive authProvider googleId password createdAt updatedAt lastLoginAt lastLoginMethod lastActivityAt lastActivityAction");
   if (!user) throw new ApiError(404, "User not found");
 
   const id = String(user._id);
