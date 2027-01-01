@@ -129,6 +129,10 @@ const getUserDetails = async (userId) => {
     isActive: user.isActive !== false,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
+    lastLoginAt: user.lastLoginAt || null,
+    lastLoginMethod: user.lastLoginMethod || null,
+    lastActivityAt: user.lastActivityAt || null,
+    lastActivityAction: user.lastActivityAction || "",
   };
 
   const authMethods = {
