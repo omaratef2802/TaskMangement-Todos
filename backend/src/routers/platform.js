@@ -8,6 +8,7 @@ router.get("/overview", controller.overview);
 router.get("/organizations", controller.organizations);
 router.patch("/organizations/:organizationId/status", controller.updateOrganizationStatus);
 router.get("/users", controller.users);
+router.get("/users/:userId", controller.userDetails);
 router.patch("/users/:userId/status", controller.updateUserStatus);
 router.get("/activity", controller.activity);
 
