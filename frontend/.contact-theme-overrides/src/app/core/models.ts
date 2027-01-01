@@ -21,7 +21,7 @@ export interface PlatformUserDetails{
  recentTasks:{_id:string;title:string;status:TodoStatus;priority:TodoPriority;deadline?:string|null;updatedAt:string;relation:'created'|'assigned'|'created-and-assigned'}[];
  platformHistory:{_id:string;action:string;createdAt:string;actor:string;details?:Record<string,unknown>}[];
 }
-export interface User{_id:string;fname:string;lname:string;username:string;mail:string;image?:string;role?:'user'|'Admin';platformRole?:'user'|'platformAdmin'|'superAdmin';isActive?:boolean;authProvider?:'local'|'google';authMethods?:PlatformUserAuthMethods;createdAt?:string;updatedAt?:string}
+export interface User{_id:string;fname:string;lname:string;username:string;mail:string;image?:string;role?:'user'|'Admin';platformRole?:'user'|'platformAdmin'|'superAdmin';isActive?:boolean;authProvider?:'local'|'google';authMethods?:PlatformUserAuthMethods;createdAt?:string;updatedAt?:string;lastLoginAt?:string|null;lastLoginMethod?:'local'|'google'|null;lastActivityAt?:string|null;lastActivityAction?:string}
 export interface AssignedStatus{userId:User|string;status:TodoStatus;completedAt?:string|null}
 export interface Attachment{_id:string;publicId:string;url:string;name:string;format:string;mimeType:string;resourceType:'image'|'raw'|'video';size:number;uploadedBy:User|string;uploadedAt:string}
 export type ReviewStatus='not-submitted'|'pending'|'changes-requested'|'approved';
@@ -38,3 +38,15 @@ export type ContactMessageStatus='new'|'read'|'replied'|'archived';
 export interface ContactMessage{_id:string;name:string;email:string;subject:string;message:string;status:ContactMessageStatus;emailStatus:'pending'|'sent'|'failed';senderMessageCount:number;createdAt:string;updatedAt?:string}
 export interface ContactMessageQuery{page?:number;limit?:number;status?:ContactMessageStatus;search?:string}
 export interface ContactMessageStats{totalMessages:number;uniqueSenders:number;unreadMessages:number;messagesThisWeek:number;topSenders:{email:string;name:string;messageCount:number;lastMessageAt:string}[]}
+
+export interface PlatformOrganizationInspector{
+ organization:Organization;
+ members:{_id:string;fname:string;lname:string;username:string;mail:string;image?:string;role:string;isOnline:boolean;lastLoginAt?:string|null;lastActivityAt?:string|null;lastActivityAction?:string}[];
+ workspaces:any[];
+ projects:any[];
+ tasks:Todo[];
+ conversations:{_id:string;name?:string;type:string;participantIds:User[];lastMessage?:string;lastMessageAt:string;messages:{_id:string;text:string;senderId?:User|null;deletedSenderName?:string;createdAt:string;editedAt?:string;deletedAt?:string|null;attachments?:Attachment[]}[]}[];
+ activity:{_id:string;action:string;actorId?:User|null;deletedActorName?:string;details?:Record<string,unknown>;createdAt:string}[];
+ comments:{_id:string;todoId:string;userId?:User|null;deletedUserName?:string;text:string;createdAt:string}[];
+ counts:{members:number;workspaces:number;projects:number;tasks:number;conversations:number;messages:number};
+}
