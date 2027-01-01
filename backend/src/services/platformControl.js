@@ -56,7 +56,7 @@ const removeTaskRecords = async (taskIds) => {
     Notification.deleteMany({ todoId: { $in: taskIds } }),
   ]);
   await deleteCloudinaryAssets(tasks.flatMap((task) => task.attachments || []));
-  await Todo.deleteMany({ _id: { $in: taskIds } });
+  try {\n    const Invitation = require("../modules/dbTodoInvitation");\n    const Reminder = require("../modules/dbTodoReminder");\n    await Promise.all([Invitation.deleteMany({ todoId: { $in: taskIds } }), Reminder.deleteMany({ todoId: { $in: taskIds } })]);\n  } catch (error) { throw error; }\n  await Todo.deleteMany({ _id: { $in: taskIds } });
   await Todo.updateMany({ dependencies: { $in: taskIds } }, { $pull: { dependencies: { $in: taskIds } } });
 };
 const listAllWorkspaces = async (query = {}) => {
@@ -298,14 +298,12 @@ const deleteUser = async (userId, actorId) => {
   await Presence.deleteMany({ userId: id });
   await OTP.deleteMany({ userId: id });
   await Notification.deleteMany({ $or: [{ userId: id }, { actorId: id }] });
-  try {
-    const Invitation = require("../modules/dbTodoInvitation");
-    await Invitation.deleteMany({ $or: [{ inviterId: id }, { inviteeId: id }, { userId: id }] });
-  } catch (_) {}
-  try {
-    const Reminder = require("../modules/dbTodoReminder");
-    await Reminder.deleteMany({ userId: id });
-  } catch (_) {}
+  const Invitation = require("../modules/dbTodoInvitation");
+  await Invitation.deleteMany({ email: user.mail });
+  await Invitation.updateMany({ ownerId: id }, { $set: { ownerId: null, deletedOwnerName: name } });
+  await Invitation.updateMany({ acceptedBy: id }, { $set: { acceptedBy: null } });
+  const Reminder = require("../modules/dbTodoReminder");
+  await Reminder.deleteMany({ userId: id });
   await User.deleteOne({ _id: id });
   if (oldImage && oldImage.includes("res.cloudinary.com")) {
     await cloudinary.uploader.destroy("todos/users/" + String(id), { resource_type: "image" }).catch(() => undefined);
