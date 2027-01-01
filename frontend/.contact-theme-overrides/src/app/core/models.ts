@@ -6,7 +6,7 @@ export interface ApiResponse<T>{message?:string;data:T;pagination?:Pagination;un
 export interface OrganizationMember{userId:User|string;role:'owner'|'admin'|'member';joinedAt?:string}
 export interface Organization{_id:string;name:string;slug:string;description:string;ownerId:User|string;members:OrganizationMember[];createdAt:string;status?:'active'|'suspended'}
 export interface PlatformOverview{users:number;organizations:number;workspaces:number;tasks:number}
-export interface PlatformActivity{_id:string;actorId?:User|string;deletedActorName?:string;action:string;entityType?:string;entityId?:string;organizationId?:string;details?:Record<string,unknown>;createdAt:string}
+export interface PlatformActivity{_id:string;actorId?:User|string|null;deletedActorName?:string;action:string;entityType?:string;entityId?:string;organizationId?:string;details?:Record<string,unknown>;createdAt:string}
 export interface PlatformListQuery{page?:number;limit?:number;status?:string;search?:string;platformRole?:string}
 export interface PlatformConversation{_id:string;organizationId:Organization|string;name?:string;type:"direct"|"group";participantIds:User[];lastMessage?:string;lastMessageAt:string;lastMessageBy?:User|string|null;messageCount:number}
 export interface ApiPage<T>{items:T[];pagination:Pagination}
@@ -24,12 +24,12 @@ export interface PlatformUserDetails{
 }
 export interface User{_id:string;fname:string;lname:string;username:string;mail:string;image?:string;role?:'user'|'Admin';platformRole?:'user'|'platformAdmin'|'superAdmin';isActive?:boolean;authProvider?:'local'|'google';authMethods?:PlatformUserAuthMethods;createdAt?:string;updatedAt?:string;lastLoginAt?:string|null;lastLoginMethod?:'local'|'google'|null;lastActivityAt?:string|null;lastActivityAction?:string}
 export interface AssignedStatus{userId:User|string;status:TodoStatus;completedAt?:string|null}
-export interface Attachment{_id:string;publicId:string;url:string;name:string;format:string;mimeType:string;resourceType:'image'|'raw'|'video';size:number;uploadedBy:User|string;uploadedAt:string}
+export interface Attachment{_id:string;publicId:string;url:string;name:string;format:string;mimeType:string;resourceType:'image'|'raw'|'video';size:number;uploadedBy:User|string|null;uploadedAt:string}
 export type ReviewStatus='not-submitted'|'pending'|'changes-requested'|'approved';
-export interface Todo{_id:string;type:TodoType;title:string;description:string;status:TodoStatus;priority:TodoPriority;category:string;deadline?:string|null;completedAt?:string|null;createdAt:string;updatedAt:string;userId:User|string;assignedTo:User[];assignedStatuses:AssignedStatus[];attachments:Attachment[];reviewStatus:ReviewStatus;reviewNote:string;submittedAt?:string|null;reviewedAt?:string|null;reviewedBy?:User|string|null;organizationId?:string|null;workspaceId?:string|null;projectId?:Project|string|null}
+export interface Todo{_id:string;type:TodoType;title:string;description:string;status:TodoStatus;priority:TodoPriority;category:string;deadline?:string|null;completedAt?:string|null;createdAt:string;updatedAt:string;userId:User|string|null;deletedUserName?:string;assignedTo:User[];assignedStatuses:AssignedStatus[];attachments:Attachment[];reviewStatus:ReviewStatus;reviewNote:string;submittedAt?:string|null;reviewedAt?:string|null;reviewedBy?:User|string|null;organizationId?:string|null;workspaceId?:string|null;projectId?:Project|string|null}
 export interface TodoStats{total:number;notStarted:number;inProgress:number;completed:number;overdue:number;priorities:{low:number;medium:number;high:number};assignments:{assignedToMe:number;assignedByMe:number;unassigned:number}}
-export interface TodoComment{_id:string;todoId:string;userId:User;text:string;createdAt:string;updatedAt:string}
-export interface TodoActivity{_id:string;todoId:string;actorId:User;action:string;details:Record<string,unknown>;createdAt:string}
+export interface TodoComment{_id:string;todoId:string;userId?:User|null;deletedUserName?:string;text:string;createdAt:string;updatedAt:string}
+export interface TodoActivity{_id:string;todoId:string;actorId?:User|null;deletedActorName?:string;action:string;details:Record<string,unknown>;createdAt:string}
 export interface NotificationItem{_id:string;title:string;message:string;type:string;isRead:boolean;createdAt:string;actorId?:User|null;todoId?:{_id:string;title:string}|null;conversationId?:{_id:string;name?:string;type?:string;organizationId?:string|{_id:string}}|string|null;messageId?:{_id:string;text?:string}|string|null}
 export interface ListQuery{page?:number;limit?:number;sortBy?:'createdAt'|'updatedAt'|'deadline'|'title'|'status'|'priority';order?:'asc'|'desc';status?:TodoStatus;priority?:TodoPriority;type?:TodoType;category?:string;search?:string;overdue?:boolean;reviewStatus?:ReviewStatus;includeAssigned?:boolean;projectId?:string;workspaceId?:string}
 
