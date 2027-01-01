@@ -69,6 +69,232 @@ const removeTaskRecords = async (taskIds) => {
   await Todo.deleteMany({ _id: { $in: taskIds } });
   await Todo.updateMany({ dependencies: { $in: taskIds } }, { $pull: { dependencies: { $in: taskIds } } });
 };
+
+const listAllTemplates = async (query = {}) => {
+  const { page, limit, skip } = pageOptions(query);
+  const filter = {};
+  if (query.organizationId) filter.organizationId = validId(query.organizationId, "organization");
+  if (query.workspaceId) filter.workspaceId = validId(query.workspaceId, "workspace");
+  if (query.search) filter.name = { $regex: safeRegex(query.search), $options: "i" };
+  const [items, total] = await Promise.all([
+    TaskTemplate.find(filter).populate("organizationId", "name slug").populate("workspaceId", "name key")
+      .populate("createdBy", "fname lname username").sort({ updatedAt: -1 }).skip(skip).limit(limit),
+    TaskTemplate.countDocuments(filter),
+  ]);
+  return { items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+};
+const createTemplate = async (payload, actorId) => {
+  const workspaceId = validId(payload.workspaceId, "workspace");
+  const workspace = await Workspace.findById(workspaceId);
+  if (!workspace) throw new ApiError(404, "Workspace not found");
+  const name = cleanText(payload.name, 80, "Template name");
+  const title = cleanText(payload.title, 100, "Task title");
+  if (name.length < 2 || title.length < 4) throw new ApiError(400, "Template name or task title is too short");
+  const priority = payload.priority || "medium";
+  if (!["low", "medium", "high"].includes(priority)) throw new ApiError(400, "Invalid template priority");
+  const estimateMinutes = payload.estimateMinutes === "" || payload.estimateMinutes == null ? null : Number(payload.estimateMinutes);
+  if (estimateMinutes != null && (!Number.isInteger(estimateMinutes) || estimateMinutes < 1 || estimateMinutes > 100000)) throw new ApiError(400, "Invalid estimate");
+  const template = await TaskTemplate.create({
+    organizationId: workspace.organizationId, workspaceId,
+    name, title, description: cleanText(payload.description, 5000, "Description"),
+    category: cleanText(payload.category || "general", 60, "Category"), priority, estimateMinutes,
+    createdBy: actorId,
+  });
+  await log(actorId, "task_template_created", "task", template._id, workspace.organizationId, { name });
+  return template.populate("createdBy", "fname lname username");
+};
+const updateTemplate = async (templateId, payload, actorId) => {
+  const id = validId(templateId, "template");
+  const template = await TaskTemplate.findById(id);
+  if (!template) throw new ApiError(404, "Template not found");
+  if (payload.name !== undefined) template.name = cleanText(payload.name, 80, "Template name");
+  if (payload.title !== undefined) template.title = cleanText(payload.title, 100, "Task title");
+  if (payload.description !== undefined) template.description = cleanText(payload.description, 5000, "Description");
+  if (payload.category !== undefined) template.category = cleanText(payload.category, 60, "Category");
+  if (payload.priority !== undefined) {
+    if (!["low", "medium", "high"].includes(payload.priority)) throw new ApiError(400, "Invalid template priority");
+    template.priority = payload.priority;
+  }
+  if (payload.estimateMinutes !== undefined) {
+    const value = payload.estimateMinutes == null || payload.estimateMinutes === "" ? null : Number(payload.estimateMinutes);
+    if (value != null && (!Number.isInteger(value) || value < 1 || value > 100000)) throw new ApiError(400, "Invalid estimate");
+    template.estimateMinutes = value;
+  }
+  await template.save();
+  await log(actorId, "task_template_updated", "task", id, template.organizationId, { fields: Object.keys(payload) });
+  return template.populate("createdBy", "fname lname username");
+};
+const deleteTemplate = async (templateId, actorId) => {
+  const id = validId(templateId, "template");
+  const template = await TaskTemplate.findById(id);
+  if (!template) throw new ApiError(404, "Template not found");
+  await TaskTemplate.deleteOne({ _id: id });
+  await log(actorId, "task_template_deleted", "task", id, template.organizationId, { name: template.name });
+  return { deleted: true };
+};
+
+const listAllWorkflowRules = async (query = {}) => {
+  const { page, limit, skip } = pageOptions(query);
+  const filter = {};
+  if (query.organizationId) filter.organizationId = validId(query.organizationId, "organization");
+  if (query.workspaceId) filter.workspaceId = validId(query.workspaceId, "workspace");
+  if (query.enabled !== undefined) filter.enabled = query.enabled === "true";
+  if (query.search) filter.name = { $regex: safeRegex(query.search), $options: "i" };
+  const [items, total] = await Promise.all([
+    WorkflowRule.find(filter).populate("organizationId", "name slug").populate("workspaceId", "name key")
+      .populate("createdBy", "fname lname username").sort({ updatedAt: -1 }).skip(skip).limit(limit),
+    WorkflowRule.countDocuments(filter),
+  ]);
+  return { items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+};
+const normalizeWorkflow = (payload, current = {}) => {
+  const triggers = ["task_created", "task_status_changed", "task_assigned"];
+  const actions = ["notify_creator", "notify_assignees", "set_priority"];
+  const statuses = ["not-started", "in-progress", "done"];
+  const priorities = ["low", "medium", "high"];
+  const trigger = payload.trigger ?? current.trigger;
+  if (!triggers.includes(trigger)) throw new ApiError(400, "Invalid workflow trigger");
+  const sourceConditions = payload.conditions ?? current.conditions ?? {};
+  const conditions = {};
+  if (sourceConditions.status) {
+    if (!statuses.includes(sourceConditions.status)) throw new ApiError(400, "Invalid workflow status condition");
+    conditions.status = sourceConditions.status;
+  }
+  if (sourceConditions.priority) {
+    if (!priorities.includes(sourceConditions.priority)) throw new ApiError(400, "Invalid workflow priority condition");
+    conditions.priority = sourceConditions.priority;
+  }
+  const sourceAction = payload.action ?? current.action;
+  if (!sourceAction || !actions.includes(sourceAction.type)) throw new ApiError(400, "Invalid workflow action");
+  const action = { type: sourceAction.type };
+  if (sourceAction.type === "set_priority") {
+    if (!priorities.includes(sourceAction.priority)) throw new ApiError(400, "Choose a priority for this action");
+    action.priority = sourceAction.priority;
+  }
+  return { trigger, conditions, action };
+};
+const createWorkflowRuleAdmin = async (payload, actorId) => {
+  const workspaceId = validId(payload.workspaceId, "workspace");
+  const workspace = await Workspace.findById(workspaceId);
+  if (!workspace) throw new ApiError(404, "Workspace not found");
+  const name = cleanText(payload.name, 80, "Workflow name");
+  if (name.length < 2) throw new ApiError(400, "Workflow name is too short");
+  const normalized = normalizeWorkflow(payload);
+  const rule = await WorkflowRule.create({
+    organizationId: workspace.organizationId, workspaceId, name,
+    ...normalized, enabled: payload.enabled !== false, createdBy: actorId,
+  });
+  await log(actorId, "workflow_created", "workspace", rule._id, workspace.organizationId, { name });
+  return rule.populate("createdBy", "fname lname username");
+};
+const updateWorkflowRuleAdmin = async (ruleId, payload, actorId) => {
+  const id = validId(ruleId, "workflow");
+  const rule = await WorkflowRule.findById(id);
+  if (!rule) throw new ApiError(404, "Workflow rule not found");
+  if (payload.name !== undefined) rule.name = cleanText(payload.name, 80, "Workflow name");
+  const normalized = normalizeWorkflow(payload, rule.toObject());
+  rule.trigger = normalized.trigger;
+  rule.conditions = normalized.conditions;
+  rule.action = normalized.action;
+  if (payload.enabled !== undefined) rule.enabled = Boolean(payload.enabled);
+  await rule.save();
+  await log(actorId, "workflow_updated", "workspace", id, rule.organizationId, { fields: Object.keys(payload) });
+  return rule.populate("createdBy", "fname lname username");
+};
+const deleteWorkflowRuleAdmin = async (ruleId, actorId) => {
+  const id = validId(ruleId, "workflow");
+  const rule = await WorkflowRule.findById(id);
+  if (!rule) throw new ApiError(404, "Workflow rule not found");
+  await WorkflowRule.deleteOne({ _id: id });
+  await log(actorId, "workflow_deleted", "workspace", id, rule.organizationId, { name: rule.name });
+  return { deleted: true };
+};
+
+const listAllTimeEntries = async (query = {}) => {
+  const { page, limit, skip } = pageOptions(query);
+  const filter = {};
+  if (query.organizationId) filter.organizationId = validId(query.organizationId, "organization");
+  if (query.workspaceId) filter.workspaceId = validId(query.workspaceId, "workspace");
+  if (query.taskId) filter.taskId = validId(query.taskId, "task");
+  if (query.userId) filter.userId = validId(query.userId, "user");
+  if (query.status && ["running", "stopped"].includes(query.status)) filter.status = query.status;
+  const [items, total] = await Promise.all([
+    TimeEntry.find(filter).populate("taskId", "title status").populate("organizationId", "name slug")
+      .populate("workspaceId", "name key").populate("userId", "fname lname username image")
+      .sort({ startedAt: -1 }).skip(skip).limit(limit),
+    TimeEntry.countDocuments(filter),
+  ]);
+  return { items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+};
+const createTimeEntry = async (payload, actorId) => {
+  const taskId = validId(payload.taskId, "task");
+  const task = await Todo.findById(taskId).select("organizationId workspaceId userId title");
+  if (!task || !task.workspaceId || !task.organizationId) throw new ApiError(404, "Workspace task not found");
+  const userId = payload.userId ? validId(payload.userId, "user") : task.userId || actorId;
+  if (!(await User.exists({ _id: userId }))) throw new ApiError(404, "Time entry user not found");
+  const status = payload.status === "stopped" ? "stopped" : "running";
+  if (status === "running" && await TimeEntry.exists({ userId, status: "running" })) throw new ApiError(409, "This user already has a running timer");
+  const startedAt = payload.startedAt ? new Date(payload.startedAt) : new Date();
+  if (Number.isNaN(startedAt.getTime())) throw new ApiError(400, "Invalid start time");
+  const endedAt = payload.endedAt ? new Date(payload.endedAt) : (status === "stopped" ? new Date() : null);
+  if (endedAt && (Number.isNaN(endedAt.getTime()) || endedAt < startedAt)) throw new ApiError(400, "Invalid end time");
+  const durationSeconds = payload.durationSeconds === undefined
+    ? (status === "stopped" ? Math.floor((endedAt.getTime() - startedAt.getTime()) / 1000) : 0)
+    : Number(payload.durationSeconds);
+  if (!Number.isInteger(durationSeconds) || durationSeconds < 0) throw new ApiError(400, "Invalid duration");
+  const entry = await TimeEntry.create({
+    taskId, organizationId: task.organizationId, workspaceId: task.workspaceId, userId,
+    startedAt, endedAt, durationSeconds, status, note: cleanText(payload.note, 500, "Note"),
+  });
+  await log(actorId, "time_entry_created", "task", entry._id, task.organizationId, { taskId: String(taskId), userId: String(userId) });
+  return entry.populate([{ path: "taskId", select: "title status" }, { path: "userId", select: "fname lname username" }]);
+};
+const updateTimeEntry = async (entryId, payload, actorId) => {
+  const id = validId(entryId, "time entry");
+  const entry = await TimeEntry.findById(id);
+  if (!entry) throw new ApiError(404, "Time entry not found");
+  if (payload.note !== undefined) entry.note = cleanText(payload.note, 500, "Note");
+  if (payload.startedAt !== undefined) {
+    const value = new Date(payload.startedAt);
+    if (Number.isNaN(value.getTime())) throw new ApiError(400, "Invalid start time");
+    entry.startedAt = value;
+  }
+  if (payload.endedAt !== undefined) {
+    const value = payload.endedAt ? new Date(payload.endedAt) : null;
+    if (value && Number.isNaN(value.getTime())) throw new ApiError(400, "Invalid end time");
+    entry.endedAt = value;
+  }
+  if (payload.durationSeconds !== undefined) {
+    const value = Number(payload.durationSeconds);
+    if (!Number.isInteger(value) || value < 0) throw new ApiError(400, "Invalid duration");
+    entry.durationSeconds = value;
+  }
+  if (payload.status !== undefined) {
+    if (!["running", "stopped"].includes(payload.status)) throw new ApiError(400, "Invalid time entry status");
+    if (payload.status === "running") {
+      const other = await TimeEntry.exists({ _id: { $ne: id }, userId: entry.userId, status: "running" });
+      if (other) throw new ApiError(409, "This user already has a running timer");
+      entry.endedAt = null;
+    } else if (!entry.endedAt) {
+      entry.endedAt = new Date();
+      if (entry.durationSeconds === 0) entry.durationSeconds = Math.max(0, Math.floor((entry.endedAt.getTime() - entry.startedAt.getTime()) / 1000));
+    }
+    entry.status = payload.status;
+  }
+  if (entry.endedAt && entry.endedAt < entry.startedAt) throw new ApiError(400, "End time must be after start time");
+  await entry.save();
+  await log(actorId, "time_entry_updated", "task", id, entry.organizationId, { fields: Object.keys(payload) });
+  return entry;
+};
+const deleteTimeEntry = async (entryId, actorId) => {
+  const id = validId(entryId, "time entry");
+  const entry = await TimeEntry.findById(id);
+  if (!entry) throw new ApiError(404, "Time entry not found");
+  await TimeEntry.deleteOne({ _id: id });
+  await log(actorId, "time_entry_deleted", "task", id, entry.organizationId, { taskId: String(entry.taskId) });
+  return { deleted: true };
+};
+
 const listAllWorkspaces = async (query = {}) => {
   const { page, limit, skip } = pageOptions(query);
   const filter = {};
@@ -727,6 +953,9 @@ const deleteAdminConversation = async (conversationId, actorId) => {
 
 module.exports = {
   getOrganizationInspector, listAllWorkspaces, listAllTasks, listAllProjects, listAllConversations, getAdminWorkspace,
+  listAllTemplates, createTemplate, updateTemplate, deleteTemplate,
+  listAllWorkflowRules, createWorkflowRuleAdmin, updateWorkflowRuleAdmin, deleteWorkflowRuleAdmin,
+  listAllTimeEntries, createTimeEntry, updateTimeEntry, deleteTimeEntry,
   createUser, updateUser, removeUserPhoto, deleteUser,
   createOrganization, updateOrganization, deleteOrganization,
   createWorkspace, updateWorkspace, deleteWorkspace,
