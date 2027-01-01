@@ -6,9 +6,12 @@ import {Router,RouterLink} from '@angular/router';
 import {ApiService} from './core/api.service';
 import {Observable} from 'rxjs';
 import {ApiResponse,User} from './core/models';
+import {environment} from '../environments/environment';
 @Component({standalone:true,selector:'app-auth',imports:[CommonModule,ReactiveFormsModule,RouterLink],template:`
 <main class="auth-page"><section class="auth-art"><a class="brand"><span class="brand-mark"><i class="bi bi-check2"></i></span> TaskFlow</a><div><span class="eyebrow light">YOUR WORKSPACE, IN FLOW</span><h1>Make space for<br><em>great work.</em></h1><p>Plan clearly, work together, and move every task forward.</p></div><small>A calmer way to get things done.</small></section><section class="auth-panel"><div class="auth-card"><a class="brand mobile-brand"><span class="brand-mark"><i class="bi bi-check2"></i></span> TaskFlow</a>
 @if(mode()==='login'||mode()==='register'){<span class="eyebrow">{{mode()==='login'?'WELCOME BACK':'GET STARTED'}}</span><h2>{{mode()==='login'?'Sign in to your workspace':'Create your account'}}</h2><p class="muted">{{mode()==='login'?'Enter your details to continue.':'Create your personal workspace account.'}}</p>
+<button type="button" class="google-auth-button" (click)="googleLogin()" [disabled]="busy()"><span class="google-mark" aria-hidden="true">G</span><span>Continue with Google</span><i class="bi bi-arrow-up-right"></i></button>
+<div class="auth-divider"><span>OR CONTINUE WITH EMAIL</span></div>
 <form [formGroup]="accountForm" (ngSubmit)="submitAccount()">
 @if(mode()==='register'){<div class="form-row"><div><label>First name</label><input formControlName="fname" placeholder="First name"></div><div><label>Last name</label><input formControlName="lname" placeholder="Last name"></div></div><label>Username</label><input formControlName="username" placeholder="Choose a username">}
 <label>Email address</label><input type="email" formControlName="mail" placeholder="you@example.com"><label>Password</label><input type="password" formControlName="password" placeholder="At least 8 characters">
@@ -28,7 +31,29 @@ export class AuthComponent implements OnInit{
  readonly otpForm=this.fb.nonNullable.group({otp:['',[Validators.required,Validators.pattern(/^[0-9]{6}$/)]]});
  readonly resetForm=this.fb.nonNullable.group({password:['',[Validators.required,Validators.minLength(8)]],confirm:['',[Validators.required]]});
  private resetToken='';
- ngOnInit():void{const mode=this.route.snapshot.data['mode'];if(mode==='register'||mode==='forgot')this.mode.set(mode);this.updateAccountValidators();}
+ ngOnInit():void{
+  const callbackParams=new URLSearchParams(window.location.hash.replace(/^#/,''));
+  const googleToken=callbackParams.get('google_token');
+  const googleError=callbackParams.get('google_error');
+  if(googleToken){
+    sessionStorage.setItem('todos_access_token',googleToken);
+    window.history.replaceState({},document.title,window.location.pathname+window.location.search);
+    this.router.navigateByUrl('/app');
+    return;
+  }
+  if(googleError){
+    this.error.set(googleError==='google_not_configured'?'Google sign-in is not configured yet.':'Google sign-in failed. Please try again.');
+    window.history.replaceState({},document.title,window.location.pathname+window.location.search);
+  }
+  const mode=this.route.snapshot.data['mode'];
+  if(mode==='register'||mode==='forgot')this.mode.set(mode);
+  this.updateAccountValidators();
+}
+googleLogin():void{
+  this.busy.set(true);
+  this.error.set('');
+  window.location.assign(environment.apiUrl+'/user/google');
+}
  switchMode():void{this.mode.update(v=>v==='login'?'register':'login');this.updateAccountValidators();this.error.set('');this.success.set('');}
  private updateAccountValidators():void{for(const key of ['fname','lname','username'] as const){const control=this.accountForm.controls[key];if(this.mode()==='register')control.setValidators([Validators.required,key==='username'?Validators.minLength(5):Validators.minLength(3)]);else control.clearValidators();control.updateValueAndValidity();}}
  submitAccount():void{if(this.accountForm.invalid)return;this.busy.set(true);this.error.set('');const v=this.accountForm.getRawValue();const req:Observable<ApiResponse<string|User>>=this.mode()==='login'?this.api.login(v.mail,v.password):this.api.register(v);req.subscribe({next:r=>{this.busy.set(false);if(this.mode()==='register'){this.mode.set('login');this.updateAccountValidators();this.success.set('Account created successfully. Sign in to continue.');return;}sessionStorage.setItem('todos_access_token',r.data as string);this.router.navigateByUrl('/app');},error:e=>{this.busy.set(false);this.error.set(e.error?.message||'Unable to continue. Please try again.');}});}
