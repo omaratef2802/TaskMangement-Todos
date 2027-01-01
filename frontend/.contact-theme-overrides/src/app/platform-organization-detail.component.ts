@@ -156,7 +156,7 @@ export class PlatformOrganizationDetailComponent implements OnInit{
  load():void{this.loading.set(true);this.error.set('');this.api.platformOrganizationInspector(this.organizationId).subscribe({next:r=>{this.data.set(r.data);this.loading.set(false);},error:e=>{this.error.set(e.error?.message||'Could not inspect organization.');this.loading.set(false);}});}
  ownerName(value:any):string{return this.personName(value);}
  avatarUser(member:any):User{return {...member,role:'user' as const,platformRole:'user' as const};}
-personName(value:any):string{if(!value)return'Unknown';if(typeof value==='string')return value;return [value.fname,value.lname].filter(Boolean).join(' ')||value.username||value.name||'Unknown';}
+personName(value:any):string{if(!value)return'Unknown';if(typeof value==='string')return value;return [value.fname,value.lname].filter(Boolean).join(' ')||value.username||value.title||value.name||'Unknown';}
  participantNames(values:any[]):string{return (values||[]).map(v=>this.personName(v)).join(' · ');}
  private done(success:string):void{this.message.set(success);this.load();}
  editOrganization():void{const org=this.data()?.organization;if(!org)return;const name=prompt('Organization name',org.name);if(name===null)return;const description=prompt('Description',org.description||'');if(description===null)return;this.api.platformUpdateOrganization(org._id,{name,description}).subscribe({next:()=>this.done('Organization updated.'),error:e=>this.error.set(e.error?.message||'Could not update organization.')});}
