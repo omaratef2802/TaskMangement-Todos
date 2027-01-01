@@ -187,10 +187,9 @@ if (!domI18nSource.includes(profileTranslationMarker)) {
     "Cancel this pending organization invitation?":"هل تريد إلغاء دعوة المؤسسة المعلقة؟",
     "Organization Member":"عضو في المؤسسة","Organization Admin":"مسؤول المؤسسة"
   };
-  const entries = Object.entries(extraTranslations).map(([key, value]) => JSON.stringify(key) + ':' + JSON.stringify(value)).join(',');
-  const dictionaryStart = 'const D={';
-  if (!domI18nSource.includes(dictionaryStart)) throw new Error('Could not extend the existing language dictionary.');
-  domI18nSource = domI18nSource.replace(dictionaryStart, dictionaryStart + entries + ',');
+  const dictionaryEnd = '};const root=';
+  if (!domI18nSource.includes(dictionaryEnd)) throw new Error('Could not extend the existing language dictionary.');
+  domI18nSource = domI18nSource.replace(dictionaryEnd, '};Object.assign(D,' + JSON.stringify(extraTranslations) + ');const root=');
   domI18nSource += '\n/* ' + profileTranslationMarker + ' */\n';
   fs.writeFileSync(domI18nPath, domI18nSource);
 }
