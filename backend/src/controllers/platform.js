@@ -36,6 +36,7 @@ module.exports = {
   createTask: wrap((req) => control.createTask(req.body, req.id), 201),
   updateTask: wrap((req) => control.updateTask(req.params.taskId, req.body, req.id)),
   deleteTask: wrap((req) => control.deleteTask(req.params.taskId, req.id)),
+  conversationList: wrap((req) => control.listAllConversations(req.query)),
   conversations: wrap((req) => control.getConversationMessages(req.params.conversationId, req.query)),
   createConversation: wrap((req) => control.createAdminConversation(req.body, req.id), 201),
   deleteConversation: wrap((req) => control.deleteAdminConversation(req.params.conversationId, req.id)),
