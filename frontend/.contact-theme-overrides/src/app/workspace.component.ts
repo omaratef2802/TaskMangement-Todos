@@ -63,8 +63,8 @@ export class WorkspaceComponent implements OnInit,OnDestroy{
  private categoriesSubscription?:Subscription;private notificationsChangedSubscription?:Subscription;private todoChangesSubscription?:Subscription;private notificationSubscription?:Subscription;private toastTimers=new Map<number,number>();private toastSequence=0;
  ngOnInit():void{const sync=()=>{this.section.set(this.router.url.split(/[?#]/)[0].split('/')[2]||'');this.acctOpen.set(false);this.menuOpen.set(false);};sync();this.routerSub=this.router.events.pipe(filter(e=>e instanceof NavigationEnd)).subscribe(sync);this.api.profile().subscribe({next:r=>this.profile.set(r.data),error:()=>this.logout()});this.refreshUnread();this.notificationsChangedSubscription=this.api.notificationsChanged$.subscribe(()=>this.refreshUnread());this.refreshCategories();this.categoriesSubscription=this.api.categoriesChanged$.subscribe(()=>this.refreshCategories());this.todoChangesSubscription=this.socket.todoChanged$.subscribe(event=>this.api.notifyTodoChanged(event));
  this.notificationSubscription=this.socket.notification$.subscribe(value=>{this.showNotification(value);this.refreshUnread();this.refreshCategories();});
- const token=sessionStorage.getItem('todos_access_token');if(token)this.socket.connect(token,()=>{this.refreshUnread();this.refreshCategories();});}
- ngOnDestroy():void{this.routerSub?.unsubscribe();this.socket.disconnect();this.categoriesSubscription?.unsubscribe();this.notificationsChangedSubscription?.unsubscribe();this.todoChangesSubscription?.unsubscribe();this.notificationSubscription?.unsubscribe();this.toastTimers.forEach(timer=>window.clearTimeout(timer));this.toastTimers.clear();}
+ }
+ ngOnDestroy():void{this.routerSub?.unsubscribe();this.categoriesSubscription?.unsubscribe();this.notificationsChangedSubscription?.unsubscribe();this.todoChangesSubscription?.unsubscribe();this.notificationSubscription?.unsubscribe();this.toastTimers.forEach(timer=>window.clearTimeout(timer));this.toastTimers.clear();}
  showNotification(value:unknown):void{
   const notification=value as NotificationItem;
   if(!notification||typeof notification.title!=='string')return;
