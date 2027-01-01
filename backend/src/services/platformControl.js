@@ -221,6 +221,11 @@ const updateUser = async (userId, payload, actorId) => {
   const user = await User.findById(id);
   if (!user) throw new ApiError(404, "User not found");
   if (user.platformRole === "superAdmin") throw new ApiError(403, "The Super Admin account cannot be edited here");
+  const demotingAdmin = (user.platformRole === "platformAdmin" || user.role === "Admin") && (payload.platformRole === "user" || payload.role === "user");
+  if (demotingAdmin) {
+    const remainingAdmins = await User.countDocuments({ _id: { $ne: id }, $or: [{ platformRole: "platformAdmin" }, { role: "Admin" }] });
+    if (remainingAdmins < 1) throw new ApiError(409, "The last platform administrator cannot be demoted");
+  }
   const allowed = ["fname", "lname", "username", "mail"];
   allowed.forEach((field) => {
     if (payload[field] !== undefined) user[field] = cleanText(payload[field], field === "mail" ? 254 : 100, field);
