@@ -43,7 +43,7 @@ type Section='members'|'workspaces'|'projects'|'tasks'|'chats'|'activity';
      <div class="panel-heading"><div><h3>Organization members</h3><p class="muted">Roles, online presence and latest user activity.</p></div><button class="btn-secondary" type="button" (click)="addMember()">Add member</button></div>
      @for(member of d.members;track member._id){
       <article class="data-row member-row">
-       <app-user-avatar [user]="member" size="42px"/>
+       <app-user-avatar [user]="avatarUser(member)" size="42px"/>
        <div class="row-main"><b>{{member.fname}} {{member.lname}}</b><small>{{member.mail}} · @{{member.username}}</small><small>Last activity: {{member.lastActivityAt?(member.lastActivityAt|date:'medium'):'Not recorded'}} · {{member.lastActivityAction||''}}</small></div>
        <span class="status-pill" [class.online]="member.isOnline">{{member.isOnline?'Online':'Offline'}}</span>
        <span class="role-pill">{{member.role}}</span>
@@ -136,7 +136,7 @@ export class PlatformOrganizationDetailComponent implements OnInit{
  ngOnInit():void{if(this.route.snapshot.queryParamMap.get('tab')==='chats')this.section.set('chats');this.load();}
  load():void{this.loading.set(true);this.error.set('');this.api.platformOrganizationInspector(this.organizationId).subscribe({next:r=>{this.data.set(r.data);this.loading.set(false);},error:e=>{this.error.set(e.error?.message||'Could not inspect organization.');this.loading.set(false);}});}
  ownerName(value:any):string{return this.personName(value);}
- personName(value:any):string{if(!value)return'Unknown';if(typeof value==='string')return value;return [value.fname,value.lname].filter(Boolean).join(' ')||value.username||value.name||'Unknown';}
+ avatarUser(member:any):User{return {...member,role:'user',platformRole:'user'};}\n personName(value:any):string{if(!value)return'Unknown';if(typeof value==='string')return value;return [value.fname,value.lname].filter(Boolean).join(' ')||value.username||value.name||'Unknown';}
  participantNames(values:any[]):string{return (values||[]).map(v=>this.personName(v)).join(' · ');}
  private done(success:string):void{this.message.set(success);this.load();}
  editOrganization():void{const org=this.data()?.organization;if(!org)return;const name=prompt('Organization name',org.name);if(name===null)return;const description=prompt('Description',org.description||'');if(description===null)return;this.api.platformUpdateOrganization(org._id,{name,description}).subscribe({next:()=>this.done('Organization updated.'),error:e=>this.error.set(e.error?.message||'Could not update organization.')});}
