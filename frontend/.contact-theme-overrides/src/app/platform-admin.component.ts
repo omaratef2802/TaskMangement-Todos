@@ -99,7 +99,7 @@ type AdminTab='organizations'|'users'|'workspaces'|'projects'|'tasks'|'chats'|'a
      @for(chat of conversations();track chat._id){
       <article class="admin-row">
        <div class="entity-open"><span class="entity-icon"><i class="bi bi-chat-dots"></i></span><span><b>{{chat.name||'Direct conversation'}}</b><small>{{organizationName(chat.organizationId)}} · {{chat.type}} · {{chat.participantIds.length}} participants</small><small>{{chat.messageCount}} messages · Last activity {{chat.lastMessageAt|date:'medium'}}</small></span></div>
-       <button class="text-action" type="button" (click)="openChat(chat)">Inspect messages</button>
+       <button class="text-action" type="button" (click)="editConversation(chat)">Edit</button><button class="text-action" type="button" (click)="openChat(chat)">Inspect messages</button>
        <button class="text-action danger" type="button" (click)="deleteConversation(chat)">Delete conversation</button>
       </article>
      }
@@ -161,6 +161,15 @@ export class PlatformAdminComponent implements OnInit{
  createProject():void{const workspaceId=this.ask('Workspace ID',this.workspaces()[0]?._id||'');if(!workspaceId)return;const name=this.ask('Project name');if(!name)return;this.api.platformCreateProject({workspaceId,name}).subscribe({next:()=>this.complete('Project created.'),error:e=>this.fail(e)});}
  createConversation():void{const organizationId=this.ask('Organization ID');if(!organizationId)return;const participantIds=(this.ask('Participant user IDs separated by commas')||'').split(',').map(x=>x.trim()).filter(Boolean);if(participantIds.length<2)return;const name=this.ask('Conversation name (optional)','')||'';this.api.platformCreateConversation({organizationId,type:participantIds.length>2?'group':'direct',name,participantIds}).subscribe({next:()=>this.complete('Conversation created.'),error:e=>this.fail(e)});}
  openChat(chat:PlatformConversation):void{const organizationId=typeof chat.organizationId==='string'?chat.organizationId:chat.organizationId._id;this.router.navigate(['/app/platform/organizations',organizationId],{queryParams:{tab:'chats'}});}
+
+ editConversation(chat:PlatformConversation):void{
+  const name=this.ask('Conversation name',chat.name||'');if(name===null)return;
+  const current=(chat.participantIds||[]).map((user:any)=>user._id||user).join(',');
+  const values=this.ask('Participant user IDs separated by commas',current);if(values===null)return;
+  const participantIds=values.split(',').map(x=>x.trim()).filter(Boolean);if(participantIds.length<2)return;
+  const type=participantIds.length>2?'group':'direct';
+  this.api.platformUpdateConversation(chat._id,{name,type,participantIds}).subscribe({next:()=>this.complete('Conversation updated.'),error:e=>this.fail(e)});
+ }
  deleteConversation(chat:PlatformConversation):void{if(!confirm('Delete conversation and every attached message/file?'))return;this.api.platformDeleteConversation(chat._id).subscribe({next:()=>this.complete('Conversation deleted.'),error:e=>this.fail(e)});}
  createTask():void{const userId=this.ask('Task owner user ID',this.users()[0]?._id||'');if(!userId)return;const title=this.ask('Task title');if(!title)return;this.api.platformCreateTask({title,userId}).subscribe({next:()=>this.complete('Task created.'),error:e=>this.fail(e)});}
  editOrganization(org:Organization):void{const name=this.ask('Organization name',org.name);if(name===null)return;const description=this.ask('Description',org.description||'');if(description===null)return;this.api.platformUpdateOrganization(org._id,{name,description}).subscribe({next:()=>this.complete('Organization updated.'),error:e=>this.fail(e)});}
