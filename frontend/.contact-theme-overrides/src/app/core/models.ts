@@ -6,8 +6,9 @@ export interface ApiResponse<T>{message?:string;data:T;pagination?:Pagination;un
 export interface OrganizationMember{userId:User|string;role:'owner'|'admin'|'member';joinedAt?:string}
 export interface Organization{_id:string;name:string;slug:string;description:string;ownerId:User|string;members:OrganizationMember[];createdAt:string;status?:'active'|'suspended'}
 export interface PlatformOverview{users:number;organizations:number;workspaces:number;tasks:number}
-export interface PlatformActivity{_id:string;actorId?:User|string;action:string;entityType?:string;entityId?:string;organizationId?:string;details?:Record<string,unknown>;createdAt:string}
+export interface PlatformActivity{_id:string;actorId?:User|string;deletedActorName?:string;action:string;entityType?:string;entityId?:string;organizationId?:string;details?:Record<string,unknown>;createdAt:string}
 export interface PlatformListQuery{page?:number;limit?:number;status?:string;search?:string;platformRole?:string}
+export interface PlatformConversation{_id:string;organizationId:Organization|string;name?:string;type:"direct"|"group";participantIds:User[];lastMessage?:string;lastMessageAt:string;lastMessageBy?:User|string|null;messageCount:number}
 export interface ApiPage<T>{items:T[];pagination:Pagination}
 export interface Workspace{_id:string;organizationId:string;name:string;key:string;description:string;createdBy:string;createdAt:string;visibility?:'organization'|'restricted';archivedAt?:string|null;members?:{userId:User|string;role:'member'|'manager'}[]}
 export interface Project{_id:string;organizationId:string;workspaceId:string;name:string;description:string;status:'active'|'completed'|'archived';dueDate?:string|null;createdBy:string;createdAt:string}
