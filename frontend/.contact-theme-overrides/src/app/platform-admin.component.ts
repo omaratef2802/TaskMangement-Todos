@@ -87,7 +87,7 @@ type AdminTab='organizations'|'users'|'workspaces'|'projects'|'tasks'|'chats'|'a
     @if(tab()==='tasks'){
      @for(task of tasks();track task._id){
       <article class="admin-row">
-       <div class="entity-open"><span class="entity-icon"><i class="bi bi-check2-square"></i></span><span><b>{{task.title}}</b><small>Owner: {{personName(task.userId)}} · {{organizationName(task.organizationId)}} · Updated {{task.updatedAt|date:'medium'}}</small></span></div>
+       <div class="entity-open"><span class="entity-icon"><i class="bi bi-check2-square"></i></span><span><b>{{task.title}}</b><small>Owner: {{task.deletedUserName||personName(task.userId)}} · {{organizationName(task.organizationId)}} · Updated {{task.updatedAt|date:'medium'}}</small></span></div>
        <span class="role-pill">{{task.status}}</span><span class="role-pill">{{task.priority}}</span>
        <button class="text-action" type="button" (click)="editTask(task)">Edit</button><button class="text-action danger" type="button" (click)="deleteTask(task)">Delete</button>
       </article>
