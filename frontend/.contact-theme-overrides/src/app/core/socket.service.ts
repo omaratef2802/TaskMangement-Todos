@@ -6,6 +6,7 @@ import {environment} from '../../environments/environment';
 @Injectable({providedIn:'root'})
 export class SocketService{
  private socket?:Socket;
+ private activeToken='';
  private heartbeatTimer?:number;
  private readonly joinedOrganizations=new Set<string>();
  private readonly joinedConversations=new Set<string>();
@@ -22,7 +23,9 @@ export class SocketService{
  readonly conversationUpdated$=new Subject<{conversationId:string}>();
 
  connect(token:string,onNotification:()=>void):void{
+  if(this.socket&&this.activeToken===token)return;
   this.disconnect();
+  this.activeToken=token;
   this.socket=io(environment.socketUrl,{auth:{token},transports:['websocket','polling'],reconnection:true,reconnectionAttempts:8,reconnectionDelay:1000});
   this.socket.on('connect',()=>{
    this.connected.set(true);
@@ -70,6 +73,6 @@ export class SocketService{
  }
  disconnect():void{
   this.stopHeartbeat();this.socket?.removeAllListeners();this.socket?.disconnect();this.socket=undefined;
-  this.connected.set(false);this.joinedOrganizations.clear();this.joinedConversations.clear();
+  this.connected.set(false);this.activeToken='';this.joinedOrganizations.clear();this.joinedConversations.clear();
  }
 }
