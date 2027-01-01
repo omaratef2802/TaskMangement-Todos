@@ -11,6 +11,7 @@ const {
   resetPassword,
   verifyOTP,
   uploadUserImage,
+  removeUserImage,
   googleLoginServices,
 } = require("../services/user");
 
@@ -230,6 +231,18 @@ const uploadImageUser = async (req, res, next) => {
   }
 };
 
+const removeImageUser = async (req, res, next) => {
+  try {
+    const user = await removeUserImage(req.id);
+    res.status(200).json({
+      message: "Image removed successfully",
+      data: user,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getUserById,
   getUsers,
@@ -242,5 +255,6 @@ module.exports = {
   VerifyOTP,
   ResetPassword,
   uploadImageUser,
+  removeImageUser,
   googleAuthCallback,
 };
