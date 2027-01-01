@@ -95,7 +95,7 @@ export class KanbanBoardComponent implements OnInit,OnDestroy{
   this.error.set('');this.notice.set('');this.setPending(task._id,true);
   const request=this.isOwner(task)?this.api.updateTodo(task._id,{status}):this.api.updateAssignedStatus(task._id,status);
   request.subscribe({
-   next:()=>{this.setPending(task._id,false);this.notice.set(this.isOwner(task)?'Task status updated.':'Your progress was updated.');this.load();},
+   next:()=>{this.setPending(task._id,false);const message=this.isOwner(task)?'Task status updated.':'Your progress was updated.';this.load();this.notice.set(message);},
    error:error=>{this.setPending(task._id,false);this.error.set(error.error?.message||'Could not update this task status.');}
   });
  }
