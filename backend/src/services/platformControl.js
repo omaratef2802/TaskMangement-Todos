@@ -642,6 +642,38 @@ const createAdminChatMessage = async (conversationId, payload, actorId) => {
   await log(actorId, "chat_message_created", "chatMessage", message._id, conversation.organizationId, { conversationId: String(id) });
   return message.populate("senderId", "fname lname username image");
 };
+const updateAdminConversation = async (conversationId, payload, actorId) => {
+  const id = validId(conversationId, "conversation");
+  const conversation = await Conversation.findById(id);
+  if (!conversation) throw new ApiError(404, "Conversation not found");
+  if (payload.name !== undefined) conversation.name = cleanText(payload.name, 80, "Conversation name");
+  if (payload.participantIds !== undefined) {
+    if (!Array.isArray(payload.participantIds)) throw new ApiError(400, "Participants must be an array");
+    const participants = [...new Set(payload.participantIds.filter(mongoose.isValidObjectId).map(String))];
+    if (participants.length !== payload.participantIds.length) throw new ApiError(400, "One or more participant IDs are invalid");
+    const organization = await Organization.findById(conversation.organizationId).select("ownerId members");
+    const memberIds = new Set([String(organization.ownerId), ...(organization.members || []).map((member) => String(member.userId))]);
+    const count = await User.countDocuments({ _id: { $in: participants } });
+    if (count !== participants.length || participants.some((participant) => !memberIds.has(participant))) {
+      throw new ApiError(400, "All conversation participants must belong to this organization");
+    }
+    const type = payload.type === "group" ? "group" : (payload.type === "direct" ? "direct" : conversation.type);
+    if ((type === "direct" && participants.length !== 2) || (type === "group" && participants.length < 3)) {
+      throw new ApiError(400, "Direct conversations require 2 participants and group conversations require at least 3");
+    }
+    conversation.participantIds = participants;
+    conversation.type = type;
+  } else if (payload.type !== undefined) {
+    if (!["direct", "group"].includes(payload.type)) throw new ApiError(400, "Invalid conversation type");
+    const count = conversation.participantIds.length;
+    if ((payload.type === "direct" && count !== 2) || (payload.type === "group" && count < 3)) throw new ApiError(400, "Conversation type does not match participant count");
+    conversation.type = payload.type;
+  }
+  await conversation.save();
+  await log(actorId, "chat_conversation_updated", "chatMessage", id, conversation.organizationId, { fields: Object.keys(payload) });
+  return conversation.populate("participantIds", "fname lname username image");
+};
+
 const deleteAdminConversation = async (conversationId, actorId) => {
   const id = validId(conversationId, "conversation");
   const conversation = await Conversation.findById(id);
@@ -661,5 +693,5 @@ module.exports = {
   createOrganization, updateOrganization, deleteOrganization,
   createWorkspace, updateWorkspace, deleteWorkspace,
   createTask, updateTask, deleteTask, createAdminTaskComment, updateAdminTaskComment, deleteAdminTaskComment, getConversationMessages, editChatMessage, deleteChatMessage,
-  getAdminProject, createProject, updateProject, deleteProject, createAdminConversation, createAdminChatMessage, deleteAdminConversation,
+  getAdminProject, createProject, updateProject, deleteProject, createAdminConversation, updateAdminConversation, createAdminChatMessage, deleteAdminConversation,
 };
