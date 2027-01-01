@@ -2,10 +2,10 @@ import {CommonModule,DatePipe} from '@angular/common';
 import {Component,OnInit,inject,signal} from '@angular/core';
 import {Router,RouterLink} from '@angular/router';
 import {ApiService} from './core/api.service';
-import {Organization,PlatformActivity,PlatformOverview,PlatformConversation,Project,Todo,User,Workspace} from './core/models';
+import {Organization,PlatformActivity,PlatformOverview,PlatformConversation,Project,TaskTemplate,TimeEntry,Todo,User,WorkflowRule,Workspace} from './core/models';
 import {UserAvatarComponent} from './core/user-avatar.component';
 
-type AdminTab='organizations'|'users'|'workspaces'|'projects'|'tasks'|'chats'|'activity';
+type AdminTab='organizations'|'users'|'workspaces'|'projects'|'tasks'|'templates'|'workflows'|'timeEntries'|'chats'|'activity';
 @Component({
  standalone:true,selector:'app-platform-admin',
  imports:[CommonModule,DatePipe,RouterLink,UserAvatarComponent],
@@ -30,6 +30,9 @@ type AdminTab='organizations'|'users'|'workspaces'|'projects'|'tasks'|'chats'|'a
    <button [class.active]="tab()==='workspaces'" (click)="setTab('workspaces')"><i class="bi bi-grid"></i> Workspaces</button>
    <button [class.active]="tab()==='projects'" (click)="setTab('projects')"><i class="bi bi-kanban"></i> Projects</button>
    <button [class.active]="tab()==='tasks'" (click)="setTab('tasks')"><i class="bi bi-list-check"></i> Tasks</button>
+   <button [class.active]="tab()==='templates'" (click)="setTab('templates')"><i class="bi bi-card-checklist"></i> Templates</button>
+   <button [class.active]="tab()==='workflows'" (click)="setTab('workflows')"><i class="bi bi-diagram-3"></i> Workflows</button>
+   <button [class.active]="tab()==='timeEntries'" (click)="setTab('timeEntries')"><i class="bi bi-stopwatch"></i> Time entries</button>
    <button [class.active]="tab()==='chats'" (click)="setTab('chats')"><i class="bi bi-chat-dots"></i> Chats</button>
    <button [class.active]="tab()==='activity'" (click)="setTab('activity')"><i class="bi bi-clock-history"></i> Audit log</button>
   </nav>
@@ -38,7 +41,7 @@ type AdminTab='organizations'|'users'|'workspaces'|'projects'|'tasks'|'chats'|'a
     <div><h2>{{tabTitle()}}</h2><p class="muted">{{tabDescription()}}</p></div>
     @if(tab()!=='activity'){<button class="btn-primary" type="button" (click)="createCurrent()"><i class="bi bi-plus-lg"></i> Create {{tabSingular()}}</button>}
    </header>
-   @if(tab()!=='activity'){<div class="toolbar"><input type="search" [value]="search()" (input)="onSearch($event)" (keydown.enter)="loadCurrent()" placeholder="Search records"><button class="btn-secondary" type="button" (click)="loadCurrent()">Search</button></div>}
+   @if(tab()!=='activity'){<div class="toolbar"><input type="search" [value]="search()" (input)="onSearch($event)" (keydown.enter)="searchRecords()" placeholder="Search records"><button class="btn-secondary" type="button" (click)="searchRecords()">Search</button></div>}
    @if(loading()){<div class="empty-state">Loading platform data…</div>}
    @else{
     @if(tab()==='organizations'){
@@ -95,6 +98,25 @@ type AdminTab='organizations'|'users'|'workspaces'|'projects'|'tasks'|'chats'|'a
      @if(!tasks().length){<div class="empty-state">No tasks found.</div>}
     }
 
+
+    @if(tab()==='templates'){
+     @for(item of templates();track item._id){
+      <article class="admin-row"><div class="entity-open"><span class="entity-icon"><i class="bi bi-card-checklist"></i></span><span><b>{{item.name}}</b><small>{{item.title}} · {{organizationName(item.workspaceId)}}</small><small>{{item.priority}} · {{item.estimateMinutes||'No estimate'}} minutes</small></span></div><button class="text-action" type="button" (click)="editTemplate(item)">Edit</button><button class="text-action danger" type="button" (click)="deleteTemplate(item)">Delete</button></article>
+     }
+     @if(!templates().length){<div class="empty-state">No templates found.</div>}
+    }
+    @if(tab()==='workflows'){
+     @for(item of workflows();track item._id){
+      <article class="admin-row"><div class="entity-open"><span class="entity-icon"><i class="bi bi-diagram-3"></i></span><span><b>{{item.name}}</b><small>{{item.trigger}} · {{item.action.type}} · {{organizationName(item.workspaceId)}}</small></span></div><span class="role-pill">{{item.enabled?'Enabled':'Disabled'}}</span><button class="text-action" type="button" (click)="editWorkflow(item)">Edit</button><button class="text-action danger" type="button" (click)="deleteWorkflow(item)">Delete</button></article>
+     }
+     @if(!workflows().length){<div class="empty-state">No workflow rules found.</div>}
+    }
+    @if(tab()==='timeEntries'){
+     @for(item of timeEntries();track item._id){
+      <article class="admin-row"><div class="entity-open"><span class="entity-icon"><i class="bi bi-stopwatch"></i></span><span><b>{{personName(item.userId)||item.deletedUserName||'Deleted User'}}</b><small>{{item.taskId?.title||'Task'}} · {{organizationName(item.workspaceId)}}</small><small>{{item.startedAt|date:'medium'}} · {{durationLabel(item.durationSeconds)}}</small></span></div><span class="role-pill">{{item.status}}</span><button class="text-action" type="button" (click)="editTimeEntry(item)">Edit</button><button class="text-action danger" type="button" (click)="deleteTimeEntry(item)">Delete</button></article>
+     }
+     @if(!timeEntries().length){<div class="empty-state">No time entries found.</div>}
+    }
     @if(tab()==='chats'){
      @for(chat of conversations();track chat._id){
       <article class="admin-row">
@@ -126,7 +148,7 @@ type AdminTab='organizations'|'users'|'workspaces'|'projects'|'tasks'|'chats'|'a
 })
 export class PlatformAdminComponent implements OnInit{
  private readonly api=inject(ApiService);private readonly router=inject(Router);
- readonly tab=signal<AdminTab>('organizations');readonly overview=signal<PlatformOverview|null>(null);readonly organizations=signal<Organization[]>([]);readonly users=signal<User[]>([]);readonly workspaces=signal<Workspace[]>([]);readonly projects=signal<Project[]>([]);readonly tasks=signal<Todo[]>([]);readonly conversations=signal<PlatformConversation[]>([]);readonly activity=signal<PlatformActivity[]>([]);readonly loading=signal(false);readonly error=signal('');readonly message=signal('');readonly search=signal('');readonly page=signal(1);readonly totalPages=signal(1);readonly total=signal(0);
+ readonly tab=signal<AdminTab>('organizations');readonly overview=signal<PlatformOverview|null>(null);readonly organizations=signal<Organization[]>([]);readonly users=signal<User[]>([]);readonly workspaces=signal<Workspace[]>([]);readonly projects=signal<Project[]>([]);readonly tasks=signal<Todo[]>([]);readonly conversations=signal<PlatformConversation[]>([]);readonly templates=signal<TaskTemplate[]>([]);readonly workflows=signal<WorkflowRule[]>([]);readonly timeEntries=signal<TimeEntry[]>([]);readonly activity=signal<PlatformActivity[]>([]);readonly loading=signal(false);readonly error=signal('');readonly message=signal('');readonly search=signal('');readonly page=signal(1);readonly totalPages=signal(1);readonly total=signal(0);
  ngOnInit():void{this.reload();}
  reload():void{this.error.set('');this.api.platformOverview().subscribe({next:r=>this.overview.set(r.data),error:e=>this.error.set(e.error?.message||'Could not load platform overview.')});this.loadCurrent();}
  setTab(tab:AdminTab):void{this.tab.set(tab);this.search.set('');this.page.set(1);this.loadCurrent();}
@@ -136,6 +158,9 @@ export class PlatformAdminComponent implements OnInit{
   case'workspaces':this.api.platformWorkspaces(q).subscribe({next:r=>{this.workspaces.set(r.data?.items||[]);this.setPagination(r.data?.pagination);done();},error:e=>{this.fail(e);done();}});break;
   case'projects':this.api.platformProjects(q).subscribe({next:r=>{this.projects.set(r.data?.items||[]);this.setPagination(r.data?.pagination);done();},error:e=>{this.fail(e);done();}});break;
   case'tasks':this.api.platformTasks(q).subscribe({next:r=>{this.tasks.set(r.data?.items||[]);this.setPagination(r.data?.pagination);done();},error:e=>{this.fail(e);done();}});break;
+  case'templates':this.api.platformTemplates(q).subscribe({next:r=>{this.templates.set(r.data?.items||[]);this.setPagination(r.data?.pagination);done();},error:e=>{this.fail(e);done();}});break;
+  case'workflows':this.api.platformWorkflows(q).subscribe({next:r=>{this.workflows.set(r.data?.items||[]);this.setPagination(r.data?.pagination);done();},error:e=>{this.fail(e);done();}});break;
+  case'timeEntries':this.api.platformTimeEntries(q).subscribe({next:r=>{this.timeEntries.set(r.data?.items||[]);this.setPagination(r.data?.pagination);done();},error:e=>{this.fail(e);done();}});break;
   case'chats':this.api.platformConversations(q).subscribe({next:r=>{this.conversations.set(r.data?.items||[]);this.setPagination(r.data?.pagination);done();},error:e=>{this.fail(e);done();}});break;
   case'activity':this.api.platformActivity(q.page,q.limit).subscribe({next:r=>{this.activity.set(r.data?.items||[]);this.setPagination(r.data?.pagination);done();},error:e=>{this.fail(e);done();}});break;
  }}
@@ -144,15 +169,15 @@ export class PlatformAdminComponent implements OnInit{
  searchRecords():void{this.page.set(1);this.loadCurrent();}
  private setPagination(value:any):void{this.page.set(value?.page||1);this.totalPages.set(Math.max(1,value?.totalPages||1));this.total.set(value?.total||0);}
  changePage(delta:number):void{const next=this.page()+delta;if(next>=1&&next<=this.totalPages()){this.page.set(next);this.loadCurrent();}}
- tabTitle():string{return({organizations:'All organizations',users:'All platform users',workspaces:'All workspaces',projects:'All projects',tasks:'All tasks',chats:'All conversations',activity:'Platform audit log'} as Record<AdminTab,string>)[this.tab()];}
- tabDescription():string{return({organizations:'Inspect organizations and open the full organization monitor.',users:'Open any account to edit it and inspect all activity and memberships.',workspaces:'Global workspace records across every organization.',projects:'Global project records across every workspace.',tasks:'Global task records, regardless of task owner or assignee.',chats:'Every conversation across all organizations. Open one to inspect and manage its messages.',activity:'Administrative changes performed across the platform.'} as Record<AdminTab,string>)[this.tab()];}
- tabSingular():string{return({organizations:'organization',users:'user',workspaces:'workspace',projects:'project',tasks:'task',chats:'conversation',activity:'entry'} as Record<AdminTab,string>)[this.tab()];}
+ tabTitle():string{return({organizations:'All organizations',users:'All platform users',workspaces:'All workspaces',projects:'All projects',tasks:'All tasks',templates:'Task templates',workflows:'Workflow rules',timeEntries:'Time entries',chats:'All conversations',activity:'Platform audit log'} as Record<AdminTab,string>)[this.tab()];}
+ tabDescription():string{return({organizations:'Inspect organizations and open the full organization monitor.',users:'Open any account to edit it and inspect all activity and memberships.',workspaces:'Global workspace records across every organization.',projects:'Global project records across every workspace.',tasks:'Global task records, regardless of task owner or assignee.',templates:'Manage reusable task templates across all workspaces.',workflows:'Manage automation rules across all workspaces.',timeEntries:'Inspect and manage every user time entry.',chats:'Every conversation across all organizations. Open one to inspect and manage its messages.',activity:'Administrative changes performed across the platform.'} as Record<AdminTab,string>)[this.tab()];}
+ tabSingular():string{return({organizations:'organization',users:'user',workspaces:'workspace',projects:'project',tasks:'task',templates:'template',workflows:'workflow',timeEntries:'time entry',chats:'conversation',activity:'entry'} as Record<AdminTab,string>)[this.tab()];}
  roleLabel(u:User):string{return u.platformRole==='superAdmin'?'Super Admin':u.platformRole==='platformAdmin'?'Platform Admin':'User';}
  personName(value:any,deletedActorName=''):string{if(!value)return deletedActorName||'Unknown';if(typeof value==='string')return value;return [value.fname,value.lname].filter(Boolean).join(' ')||value.username||value.deletedActorName||deletedActorName||'Unknown';}
  organizationName(value:any):string{if(!value)return'No organization';return typeof value==='object'?value.name||'Organization':value;}
  private refresh():void{this.loadCurrent();this.api.platformOverview().subscribe({next:r=>this.overview.set(r.data),error:()=>undefined});}
  createCurrent():void{switch(this.tab()){
-  case'users':this.createUser();break;case'organizations':this.createOrganization();break;case'workspaces':this.createWorkspace();break;case'projects':this.createProject();break;case'tasks':this.createTask();break;case'chats':this.createConversation();break;
+  case'users':this.createUser();break;case'organizations':this.createOrganization();break;case'workspaces':this.createWorkspace();break;case'projects':this.createProject();break;case'tasks':this.createTask();break;case'templates':this.createTemplate();break;case'workflows':this.createWorkflow();break;case'timeEntries':this.createTimeEntry();break;case'chats':this.createConversation();break;
  }}
  private ask(label:string,initial=''):string|null{return prompt(label,initial);}
  createUser():void{const fname=this.ask('First name');if(!fname)return;const lname=this.ask('Last name');if(!lname)return;const username=this.ask('Username');if(!username)return;const mail=this.ask('Email');if(!mail)return;const password=this.ask('Temporary password (at least 8 characters)');if(!password)return;const platformRole=(this.ask('Platform role: user or platformAdmin','user')||'user') as 'user'|'platformAdmin';if(!['user','platformAdmin'].includes(platformRole))return;this.api.platformCreateUser({fname,lname,username,mail,password,platformRole}).subscribe({next:()=>this.complete('User account created.'),error:e=>this.fail(e)});}
@@ -170,6 +195,17 @@ export class PlatformAdminComponent implements OnInit{
   const type=participantIds.length>2?'group':'direct';
   this.api.platformUpdateConversation(chat._id,{name,type,participantIds}).subscribe({next:()=>this.complete('Conversation updated.'),error:e=>this.fail(e)});
  }
+
+ createTemplate():void{const workspaceId=this.ask('Workspace ID',this.workspaces()[0]?._id||'');if(!workspaceId)return;const name=this.ask('Template name');if(!name)return;const title=this.ask('Task title for the template');if(!title)return;this.api.platformCreateTemplate({workspaceId,name,title}).subscribe({next:()=>this.complete('Template created.'),error:e=>this.fail(e)});}
+ editTemplate(item:TaskTemplate):void{const name=this.ask('Template name',item.name);if(name===null)return;const title=this.ask('Task title',item.title);if(title===null)return;const priority=this.ask('Priority: low, medium, high',item.priority);if(priority===null||!['low','medium','high'].includes(priority))return;const estimate=this.ask('Estimate minutes (blank to clear)',String(item.estimateMinutes||''));if(estimate===null)return;this.api.platformUpdateTemplate(item._id,{name,title,priority:priority as any,estimateMinutes:estimate.trim()?Number(estimate):null}).subscribe({next:()=>this.complete('Template updated.'),error:e=>this.fail(e)});}
+ deleteTemplate(item:TaskTemplate):void{if(!confirm('Delete task template '+item.name+'?'))return;this.api.platformDeleteTemplate(item._id).subscribe({next:()=>this.complete('Template deleted.'),error:e=>this.fail(e)});}
+ createWorkflow():void{const workspaceId=this.ask('Workspace ID',this.workspaces()[0]?._id||'');if(!workspaceId)return;const name=this.ask('Workflow name');if(!name)return;const trigger=(this.ask('Trigger: task_created, task_status_changed, task_assigned','task_created')||'task_created') as WorkflowRule['trigger'];const type=(this.ask('Action: notify_creator, notify_assignees, set_priority','notify_creator')||'notify_creator') as WorkflowRule['action']['type'];const priority=type==='set_priority'?(this.ask('Priority: low, medium, high','medium')||'medium') as any:undefined;this.api.platformCreateWorkflow({workspaceId,name,trigger,action:{type,priority}}).subscribe({next:()=>this.complete('Workflow created.'),error:e=>this.fail(e)});}
+ editWorkflow(item:WorkflowRule):void{const name=this.ask('Workflow name',item.name);if(name===null)return;const enabled=this.ask('Enabled? yes or no',item.enabled?'yes':'no');if(enabled===null)return;this.api.platformUpdateWorkflow(item._id,{name,enabled:enabled.toLowerCase()==='yes'}).subscribe({next:()=>this.complete('Workflow updated.'),error:e=>this.fail(e)});}
+ deleteWorkflow(item:WorkflowRule):void{if(!confirm('Delete workflow '+item.name+'?'))return;this.api.platformDeleteWorkflow(item._id).subscribe({next:()=>this.complete('Workflow deleted.'),error:e=>this.fail(e)});}
+ createTimeEntry():void{const taskId=this.ask('Task ID',this.tasks()[0]?._id||'');if(!taskId)return;const userId=this.ask('User ID (blank uses task owner)','')||undefined;const note=this.ask('Time entry note','')||'';this.api.platformCreateTimeEntry({taskId,userId,note,status:'stopped'}).subscribe({next:()=>this.complete('Time entry created.'),error:e=>this.fail(e)});}
+ editTimeEntry(item:TimeEntry):void{const note=this.ask('Note',item.note||'');if(note===null)return;const duration=this.ask('Duration in seconds',String(item.durationSeconds||0));if(duration===null)return;const status=this.ask('Status: running or stopped',item.status);if(status===null||!['running','stopped'].includes(status))return;this.api.platformUpdateTimeEntry(item._id,{note,durationSeconds:Number(duration),status:status as any}).subscribe({next:()=>this.complete('Time entry updated.'),error:e=>this.fail(e)});}
+ deleteTimeEntry(item:TimeEntry):void{if(!confirm('Delete this time entry?'))return;this.api.platformDeleteTimeEntry(item._id).subscribe({next:()=>this.complete('Time entry deleted.'),error:e=>this.fail(e)});}
+ durationLabel(seconds:number):string{const n=Math.max(0,Number(seconds)||0);return Math.floor(n/3600)+'h '+Math.floor((n%3600)/60)+'m';}
  deleteConversation(chat:PlatformConversation):void{if(!confirm('Delete conversation and every attached message/file?'))return;this.api.platformDeleteConversation(chat._id).subscribe({next:()=>this.complete('Conversation deleted.'),error:e=>this.fail(e)});}
  createTask():void{const userId=this.ask('Task owner user ID',this.users()[0]?._id||'');if(!userId)return;const title=this.ask('Task title');if(!title)return;this.api.platformCreateTask({title,userId}).subscribe({next:()=>this.complete('Task created.'),error:e=>this.fail(e)});}
  editOrganization(org:Organization):void{const name=this.ask('Organization name',org.name);if(name===null)return;const description=this.ask('Description',org.description||'');if(description===null)return;this.api.platformUpdateOrganization(org._id,{name,description}).subscribe({next:()=>this.complete('Organization updated.'),error:e=>this.fail(e)});}
