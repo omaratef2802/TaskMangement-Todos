@@ -498,6 +498,17 @@ try {
     upsertMetadataTag(pattern, replacement);
   }
 
+  // The original source archive can restore an outdated favicon link.
+  // Remove legacy browser-tab icon links and enforce the current TaskFlow icon.
+  metadata = metadata.replace(
+    /<link\b(?=[^>]*\brel=["'](?:shortcut\s+)?icon["'])[^>]*>\s*/gi,
+    '',
+  );
+  metadata = metadata.replace(
+    '</head>',
+    '  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">\n</head>',
+  );
+
   fs.writeFileSync(metadataPath, metadata);
 
   // Keep the custom TaskFlow brand icon after the original source archive is restored.
