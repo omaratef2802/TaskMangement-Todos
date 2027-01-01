@@ -270,6 +270,7 @@ const updateTimeEntry = async (entryId, payload, actorId) => {
     entry.durationSeconds = value;
   }
   if (payload.status !== undefined) {
+    if (payload.status === "running" && !entry.userId) throw new ApiError(409, "A time entry without an active user cannot be restarted");
     if (!["running", "stopped"].includes(payload.status)) throw new ApiError(400, "Invalid time entry status");
     if (payload.status === "running") {
       const other = await TimeEntry.exists({ _id: { $ne: id }, userId: entry.userId, status: "running" });
@@ -916,6 +917,7 @@ const updateAdminConversation = async (conversationId, payload, actorId) => {
     const participants = [...new Set(payload.participantIds.filter(mongoose.isValidObjectId).map(String))];
     if (participants.length !== payload.participantIds.length) throw new ApiError(400, "One or more participant IDs are invalid");
     const organization = await Organization.findById(conversation.organizationId).select("ownerId members");
+    if (!organization) throw new ApiError(404, "Conversation organization not found");
     const memberIds = new Set([String(organization.ownerId), ...(organization.members || []).map((member) => String(member.userId))]);
     const count = await User.countDocuments({ _id: { $in: participants } });
     if (count !== participants.length || participants.some((participant) => !memberIds.has(participant))) {
