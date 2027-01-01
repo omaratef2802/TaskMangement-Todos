@@ -59,12 +59,12 @@ if (!deployedFaviconBuffer.equals(sourceFaviconBuffer) || deployedFaviconBuffer.
 
 let deployedHtml = fs.readFileSync(deployedIndex, 'utf8');
 deployedHtml = deployedHtml.replace(
-  /<link\\b(?=[^>]*\\brel=["'](?:shortcut\\s+)?icon["'])[^>]*>\\s*/gi,
+  /<link\b(?=[^>]*\brel=["'](?:shortcut\s+)?icon["'])[^>]*>\s*/gi,
   '',
 );
 deployedHtml = deployedHtml.replace(
   '</head>',
-  '  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4">\\n</head>',
+  '  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4">\n</head>',
 );
 fs.writeFileSync(deployedIndex, deployedHtml);
 
