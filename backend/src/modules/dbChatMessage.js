@@ -11,7 +11,8 @@ const attachmentSchema = new mongoose.Schema({
 
 const chatMessageSchema = new mongoose.Schema({
   conversationId: { type: mongoose.Schema.Types.ObjectId, ref: "chatConversations", required: true, index: true },
-  senderId: { type: mongoose.Schema.Types.ObjectId, ref: "users", required: true },
+  senderId: { type: mongoose.Schema.Types.ObjectId, ref: "users", default: null },
+  deletedSenderName: { type: String, default: "" },
   text: { type: String, trim: true, maxlength: 4000, default: "" },
   attachments: { type: [attachmentSchema], default: [] },
   mentions: [{ type: mongoose.Schema.Types.ObjectId, ref: "users" }],
