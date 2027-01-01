@@ -77,6 +77,10 @@ const listUsers = async (query = {}) => {
     platformRole: user.role === "Admin" && user.platformRole === "user" ? "platformAdmin" : (user.platformRole || "user"),
     isActive: user.isActive !== false,
     createdAt: user.createdAt,
+    lastLoginAt: user.lastLoginAt || null,
+    lastLoginMethod: user.lastLoginMethod || null,
+    lastActivityAt: user.lastActivityAt || null,
+    lastActivityAction: user.lastActivityAction || "",
     authMethods: {
       local: Boolean(user.password),
       google: Boolean(user.googleId) || user.authProvider === "google",
