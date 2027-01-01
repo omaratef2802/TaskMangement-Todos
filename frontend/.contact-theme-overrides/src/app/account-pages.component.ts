@@ -73,7 +73,7 @@ interface ProfileTeamGroup{organization:Organization;role:string;workspaces:Work
   <article class="profile-team-group"><div class="team-org-heading"><span class="team-org-icon"><i class="bi bi-building"></i></span><div><b>{{group.organization.name}}</b><small>{{group.role}} · {{group.organization.members.length}} members</small></div><a class="text-button" [routerLink]="['/app/organizations',group.organization._id]">Open</a></div>
    @if(group.workspaces.length){<div class="team-workspace-list">@for(workspace of group.workspaces;track workspace._id){<div class="team-workspace-row"><span class="workspace-symbol"><i class="bi bi-grid-1x2"></i></span><span><b>{{workspace.name}}</b><small>{{workspace.key}} · {{workspaceRole(workspace)}}</small></span><span class="workspace-visibility">{{workspace.visibility==='restricted'?'Restricted':'Organization'}}</span></div>}</div>}@else{<p class="team-no-workspaces">No active workspaces.</p>}
   </article>
- }}</div>}
+ }</div>}
 </section>
 
 <div class="profile-content-grid profile-bottom-grid">
