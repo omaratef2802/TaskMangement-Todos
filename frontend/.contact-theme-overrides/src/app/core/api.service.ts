@@ -28,9 +28,10 @@ export class ApiService{
  verifyOtp(otp:string,token:string):Observable<ApiResponse<string>>{return this.http.post<ApiResponse<string>>(this.users+'/verifyOTP',{otp},{headers:this.resetHeaders(token)});}
  resetPassword(newPassword:string,token:string):Observable<ApiResponse<unknown>>{return this.http.patch<ApiResponse<unknown>>(this.users+'/resetPassword',{newPassword},{headers:this.resetHeaders(token)});}
  profile():Observable<ApiResponse<User>>{return this.http.get<ApiResponse<User>>(this.users+'/MyProfile');}
- updateProfile(payload:Partial<Pick<User,'fname'|'lname'|'username'>>):Observable<ApiResponse<User>>{return this.http.patch<ApiResponse<User>>(this.users+'/updateProfile',payload);}
+ updateProfile(payload:Partial<Pick<User,'fname'|'lname'|'username'|'jobTitle'|'aboutMe'>>):Observable<ApiResponse<User>>{return this.http.patch<ApiResponse<User>>(this.users+'/updateProfile',payload);}
  updatePassword(currentPassword:string,newPassword:string,confirmPassword:string):Observable<ApiResponse<User>>{return this.http.patch<ApiResponse<User>>(this.users+'/updatePassword',{Password:currentPassword,newPassword,confirmPassword});}
  uploadProfileImage(file:File):Observable<ApiResponse<User>>{const body=new FormData();body.append('image',file);return this.http.patch<ApiResponse<User>>(this.users+'/uploadImage',body);}
+ removeProfileImage():Observable<ApiResponse<User>>{return this.http.delete<ApiResponse<User>>(this.users+'/removeImage');}
  usersList(page=1,limit=20):Observable<ApiResponse<User[]>>{return this.http.get<ApiResponse<User[]>>(this.users+'/MyUsers',{params:this.params({page,limit})});}
  adminsList():Observable<ApiResponse<User[]>>{return this.http.get<ApiResponse<User[]>>(environment.apiUrl+'/admin/admins');}
  createAdmin(payload:{fname:string;lname:string;username:string;mail:string;password:string}):Observable<ApiResponse<User>>{return this.http.post<ApiResponse<User>>(environment.apiUrl+'/admin/create-admin',payload);}
