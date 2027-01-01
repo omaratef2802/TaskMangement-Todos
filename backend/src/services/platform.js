@@ -95,9 +95,9 @@ const getUserDetails = async (userId) => {
 
   const id = String(user._id);
   const [createdTasks, assignedTasks, completedTasks, organizations, workspaces, recentTasks, platformHistory] = await Promise.all([
-    Todo.countDocuments({ userId: user._id, deletedAt: null }),
-    Todo.countDocuments({ assignedTo: user._id, deletedAt: null }),
-    Todo.countDocuments({ userId: user._id, status: "done", deletedAt: null }),
+    Todo.countDocuments({ userId: user._id }),
+    Todo.countDocuments({ assignedTo: user._id }),
+    Todo.countDocuments({ userId: user._id, status: "done" }),
     Organization.find({ $or: [{ ownerId: user._id }, { "members.userId": user._id }] })
       .select("name slug description ownerId members status createdAt")
       .sort({ createdAt: -1 }),
@@ -105,7 +105,7 @@ const getUserDetails = async (userId) => {
       .populate("organizationId", "name slug")
       .select("name key description organizationId createdBy members visibility archivedAt createdAt")
       .sort({ createdAt: -1 }),
-    Todo.find({ $or: [{ userId: user._id }, { assignedTo: user._id }], deletedAt: null })
+    Todo.find({ $or: [{ userId: user._id }, { assignedTo: user._id }] })
       .select("title status priority deadline updatedAt userId assignedTo")
       .sort({ updatedAt: -1 })
       .limit(8)
