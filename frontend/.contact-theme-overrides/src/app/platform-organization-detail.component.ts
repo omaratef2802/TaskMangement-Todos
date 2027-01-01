@@ -62,7 +62,7 @@ type Section='members'|'workspaces'|'projects'|'tasks'|'chats'|'activity';
       <article class="data-row">
        <div class="row-main"><b>{{ws.name}} <small class="key">{{ws.key}}</small></b><small>{{ws.description||'No description'}} · {{ws.visibility}} · {{ws.archivedAt?'Archived':'Active'}}</small><small>Created by {{personName(ws.createdBy)}}</small></div>
        <span class="role-pill">{{(ws.members||[]).length}} members</span>
-       <button class="text-action" type="button" (click)="editWorkspace(ws)">Edit</button>
+       <button class="text-action" type="button" (click)="manageWorkspaceMembers(ws)">Manage members</button><button class="text-action" type="button" (click)="editWorkspace(ws)">Edit</button>
        <button class="text-action danger" type="button" (click)="deleteWorkspace(ws)">Delete</button>
       </article>
      }
@@ -146,6 +146,23 @@ export class PlatformOrganizationDetailComponent implements OnInit{
  removeMember(member:any):void{if(!confirm('Remove '+this.personName(member)+' from this organization?'))return;this.api.removeOrganizationMember(this.organizationId,member._id).subscribe({next:()=>this.done('Member removed.'),error:e=>this.error.set(e.error?.message||'Could not remove member.')});}
  transferOwner(member:any):void{if(!confirm('Transfer organization ownership to '+this.personName(member)+'?'))return;this.api.transferOrganizationOwnership(this.organizationId,member._id).subscribe({next:()=>this.done('Ownership transferred.'),error:e=>this.error.set(e.error?.message||'Could not transfer ownership.')});}
  createWorkspace():void{const name=prompt('New workspace name');if(!name)return;const key=prompt('Workspace key (2–8 letters or numbers)',name.replace(/[^a-z0-9]/gi,'').slice(0,5).toUpperCase());if(!key)return;this.api.platformCreateWorkspace({organizationId:this.organizationId,name,key}).subscribe({next:()=>this.done('Workspace created.'),error:e=>this.error.set(e.error?.message||'Could not create workspace.')});}
+ manageWorkspaceMembers(ws:any):void{
+  const members=ws.members||[];
+  const roster=members.map((member:any)=>{const user=member.userId;const id=typeof user==='string'?user:user?._id;return this.personName(user)+' ('+member.role+') — '+id;}).join('\\n');
+  const action=prompt('Workspace members: add, role, or remove.\\nCurrent members:\\n'+roster,'add');
+  if(!action)return;
+  const userId=prompt('Member user ID');if(!userId)return;
+  if(action.toLowerCase()==='add'){
+   const role=(prompt('Role: member or manager','member')||'member') as 'member'|'manager';
+   this.api.addWorkspaceMember(ws._id,userId,role).subscribe({next:()=>this.done('Workspace member added.'),error:e=>this.error.set(e.error?.message||'Could not add member.')});
+  }else if(action.toLowerCase()==='role'){
+   const role=(prompt('New role: member or manager','member')||'member') as 'member'|'manager';
+   this.api.updateWorkspaceMemberRole(ws._id,userId,role).subscribe({next:()=>this.done('Workspace role updated.'),error:e=>this.error.set(e.error?.message||'Could not update workspace role.')});
+  }else if(action.toLowerCase()==='remove'){
+   if(!confirm('Remove this member from the workspace?'))return;
+   this.api.removeWorkspaceMember(ws._id,userId).subscribe({next:()=>this.done('Workspace member removed.'),error:e=>this.error.set(e.error?.message||'Could not remove member.')});
+  }else this.error.set('Choose add, role or remove.');
+ }
  editWorkspace(ws:any):void{const name=prompt('Workspace name',ws.name);if(name===null)return;const description=prompt('Workspace description',ws.description||'');if(description===null)return;this.api.platformUpdateWorkspace(ws._id,{name,description}).subscribe({next:()=>this.done('Workspace updated.'),error:e=>this.error.set(e.error?.message||'Could not update workspace.')});}
  deleteWorkspace(ws:any):void{if(!confirm('Delete workspace '+ws.name+' and all of its projects and tasks?'))return;this.api.platformDeleteWorkspace(ws._id).subscribe({next:()=>this.done('Workspace deleted.'),error:e=>this.error.set(e.error?.message||'Could not delete workspace.')});}
  createProject():void{const workspaces=this.data()?.workspaces||[];if(!workspaces.length){this.error.set('Create a workspace before creating a project.');return;}const chosen=prompt('Enter workspace ID:\n'+workspaces.map(w=>w.name+' — '+w._id).join('\n'),workspaces[0]._id);if(!chosen)return;const name=prompt('Project name');if(!name)return;this.api.platformCreateProject({workspaceId:chosen,name}).subscribe({next:()=>this.done('Project created.'),error:e=>this.error.set(e.error?.message||'Could not create project.')});}
