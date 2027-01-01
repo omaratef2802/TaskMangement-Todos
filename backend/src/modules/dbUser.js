@@ -12,6 +12,8 @@ const userSchema = mongoose.Schema(
       unique: true,
     },
     image: { type: String, default: "" },
+    jobTitle: { type: String, trim: true, default: "", maxlength: 80 },
+    aboutMe: { type: String, trim: true, default: "", maxlength: 300 },
     lastLoginAt: { type: Date, default: null },
     lastLoginMethod: { type: String, enum: ["local", "google"], default: null },
     lastActivityAt: { type: Date, default: null },
