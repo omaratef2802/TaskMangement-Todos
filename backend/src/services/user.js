@@ -45,7 +45,7 @@ const googleLoginServices = async (user) => {
     console.error("Pending task invitations could not be linked:", error.message);
   }
 
-  const token = genToken(process.env.SECRET, "1w", {
+  await dbUser.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date(), lastLoginMethod: "google", lastActivityAt: new Date(), lastActivityAction: "Signed in with Google" } });\n\n  const token = genToken(process.env.SECRET, "1w", {
     userId: user._id,
     role: user.role,
     platformRole: user.role === "Admin" && user.platformRole === "user"
