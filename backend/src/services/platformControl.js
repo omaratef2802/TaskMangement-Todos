@@ -296,7 +296,7 @@ const deleteUser = async (userId, actorId) => {
   await Todo.updateMany({ reviewedBy: id }, { $set: { reviewedBy: null } });
   await Todo.updateMany({ userId: id }, { $set: { userId: null, deletedUserName: "Deleted User" } });
   await Todo.updateMany({ "attachments.uploadedBy": id }, { $set: { "attachments.$[item].uploadedBy": null } }, { arrayFilters: [{ "item.uploadedBy": id }] });
-  await Comment.updateMany({ userId: id }, { $set: { userId: null, deletedUserName: name } });
+  await Comment.updateMany({ userId: id }, { $set: { userId: null, deletedUserName: "Deleted User" } });
   await TodoActivity.updateMany({ actorId: id }, { $set: { actorId: null, deletedActorName: "Deleted User" } });
   await Conversation.updateMany({ createdBy: id }, { $set: { createdBy: null } });
   await Conversation.updateMany({ lastMessageBy: id }, { $set: { lastMessageBy: null } });
