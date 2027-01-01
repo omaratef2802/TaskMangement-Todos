@@ -604,7 +604,8 @@ const createWorkspace = async (payload, actorId) => {
   const name = cleanText(payload.name, 80, "Workspace name");
   const key = cleanText(payload.key || name.replace(/[^a-z0-9]/gi, "").slice(0, 5), 8, "Workspace key").toUpperCase();
   if (name.length < 2 || !/^[A-Z0-9]{2,8}$/.test(key)) throw new ApiError(400, "Invalid workspace name or key");
-  const createdBy = payload.createdBy && mongoose.isValidObjectId(payload.createdBy) ? payload.createdBy : organization.ownerId;
+  const createdBy = payload.createdBy ? validId(payload.createdBy, "creator") : organization.ownerId;
+  if (!(await User.exists({ _id: createdBy }))) throw new ApiError(404, "Workspace creator not found");
   const workspace = await Workspace.create({ organizationId, name, key, description: cleanText(payload.description, 500, "Description"), visibility: payload.visibility === "restricted" ? "restricted" : "organization", createdBy });
   await log(actorId, "workspace_created", "workspace", workspace._id, organizationId, { name });
   return workspace;
@@ -638,21 +639,49 @@ const deleteWorkspace = async (workspaceId, actorId) => {
   await log(actorId, "workspace_deleted", "workspace", id, workspace.organizationId, { name: workspace.name, taskCount: taskIds.length });
   return { deleted: true, tasksDeleted: taskIds.length };
 };
+const resolveTaskContext = async (organizationValue, workspaceValue, projectValue) => {
+  let organizationId = organizationValue ? validId(organizationValue, "organization") : null;
+  let workspaceId = workspaceValue ? validId(workspaceValue, "workspace") : null;
+  let projectId = projectValue ? validId(projectValue, "project") : null;
+  if (organizationId && !(await Organization.exists({ _id: organizationId }))) throw new ApiError(404, "Organization not found");
+  let workspace = null;
+  if (workspaceId) {
+    workspace = await Workspace.findById(workspaceId).select("organizationId");
+    if (!workspace) throw new ApiError(404, "Workspace not found");
+    if (organizationId && String(organizationId) !== String(workspace.organizationId)) throw new ApiError(400, "Workspace does not belong to the selected organization");
+    organizationId = workspace.organizationId;
+  }
+  if (projectId) {
+    const project = await Project.findById(projectId).select("organizationId workspaceId");
+    if (!project) throw new ApiError(404, "Project not found");
+    if (workspaceId && String(workspaceId) !== String(project.workspaceId)) throw new ApiError(400, "Project does not belong to the selected workspace");
+    if (organizationId && String(organizationId) !== String(project.organizationId)) throw new ApiError(400, "Project does not belong to the selected organization");
+    workspaceId = project.workspaceId;
+    organizationId = project.organizationId;
+  }
+  return { organizationId, workspaceId, projectId };
+};
+const validateExistingUsers = async (ids, label) => {
+  const unique = [...new Set(ids.map(String))];
+  if (unique.some((id) => !mongoose.isValidObjectId(id))) throw new ApiError(400, "Invalid " + label);
+  const count = unique.length ? await User.countDocuments({ _id: { $in: unique } }) : 0;
+  if (count !== unique.length) throw new ApiError(400, "One or more " + label + " do not exist");
+  return unique;
+};
 const createTask = async (payload, actorId) => {
   const title = cleanText(payload.title, 100, "Task title");
   if (title.length < 4) throw new ApiError(400, "Task title must be at least 4 characters");
   const ownerId = validId(payload.userId, "task owner");
   if (!(await User.exists({ _id: ownerId }))) throw new ApiError(404, "Task owner not found");
-  const assignedTo = Array.isArray(payload.assignedTo) ? payload.assignedTo.filter(mongoose.isValidObjectId) : [];
+  const context = await resolveTaskContext(payload.organizationId, payload.workspaceId, payload.projectId);
+  const assignedTo = await validateExistingUsers(Array.isArray(payload.assignedTo) ? payload.assignedTo : [], "assignees");
   const task = await Todo.create({
     title, description: cleanText(payload.description, 10000, "Description"),
     userId: ownerId, status: ["not-started", "in-progress", "done"].includes(payload.status) ? payload.status : "not-started",
     priority: ["low", "medium", "high"].includes(payload.priority) ? payload.priority : "medium",
     category: cleanText(payload.category || "general", 80, "Category"),
     deadline: payload.deadline || undefined,
-    organizationId: payload.organizationId && mongoose.isValidObjectId(payload.organizationId) ? payload.organizationId : null,
-    workspaceId: payload.workspaceId && mongoose.isValidObjectId(payload.workspaceId) ? payload.workspaceId : null,
-    projectId: payload.projectId && mongoose.isValidObjectId(payload.projectId) ? payload.projectId : null,
+    ...context,
     assignedTo,
     assignedStatuses: assignedTo.map((userId) => ({ userId, status: "not-started" })),
   });
@@ -665,15 +694,24 @@ const updateTask = async (taskId, payload, actorId) => {
   if (!task) throw new ApiError(404, "Task not found");
   const allowed = ["title", "description", "status", "priority", "category", "deadline", "plannedStartAt", "estimateMinutes", "reviewStatus", "reviewNote", "completedAt"];
   allowed.forEach((field) => { if (payload[field] !== undefined) task[field] = payload[field]; });
-  if (payload.userId !== undefined) task.userId = validId(payload.userId, "task owner");
+  if (payload.userId !== undefined) {
+    const ownerId = validId(payload.userId, "task owner");
+    if (!(await User.exists({ _id: ownerId }))) throw new ApiError(404, "Task owner not found");
+    task.userId = ownerId;
+  }
   if (payload.assignedTo !== undefined) {
-    if (!Array.isArray(payload.assignedTo) || payload.assignedTo.some((id) => !mongoose.isValidObjectId(id))) throw new ApiError(400, "Invalid assignees");
-    task.assignedTo = [...new Set(payload.assignedTo.map(String))];
+    if (!Array.isArray(payload.assignedTo)) throw new ApiError(400, "Assignees must be an array");
+    task.assignedTo = await validateExistingUsers(payload.assignedTo, "assignees");
     task.assignedStatuses = task.assignedTo.map((userId) => ({ userId, status: "not-started" }));
   }
-  if (payload.organizationId !== undefined) task.organizationId = payload.organizationId ? validId(payload.organizationId, "organization") : null;
-  if (payload.workspaceId !== undefined) task.workspaceId = payload.workspaceId ? validId(payload.workspaceId, "workspace") : null;
-  if (payload.projectId !== undefined) task.projectId = payload.projectId ? validId(payload.projectId, "project") : null;
+  const context = await resolveTaskContext(
+    payload.organizationId === undefined ? task.organizationId : payload.organizationId,
+    payload.workspaceId === undefined ? task.workspaceId : payload.workspaceId,
+    payload.projectId === undefined ? task.projectId : payload.projectId,
+  );
+  task.organizationId = context.organizationId;
+  task.workspaceId = context.workspaceId;
+  task.projectId = context.projectId;
   await task.save();
   await log(actorId, "task_updated", "task", task._id, task.organizationId, { fields: Object.keys(payload) });
   return task;
@@ -832,12 +870,14 @@ const createProject = async (payload, actorId) => {
   if (!workspace) throw new ApiError(404, "Workspace not found");
   const name = cleanText(payload.name, 100, "Project name");
   if (name.length < 2) throw new ApiError(400, "Project name must be at least 2 characters");
+  const createdBy = payload.createdBy ? validId(payload.createdBy, "creator") : (workspace.createdBy || actorId);
+  if (!(await User.exists({ _id: createdBy }))) throw new ApiError(404, "Project creator not found");
   const project = await Project.create({
     organizationId: workspace.organizationId, workspaceId, name,
     description: cleanText(payload.description, 2000, "Description"),
     status: ["active", "completed", "archived"].includes(payload.status) ? payload.status : "active",
     startDate: payload.startDate || null, dueDate: payload.dueDate || null,
-    createdBy: payload.createdBy && mongoose.isValidObjectId(payload.createdBy) ? payload.createdBy : (workspace.createdBy || actorId),
+    createdBy,
   });
   await log(actorId, "project_created", "project", project._id, project.organizationId, { name });
   return project;
