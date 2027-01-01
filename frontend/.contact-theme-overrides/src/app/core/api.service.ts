@@ -143,7 +143,7 @@ export class ApiService{
  createOrganization(payload:{name:string;description?:string}):Observable<ApiResponse<Organization>>{return this.http.post<ApiResponse<Organization>>(environment.apiUrl+'/organizations',payload);}
  organization(id:string):Observable<ApiResponse<Organization>>{return this.http.get<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+id);}
  updateOrganization(id:string,payload:{name?:string;description?:string}):Observable<ApiResponse<Organization>>{return this.http.patch<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+id,payload);}
- addOrganizationMember(id:string,email:string,role='member'):Observable<ApiResponse<OrganizationInvitation>>{return this.http.post<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+id+'/members',{email,role});}
+ addOrganizationMember(id:string,email:string,role='member'):Observable<ApiResponse<OrganizationInvitation>>{return this.http.post<ApiResponse<OrganizationInvitation>>(environment.apiUrl+'/organizations/'+id+'/members',{email,role});}
  removeOrganizationMember(id:string,userId:string):Observable<ApiResponse<Organization>>{return this.http.delete<ApiResponse<Organization>>(environment.apiUrl+'/organizations/'+id+'/members/'+userId);}
  workspaces(organizationId:string):Observable<ApiResponse<Workspace[]>>{return this.http.get<ApiResponse<Workspace[]>>(environment.apiUrl+'/organizations/'+organizationId+'/workspaces');}
  createWorkspace(organizationId:string,payload:{name:string;key?:string;description?:string;visibility?:'organization'|'restricted'}):Observable<ApiResponse<Workspace>>{return this.http.post<ApiResponse<Workspace>>(environment.apiUrl+'/organizations/'+organizationId+'/workspaces',payload);}
