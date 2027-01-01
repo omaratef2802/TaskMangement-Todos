@@ -15,6 +15,8 @@ const overrides = [
   'src/app/platform-organization-detail.component.ts',
   'src/app/account-pages.component.ts',
   'src/app/review-queue.component.ts',
+  'src/app/chat.component.ts',
+  'src/app/taskflow-features.service.ts',
   'src/app/public-page.component.ts',
   'src/app/auth.component.ts',
   'src/app/tasks.component.ts',
