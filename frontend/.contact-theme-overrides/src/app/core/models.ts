@@ -5,6 +5,7 @@ export interface Pagination{page:number;limit:number;total:number;totalPages:num
 export interface ApiResponse<T>{message?:string;data:T;pagination?:Pagination;unreadCount?:number}
 export interface OrganizationMember{userId:User|string;role:'owner'|'admin'|'member';joinedAt?:string}
 export interface Organization{_id:string;name:string;slug:string;description:string;ownerId:User|string;members:OrganizationMember[];createdAt:string;status?:'active'|'suspended'}
+export interface OrganizationInvitation{_id:string;organizationId:Organization|string;inviteeId?:User|string;invitedBy?:User|string;role:'member'|'admin';status:'pending'|'accepted'|'declined'|'cancelled';createdAt:string;respondedAt?:string|null}
 export interface PlatformOverview{users:number;organizations:number;workspaces:number;tasks:number}
 export interface PlatformActivity{_id:string;actorId?:User|string|null;deletedActorName?:string;action:string;entityType?:string;entityId?:string;organizationId?:string;details?:Record<string,unknown>;createdAt:string}
 export interface PlatformListQuery{page?:number;limit?:number;status?:string;search?:string;platformRole?:string}
@@ -30,7 +31,7 @@ export interface Todo{_id:string;type:TodoType;title:string;description:string;s
 export interface TodoStats{total:number;notStarted:number;inProgress:number;completed:number;overdue:number;priorities:{low:number;medium:number;high:number};assignments:{assignedToMe:number;assignedByMe:number;unassigned:number}}
 export interface TodoComment{_id:string;todoId:string;userId?:User|null;deletedUserName?:string;text:string;createdAt:string;updatedAt:string}
 export interface TodoActivity{_id:string;todoId:string;actorId?:User|null;deletedActorName?:string;action:string;details:Record<string,unknown>;createdAt:string}
-export interface NotificationItem{_id:string;title:string;message:string;type:string;isRead:boolean;createdAt:string;actorId?:User|null;todoId?:{_id:string;title:string}|null;conversationId?:{_id:string;name?:string;type?:string;organizationId?:string|{_id:string}}|string|null;messageId?:{_id:string;text?:string}|string|null}
+export interface NotificationItem{_id:string;title:string;message:string;type:string;isRead:boolean;createdAt:string;actorId?:User|null;organizationId?:Organization|string|null;organizationInvitationId?:OrganizationInvitation|string|null;todoId?:{_id:string;title:string}|null;conversationId?:{_id:string;name?:string;type?:string;organizationId?:string|{_id:string}}|string|null;messageId?:{_id:string;text?:string}|string|null}
 export interface ListQuery{page?:number;limit?:number;sortBy?:'createdAt'|'updatedAt'|'deadline'|'title'|'status'|'priority';order?:'asc'|'desc';status?:TodoStatus;priority?:TodoPriority;type?:TodoType;category?:string;search?:string;overdue?:boolean;reviewStatus?:ReviewStatus;includeAssigned?:boolean;projectId?:string;workspaceId?:string}
 
 export interface ContactSubmission{name:string;email:string;subject:string;message:string;website?:string}
