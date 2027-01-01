@@ -2,7 +2,7 @@ import {Injectable,inject} from '@angular/core';
 import {HttpClient,HttpHeaders,HttpParams} from '@angular/common/http';
 import {Observable,Subject} from 'rxjs';
 import {environment} from '../../environments/environment';
-import {ApiResponse,Pagination,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,PlatformUserDetails,PlatformOrganizationInspector,PlatformConversation,ApiPage,ContactSubmission,ContactSubmissionResult,ContactMessage,ContactMessageQuery,ContactMessageStats,ContactMessageStatus} from './models';
+import {ApiResponse,Pagination,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,PlatformUserDetails,PlatformOrganizationInspector,PlatformConversation,TaskTemplate,WorkflowRule,TimeEntry,ApiPage,ContactSubmission,ContactSubmissionResult,ContactMessage,ContactMessageQuery,ContactMessageStats,ContactMessageStatus} from './models';
 @Injectable({providedIn:'root'})
 export class ApiService{
  private readonly http=inject(HttpClient);
@@ -56,6 +56,19 @@ export class ApiService{
  platformCreateWorkspace(payload:{organizationId:string;name:string;key?:string;description?:string;visibility?:'organization'|'restricted'}):Observable<ApiResponse<Workspace>>{return this.http.post<ApiResponse<Workspace>>(environment.apiUrl+'/platform/workspaces',payload);}
  platformUpdateWorkspace(id:string,payload:Partial<Workspace>&{archivedAt?:string|null}):Observable<ApiResponse<Workspace>>{return this.http.patch<ApiResponse<Workspace>>(environment.apiUrl+'/platform/workspaces/'+id,payload);}
  platformDeleteWorkspace(id:string):Observable<ApiResponse<{deleted:boolean;tasksDeleted:number}>>{return this.http.delete<ApiResponse<{deleted:boolean;tasksDeleted:number}>>(environment.apiUrl+'/platform/workspaces/'+id);}
+
+ platformTemplates(query:PlatformListQuery&{organizationId?:string;workspaceId?:string}={}):Observable<ApiResponse<ApiPage<TaskTemplate>>>{return this.http.get<ApiResponse<ApiPage<TaskTemplate>>>(environment.apiUrl+'/platform/templates',{params:this.params(query)});}
+ platformCreateTemplate(payload:{workspaceId:string;name:string;title:string;description?:string;category?:string;priority?:Todo['priority'];estimateMinutes?:number|null}):Observable<ApiResponse<TaskTemplate>>{return this.http.post<ApiResponse<TaskTemplate>>(environment.apiUrl+'/platform/templates',payload);}
+ platformUpdateTemplate(id:string,payload:Partial<TaskTemplate>):Observable<ApiResponse<TaskTemplate>>{return this.http.patch<ApiResponse<TaskTemplate>>(environment.apiUrl+'/platform/templates/'+id,payload);}
+ platformDeleteTemplate(id:string):Observable<ApiResponse<{deleted:boolean}>>{return this.http.delete<ApiResponse<{deleted:boolean}>>(environment.apiUrl+'/platform/templates/'+id);}
+ platformWorkflows(query:PlatformListQuery&{organizationId?:string;workspaceId?:string;enabled?:boolean}={}):Observable<ApiResponse<ApiPage<WorkflowRule>>>{return this.http.get<ApiResponse<ApiPage<WorkflowRule>>>(environment.apiUrl+'/platform/workflows',{params:this.params(query)});}
+ platformCreateWorkflow(payload:{workspaceId:string;name:string;trigger:WorkflowRule['trigger'];conditions?:WorkflowRule['conditions'];action:WorkflowRule['action'];enabled?:boolean}):Observable<ApiResponse<WorkflowRule>>{return this.http.post<ApiResponse<WorkflowRule>>(environment.apiUrl+'/platform/workflows',payload);}
+ platformUpdateWorkflow(id:string,payload:Partial<WorkflowRule>):Observable<ApiResponse<WorkflowRule>>{return this.http.patch<ApiResponse<WorkflowRule>>(environment.apiUrl+'/platform/workflows/'+id,payload);}
+ platformDeleteWorkflow(id:string):Observable<ApiResponse<{deleted:boolean}>>{return this.http.delete<ApiResponse<{deleted:boolean}>>(environment.apiUrl+'/platform/workflows/'+id);}
+ platformTimeEntries(query:PlatformListQuery&{organizationId?:string;workspaceId?:string;taskId?:string;userId?:string;status?:'running'|'stopped'}={}):Observable<ApiResponse<ApiPage<TimeEntry>>>{return this.http.get<ApiResponse<ApiPage<TimeEntry>>>(environment.apiUrl+'/platform/time-entries',{params:this.params(query)});}
+ platformCreateTimeEntry(payload:{taskId:string;userId?:string;status?:'running'|'stopped';startedAt?:string;endedAt?:string;durationSeconds?:number;note?:string}):Observable<ApiResponse<TimeEntry>>{return this.http.post<ApiResponse<TimeEntry>>(environment.apiUrl+'/platform/time-entries',payload);}
+ platformUpdateTimeEntry(id:string,payload:Partial<TimeEntry>):Observable<ApiResponse<TimeEntry>>{return this.http.patch<ApiResponse<TimeEntry>>(environment.apiUrl+'/platform/time-entries/'+id,payload);}
+ platformDeleteTimeEntry(id:string):Observable<ApiResponse<{deleted:boolean}>>{return this.http.delete<ApiResponse<{deleted:boolean}>>(environment.apiUrl+'/platform/time-entries/'+id);}
  platformProjects(query:PlatformListQuery&{organizationId?:string;workspaceId?:string}={}):Observable<ApiResponse<ApiPage<Project>>>{return this.http.get<ApiResponse<ApiPage<Project>>>(environment.apiUrl+'/platform/projects',{params:this.params(query)});}
  platformProjectDetails(id:string):Observable<ApiResponse<{project:Project;tasks:Todo[]}>>{return this.http.get<ApiResponse<{project:Project;tasks:Todo[]}>>(environment.apiUrl+'/platform/projects/'+id);}
  platformCreateProject(payload:{workspaceId:string;name:string;description?:string;status?:Project['status'];dueDate?:string|null}):Observable<ApiResponse<Project>>{return this.http.post<ApiResponse<Project>>(environment.apiUrl+'/platform/projects',payload);}
