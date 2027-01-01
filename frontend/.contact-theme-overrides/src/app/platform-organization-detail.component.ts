@@ -101,14 +101,14 @@ type Section='members'|'workspaces'|'projects'|'tasks'|'chats'|'activity';
      @if(!d.conversations.length){<div class="empty-state">No conversations in this organization.</div>}
     }
     @if(section()==='activity'){
-     <div class="panel-heading"><div><h3>Recent activity and comments</h3><p class="muted">Task activity history and member comments, with anonymized authors shown where applicable.</p></div></div>
+     <div class="panel-heading"><div><h3>Recent activity and comments</h3><p class="muted">Task activity history and member comments, with anonymized authors shown where applicable.</p></div><button class="btn-primary" type="button" (click)="createComment()">Add comment</button></div>
      <div class="activity-columns">
       <div><h4>Task activity</h4>
        @for(item of d.activity;track item._id){<article class="activity-row"><b>{{item.action}}</b><small>{{item.actorId?personName(item.actorId):(item.deletedActorName||'Deleted User')}} · {{item.createdAt|date:'medium'}}</small></article>}
        @if(!d.activity.length){<p class="muted">No activity history.</p>}
       </div>
       <div><h4>Comments</h4>
-       @for(item of d.comments;track item._id){<article class="activity-row"><p>{{item.text}}</p><small>{{item.userId?personName(item.userId):(item.deletedUserName||'Deleted User')}} · {{item.createdAt|date:'medium'}}</small></article>}
+       @for(item of d.comments;track item._id){<article class="activity-row"><p>{{item.text}}</p><small>{{item.userId?personName(item.userId):(item.deletedUserName||'Deleted User')}} · {{item.createdAt|date:'medium'}}</small><div class="message-actions"><button class="text-action" type="button" (click)="editComment(item)">Edit comment</button><button class="text-action danger" type="button" (click)="deleteComment(item)">Delete comment</button></div></article>}
        @if(!d.comments.length){<p class="muted">No comments.</p>}
       </div>
      </div>
@@ -190,5 +190,16 @@ export class PlatformOrganizationDetailComponent implements OnInit{
  sendMessage(chat:any):void{const text=prompt('Message text');if(text===null||!text.trim())return;this.api.platformSendChatMessage(chat._id,text.trim()).subscribe({next:()=>this.done('Message sent.'),error:e=>this.error.set(e.error?.message||'Could not send message.')});}
  deleteConversation(chat:any):void{if(!confirm('Delete this conversation and all messages and attachments?'))return;this.api.platformDeleteConversation(chat._id).subscribe({next:()=>this.done('Conversation deleted.'),error:e=>this.error.set(e.error?.message||'Could not delete conversation.')});}
  editMessage(chat:any,msg:any):void{const text=prompt('Edit message',msg.text||'');if(text===null)return;this.api.platformEditChatMessage(chat._id,msg._id,text).subscribe({next:()=>this.done('Message updated.'),error:e=>this.error.set(e.error?.message||'Could not edit message.')});}
+
+ createComment():void{
+  const tasks=this.data()?.tasks||[];
+  if(!tasks.length){this.error.set('Create a task before adding a comment.');return;}
+  const options=tasks.map((task:any)=>task.title+' — '+task._id).join('\n');
+  const taskId=prompt('Task ID to comment on:\n'+options,tasks[0]._id);if(!taskId)return;
+  const text=prompt('Comment text');if(!text||!text.trim())return;
+  this.api.platformCreateTaskComment(taskId,text.trim()).subscribe({next:()=>this.done('Comment added.'),error:e=>this.error.set(e.error?.message||'Could not add comment.')});
+ }
+ editComment(item:any):void{const text=prompt('Edit comment',item.text);if(text===null||!text.trim())return;this.api.platformUpdateTaskComment(item._id,text.trim()).subscribe({next:()=>this.done('Comment updated.'),error:e=>this.error.set(e.error?.message||'Could not update comment.')});}
+ deleteComment(item:any):void{if(!confirm('Delete this task comment?'))return;this.api.platformDeleteTaskComment(item._id).subscribe({next:()=>this.done('Comment deleted.'),error:e=>this.error.set(e.error?.message||'Could not delete comment.')});}
  deleteMessage(chat:any,msg:any):void{if(!confirm('Delete this chat message?'))return;this.api.platformDeleteChatMessage(chat._id,msg._id).subscribe({next:()=>this.done('Message deleted.'),error:e=>this.error.set(e.error?.message||'Could not delete message.')});}
 }
