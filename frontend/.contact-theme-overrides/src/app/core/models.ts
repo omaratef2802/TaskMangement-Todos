@@ -11,7 +11,17 @@ export interface PlatformListQuery{page?:number;limit?:number;status?:string;sea
 export interface ApiPage<T>{items:T[];pagination:Pagination}
 export interface Workspace{_id:string;organizationId:string;name:string;key:string;description:string;createdBy:string;createdAt:string;visibility?:'organization'|'restricted';members?:{userId:User|string;role:'member'|'manager'}[]}
 export interface Project{_id:string;organizationId:string;workspaceId:string;name:string;description:string;status:'active'|'completed'|'archived';dueDate?:string|null;createdBy:string;createdAt:string}
-export interface User{_id:string;fname:string;lname:string;username:string;mail:string;image?:string;role?:'user'|'Admin';platformRole?:'user'|'platformAdmin'|'superAdmin';isActive?:boolean;authProvider?:'local'|'google';createdAt?:string}
+export interface PlatformUserAuthMethods{local:boolean;google:boolean}
+export interface PlatformUserDetails{
+ user:User;
+ authMethods:PlatformUserAuthMethods;
+ statistics:{createdTasks:number;assignedTasks:number;completedTasks:number;organizations:number;workspaces:number};
+ organizations:{_id:string;name:string;slug:string;description?:string;status:'active'|'suspended';role:string;membersCount:number;createdAt:string}[];
+ workspaces:{_id:string;name:string;key:string;description?:string;organizationName:string;role:string;visibility:'organization'|'restricted';archived:boolean;createdAt:string}[];
+ recentTasks:{_id:string;title:string;status:TodoStatus;priority:TodoPriority;deadline?:string|null;updatedAt:string;relation:'created'|'assigned'|'created-and-assigned'}[];
+ platformHistory:{_id:string;action:string;createdAt:string;actor:string;details?:Record<string,unknown>}[];
+}
+export interface User{_id:string;fname:string;lname:string;username:string;mail:string;image?:string;role?:'user'|'Admin';platformRole?:'user'|'platformAdmin'|'superAdmin';isActive?:boolean;authProvider?:'local'|'google';authMethods?:PlatformUserAuthMethods;createdAt?:string;updatedAt?:string}
 export interface AssignedStatus{userId:User|string;status:TodoStatus;completedAt?:string|null}
 export interface Attachment{_id:string;publicId:string;url:string;name:string;format:string;mimeType:string;resourceType:'image'|'raw'|'video';size:number;uploadedBy:User|string;uploadedAt:string}
 export type ReviewStatus='not-submitted'|'pending'|'changes-requested'|'approved';
