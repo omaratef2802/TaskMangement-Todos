@@ -69,6 +69,10 @@ export class ApiService{
  platformDeleteTask(id:string):Observable<ApiResponse<{deleted:boolean}>>{return this.http.delete<ApiResponse<{deleted:boolean}>>(environment.apiUrl+'/platform/tasks/'+id);}
  platformConversations(query:PlatformListQuery&{organizationId?:string}={}):Observable<ApiResponse<ApiPage<PlatformConversation>>>{return this.http.get<ApiResponse<ApiPage<PlatformConversation>>>(environment.apiUrl+'/platform/conversations',{params:this.params(query)});}
  platformSendChatMessage(id:string,text:string):Observable<ApiResponse<any>>{return this.http.post<ApiResponse<any>>(environment.apiUrl+'/platform/conversations/'+id+'/messages',{text});}
+
+ platformCreateTaskComment(taskId:string,text:string):Observable<ApiResponse<TodoComment>>{return this.http.post<ApiResponse<TodoComment>>(environment.apiUrl+'/platform/tasks/'+taskId+'/comments',{text});}
+ platformUpdateTaskComment(commentId:string,text:string):Observable<ApiResponse<TodoComment>>{return this.http.patch<ApiResponse<TodoComment>>(environment.apiUrl+'/platform/comments/'+commentId,{text});}
+ platformDeleteTaskComment(commentId:string):Observable<ApiResponse<{deleted:boolean}>>{return this.http.delete<ApiResponse<{deleted:boolean}>>(environment.apiUrl+'/platform/comments/'+commentId);}
  platformConversationMessages(id:string,page=1,limit=50):Observable<ApiResponse<{conversation:any;items:any[];pagination:Pagination}>>{return this.http.get<ApiResponse<{conversation:any;items:any[];pagination:Pagination}>>(environment.apiUrl+'/platform/conversations/'+id+'/messages',{params:this.params({page,limit})});}
  platformCreateConversation(payload:{organizationId:string;type:'direct'|'group';name?:string;participantIds:string[]}):Observable<ApiResponse<any>>{return this.http.post<ApiResponse<any>>(environment.apiUrl+'/platform/conversations',payload);}
  platformDeleteConversation(id:string):Observable<ApiResponse<{deleted:boolean}>>{return this.http.delete<ApiResponse<{deleted:boolean}>>(environment.apiUrl+'/platform/conversations/'+id);}
