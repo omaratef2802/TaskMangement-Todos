@@ -34,6 +34,7 @@ router.patch("/tasks/:taskId", controller.updateTask);
 router.delete("/tasks/:taskId", controller.deleteTask);
 router.get("/conversations", controller.conversationList);
 router.get("/conversations/:conversationId/messages", controller.conversations);
+router.post("/conversations/:conversationId/messages", controller.sendConversationMessage);
 router.post("/conversations", controller.createConversation);
 router.delete("/conversations/:conversationId", controller.deleteConversation);
 router.patch("/conversations/:conversationId/messages/:messageId", controller.editChatMessage);
