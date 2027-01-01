@@ -4,6 +4,10 @@ import {AuthComponent} from './auth.component';
 import {WorkspaceComponent} from './workspace.component';
 import {DashboardComponent,TaskListComponent} from './tasks.component';
 import {TaskDetailComponent} from './task-detail.component';
+import {KanbanBoardComponent} from './kanban.component';
+import {WorkspaceWorkloadComponent} from './workspace-workload.component';
+import {WorkflowAutomationComponent} from './workflow-automation.component';
+import {WorkspacePlanningComponent} from './workspace-planning.component';
 import {AdvancedCalendarComponent} from './calendar-advanced.component';
 import {TaskToolsComponent} from './task-tools.component';
 import {ActivityFeedComponent} from './activity-feed.component';
@@ -29,9 +33,14 @@ export const routes:Routes=[
  {path:'app',component:WorkspaceComponent,canActivate:[authGuard],children:[
   {path:'',component:DashboardComponent},
   {path:'organizations',component:OrganizationsComponent},
+  {path:'organizations/:organizationId/workspaces/:workspaceId/board',component:KanbanBoardComponent},
+  {path:'organizations/:organizationId/workspaces/:workspaceId/plan',component:WorkspacePlanningComponent},
+  {path:'organizations/:organizationId/workspaces/:workspaceId/insights',component:WorkspaceWorkloadComponent},
+  {path:'organizations/:organizationId/workspaces/:workspaceId/automation',component:WorkflowAutomationComponent},
   {path:'organizations/:organizationId/workspaces/:workspaceId',component:TaskListComponent,data:{mode:'workspace'}},
   {path:'organizations/:organizationId',component:OrganizationDetailComponent},
   {path:'tasks',component:TaskListComponent,data:{mode:'mine'}},
+  {path:'board',component:KanbanBoardComponent},
   {path:'assigned',component:TaskListComponent,data:{mode:'assigned'}},
   {path:'assigned-by',component:TaskListComponent,data:{mode:'assignedBy'}},
   {path:'tasks/:id',component:TaskDetailComponent},
