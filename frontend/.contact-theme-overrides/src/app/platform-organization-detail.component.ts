@@ -89,7 +89,7 @@ type Section='members'|'workspaces'|'projects'|'tasks'|'chats'|'activity';
        <header><div><b>{{chat.name||'Direct conversation'}}</b><small>{{chat.type}} · {{(chat.participantIds||[]).length}} participants · Last message {{chat.lastMessageAt|date:'medium'}}</small><div class="participants">{{participantNames(chat.participantIds)}}</div></div><button class="text-action" type="button" (click)="sendMessage(chat)">Send message</button><button class="text-action danger" type="button" (click)="deleteConversation(chat)">Delete conversation</button></header>
        @for(msg of chat.messages;track msg._id){
         <div class="message-row" [class.deleted]="msg.deletedAt">
-         <div class="message-meta"><b>{{msg.deletedAt?(msg.deletedSenderName||'Deleted User'):personName(msg.senderId)}}</b><small>{{msg.createdAt|date:'short'}} @if(msg.editedAt){· edited}</small></div>
+         <div class="message-meta"><b>{{msg.senderId?personName(msg.senderId):(msg.deletedSenderName||'Deleted User')}}</b><small>{{msg.createdAt|date:'short'}} @if(msg.editedAt){· edited}</small></div>
          <p>{{msg.deletedAt?'This message was deleted by an administrator.':msg.text}}</p>
          @if(msg.attachments?.length){<div class="attachments">@for(file of msg.attachments;track file._id){<a [href]="file.url" target="_blank" rel="noopener">{{file.name}}</a>}</div>}
          @if(!msg.deletedAt){<div class="message-actions"><button class="text-action" type="button" (click)="editMessage(chat,msg)">Edit message</button><button class="text-action danger" type="button" (click)="deleteMessage(chat,msg)">Delete message</button></div>}
