@@ -2,7 +2,7 @@ import {Injectable,inject} from '@angular/core';
 import {HttpClient,HttpHeaders,HttpParams} from '@angular/common/http';
 import {Observable,Subject} from 'rxjs';
 import {environment} from '../../environments/environment';
-import {ApiResponse,Pagination,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,PlatformUserDetails,PlatformOrganizationInspector,ApiPage,ContactSubmission,ContactSubmissionResult,ContactMessage,ContactMessageQuery,ContactMessageStats,ContactMessageStatus} from './models';
+import {ApiResponse,Pagination,Attachment,ListQuery,NotificationItem,Todo,TodoActivity,TodoComment,TodoStats,User,Organization,Workspace,Project,PlatformOverview,PlatformActivity,PlatformListQuery,PlatformUserDetails,PlatformOrganizationInspector,PlatformConversation,ApiPage,ContactSubmission,ContactSubmissionResult,ContactMessage,ContactMessageQuery,ContactMessageStats,ContactMessageStatus} from './models';
 @Injectable({providedIn:'root'})
 export class ApiService{
  private readonly http=inject(HttpClient);
@@ -64,6 +64,7 @@ export class ApiService{
  platformCreateTask(payload:Partial<Todo>&{userId:string;assignedTo?:string[]}):Observable<ApiResponse<Todo>>{return this.http.post<ApiResponse<Todo>>(environment.apiUrl+'/platform/tasks',payload);}
  platformUpdateTask(id:string,payload:Partial<Todo>):Observable<ApiResponse<Todo>>{return this.http.patch<ApiResponse<Todo>>(environment.apiUrl+'/platform/tasks/'+id,payload);}
  platformDeleteTask(id:string):Observable<ApiResponse<{deleted:boolean}>>{return this.http.delete<ApiResponse<{deleted:boolean}>>(environment.apiUrl+'/platform/tasks/'+id);}
+ platformConversations(query:PlatformListQuery&{organizationId?:string}={}):Observable<ApiResponse<ApiPage<PlatformConversation>>>{return this.http.get<ApiResponse<ApiPage<PlatformConversation>>>(environment.apiUrl+'/platform/conversations',{params:this.params(query)});}
  platformConversationMessages(id:string,page=1,limit=50):Observable<ApiResponse<{conversation:any;items:any[];pagination:Pagination}>>{return this.http.get<ApiResponse<{conversation:any;items:any[];pagination:Pagination}>>(environment.apiUrl+'/platform/conversations/'+id+'/messages',{params:this.params({page,limit})});}
  platformCreateConversation(payload:{organizationId:string;type:'direct'|'group';name?:string;participantIds:string[]}):Observable<ApiResponse<any>>{return this.http.post<ApiResponse<any>>(environment.apiUrl+'/platform/conversations',payload);}
  platformDeleteConversation(id:string):Observable<ApiResponse<{deleted:boolean}>>{return this.http.delete<ApiResponse<{deleted:boolean}>>(environment.apiUrl+'/platform/conversations/'+id);}
