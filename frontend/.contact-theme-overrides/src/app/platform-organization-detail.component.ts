@@ -78,7 +78,7 @@ type Section='members'|'workspaces'|'projects'|'tasks'|'chats'|'activity';
     @if(section()==='tasks'){
      <div class="panel-heading"><div><h3>All organization tasks</h3><p class="muted">Tasks created by or assigned to any member.</p></div><button class="btn-primary" type="button" (click)="createTask()">New task</button></div>
      @for(task of d.tasks;track task._id){
-      <article class="data-row task-row"><div class="row-main"><b>{{task.title}}</b><small>Owner: {{personName(task.userId)}} · Assignees: {{(task.assignedTo||[]).length}}</small><small>{{personName(task.workspaceId)||'No workspace'}} · Updated {{task.updatedAt|date:'medium'}}</small></div><span class="role-pill">{{task.status}}</span><span class="priority">{{task.priority}}</span><button class="text-action" type="button" (click)="editTask(task)">Edit</button><button class="text-action danger" type="button" (click)="deleteTask(task)">Delete</button></article>
+      <article class="data-row task-row"><div class="row-main"><b>{{task.title}}</b><small>Owner: {{task.deletedUserName||personName(task.userId)}} · Assignees: {{(task.assignedTo||[]).length}}</small><small>{{personName(task.workspaceId)||'No workspace'}} · Updated {{task.updatedAt|date:'medium'}}</small></div><span class="role-pill">{{task.status}}</span><span class="priority">{{task.priority}}</span><button class="text-action" type="button" (click)="editTask(task)">Edit</button><button class="text-action danger" type="button" (click)="deleteTask(task)">Delete</button></article>
      }
      @if(!d.tasks.length){<div class="empty-state">No tasks found.</div>}
     }
@@ -152,7 +152,22 @@ export class PlatformOrganizationDetailComponent implements OnInit{
  editProject(project:any):void{const name=prompt('Project name',project.name);if(name===null)return;const status=prompt('Status: active, completed or archived',project.status);if(status===null)return;this.api.platformUpdateProject(project._id,{name,status:status as any}).subscribe({next:()=>this.done('Project updated.'),error:e=>this.error.set(e.error?.message||'Could not update project.')});}
  deleteProject(project:any):void{if(!confirm('Delete project '+project.name+' and all tasks in it?'))return;this.api.platformDeleteProject(project._id).subscribe({next:()=>this.done('Project deleted.'),error:e=>this.error.set(e.error?.message||'Could not delete project.')});}
  createTask():void{const org:any=this.data()?.organization;const ownerId=typeof org?.ownerId==='string'?org.ownerId:org?.ownerId?._id||this.data()?.members?.[0]?._id;if(!ownerId){this.error.set('The organization needs a valid owner before tasks can be created.');return;}const title=prompt('Task title');if(!title)return;this.api.platformCreateTask({title,userId:ownerId,organizationId:this.organizationId}).subscribe({next:()=>this.done('Task created.'),error:e=>this.error.set(e.error?.message||'Could not create task.')});}
- editTask(task:any):void{const title=prompt('Task title',task.title);if(title===null)return;const status=prompt('Status: not-started, in-progress or done',task.status);if(status===null)return;this.api.platformUpdateTask(task._id,{title,status:status as any}).subscribe({next:()=>this.done('Task updated.'),error:e=>this.error.set(e.error?.message||'Could not update task.')});}
+ editTask(task:any):void{
+  const title=prompt('Task title',task.title);if(title===null)return;
+  const description=prompt('Description',task.description||'');if(description===null)return;
+  const status=prompt('Status: not-started, in-progress or done',task.status);if(status===null||!['not-started','in-progress','done'].includes(status))return;
+  const priority=prompt('Priority: low, medium, high',task.priority);if(priority===null||!['low','medium','high'].includes(priority))return;
+  const category=prompt('Category',task.category||'general');if(category===null)return;
+  const dateValue=task.deadline?new Date(task.deadline).toISOString().slice(0,10):'';
+  const deadline=prompt('Deadline (YYYY-MM-DD, blank to clear)',dateValue);if(deadline===null)return;
+  const ownerValue=typeof task.userId==='string'?task.userId:task.userId?._id||'';
+  const ownerId=prompt('Owner user ID (blank keeps current)',ownerValue);if(ownerId===null)return;
+  const currentAssignees=(task.assignedTo||[]).map((user:any)=>typeof user==='string'?user:user._id).join(',');
+  const assignedInput=prompt('Assignee user IDs separated by commas',currentAssignees);if(assignedInput===null)return;
+  const payload:any={title,description,status,priority,category,deadline:deadline.trim()||null,assignedTo:assignedInput.split(',').map((value:string)=>value.trim()).filter(Boolean)};
+  if(ownerId.trim())payload.userId=ownerId.trim();
+  this.api.platformUpdateTask(task._id,payload).subscribe({next:()=>this.done('Task updated.'),error:e=>this.error.set(e.error?.message||'Could not update task.')});
+ }
  deleteTask(task:any):void{if(!confirm('Permanently delete task "'+task.title+'"?'))return;this.api.platformDeleteTask(task._id).subscribe({next:()=>this.done('Task deleted.'),error:e=>this.error.set(e.error?.message||'Could not delete task.')});}
  createConversation():void{const d=this.data();if(!d)return;const ids=prompt('Enter participant user IDs separated by commas:\n'+d.members.map(m=>m.fname+' '+m.lname+' — '+m._id).join('\n'));if(!ids)return;const participantIds=ids.split(',').map(v=>v.trim()).filter(Boolean);const name=prompt('Conversation name (leave blank for direct conversation)','')||'';this.api.platformCreateConversation({organizationId:this.organizationId,type:participantIds.length>2?'group':'direct',name,participantIds}).subscribe({next:()=>this.done('Conversation created.'),error:e=>this.error.set(e.error?.message||'Could not create conversation.')});}
  deleteConversation(chat:any):void{if(!confirm('Delete this conversation and all messages and attachments?'))return;this.api.platformDeleteConversation(chat._id).subscribe({next:()=>this.done('Conversation deleted.'),error:e=>this.error.set(e.error?.message||'Could not delete conversation.')});}
